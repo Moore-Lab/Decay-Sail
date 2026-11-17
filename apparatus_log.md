@@ -14,6 +14,17 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-11-17 (afternoon, local) — Side camera set up; laser spot on the sail located: r ≈ 1.34 mm, ~0.5 × 0.8 mm (worker2; camera only, Molly drove the rotor from her session)
+
+- Camera (M): IDS UI-154xLE-M s/n 4103326806 (Thorlabs DCC1545M), mono 1280x1024, 5.2 um, rolling shutter, **USB 2.0** (native). New `camera_utils/side_cam.py` (branch `side-camera`, worktree `~/wt_sidecam`, uncommitted): info / snap / live (zoom box, exposure keys) / record (FFV1 Mono8, GPS names, CSV). Stay ≤ 35 MHz pixel clock (43 MHz → USB transfer errors). Live window needs `DISPLAY=:0`.
+- Setup (Molly): camera aimed into the chamber viewport, backlight for the silhouette; sail = the row of small square bumps. Exposure: 1 ms backlit, 0.2–30 ms laser-only.
+- Laser ND3 (≈ 3 µW), rotor at rest then swinging: spot at a fixed pixel (470.7, 376.6), fading in/out as the sail swings through the fixed beam. Molly: "definitely the laser".
+- Rotor spun (Molly, launch 14:32:36, FE GPS 1478996147, field off 14:34:29; `~/spinup/2026-11-17/spot_spin/`); side recordings at 20, 6, 1, 0.2 ms, 14 fps (`camera_utils/side_camera/spin/`, 4.1 GB; Dropbox `Microspheres/TFINER/videos/side_camera_2026-11-17/`, rclone check 0 differences). Backlit minute at 1 ms with the rotor turning: wing tips sweep 35.21 ± 0.07 px tip-to-tip, axis x = 483.2 ± 0.2 px; with the SAL-001 wing geometry (tips 1.88 mm, A from the July log) → 9.3 ± 0.3 px/mm. Rotor +0.386 Hz in that window (tracker), 2 wing passes per turn as expected.
+- **Result (D): beam 12.5 ± 0.4 px = 1.34 ± 0.05 mm from the axis (projected along the line of sight; assumed 1.38 mid-wing); spot ≈ 0.5 × 0.8 mm (FWHM, unsaturated glint frames; saturated plateau ≥ 0.65 × 1.2 mm), i.e. most of the wing height.** Details and caveats: `camera_utils/side_camera/HANDOFF.md`.
+- ND4 runs 14:57–15:03 (1 ms, 0.2 ms): rotor still turning (Molly; the Basler tracker is blind with the room lights off from ~14:50, so its ~0 Hz after that is meaningless; side camera: wing passes every 1.58 s ≈ 0.32 Hz at 15:08), but at ND4 the passes are faint and specular glints rarely land on a frame, so few usable glints; ND4 glint centre (470.7, 376.2) = ND3 position, no beam walk; size estimate tightened to ≈ 0.35–0.55 × 0.55–0.75 mm; a further 300 s at ND4 0.5 ms (15:07–15:12) saw no usable glint, ND4 is too dark for this at 14 fps.
+- Side camera recorder alongside the Basler tracker: 0 missing tracker frames in 28,237 (brief step 5 passed).
+- Open: beam angle vs line of sight (projection), spot height on the wing, two side flashes off the sail, unsaturated full-glint size (needs ND4 or shorter exposure than 0.07 ms).
+
 ### 2026-11-16 (evening, local) — Laser injection: blocked / ND1 pairs, interleave hardware check, overnight ND4 interleaved (live, worker2, Molly's typed go)
 
 - Setup: 660 nm laser, `LASER_OFFSET` 1000 = 3.08 mW on the Ophir just before the chamber window (Molly); beam on one side of the sail. PD after the ND, before the chamber: 222 counts/mW (`analysis/calibration_history.md`). Tracker re-centred to (128.62, 176.54) from a rest clip (board shift vs 11-12 still); laser-on rest clip: no ncc change (scattered-light check).

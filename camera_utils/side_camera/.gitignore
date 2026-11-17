@@ -1,0 +1,9 @@
+snaps/*.png
+snaps/*.avi
+snaps/*.csv
+spin/*.avi
+spin/*.csv
+spin/*.log
+spot/*.npy
+spot/*.png
+spot/**/*.png

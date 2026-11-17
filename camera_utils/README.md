@@ -26,7 +26,8 @@ The 6–12 mm varifocal lens does not help.
 | `rotor_angle_loop.py` | Rotor angle at frame rate from the white mark, in-process (pypylon → numpy). Measures only, commands nothing. Holds the camera exclusively, so it cannot run alongside `grab_basler.py`. |
 | `centre_overlay.py` | Rotor-centring aid for the tilt stage: click a board circle and the rotor (or its white dot's orbit), read dx, dy of rotor vs board. Each `s` logs a CSV row and saves an overlay PNG, the raw frame and a JSON of all clicked points. Reads the `/dev/shm` snapshot, `--url`, `--image` or `--video`; never opens the camera, so it runs alongside `grab_basler.py`. Untested on worker2 (2026-11-06). |
 | `analyze_detent_video.py` | Scores a `--phase` sweep video by capture. |
-| `record_ueye_video.py` | Capture for the old Thorlabs uEye camera, no longer used (script left for Molly to prune). |
+| `side_cam.py` | **Side-view camera** (IDS UI-154xLE-M / Thorlabs DCC1545M, USB 2.0, Mono8, `ueye` env): `info`, `snap` (raw PNG + stats), `live` (window on `:0`, `s` saves), `record` (FFV1 Mono8, GPS-named, CSV sidecar). Status: `side_camera/HANDOFF.md`. |
+| `record_ueye_video.py` | Old capture for the same uEye camera (320x320 ROI, colour MJPG); superseded by `side_cam.py`, left for Molly to prune. |
 
 **Recording format (`grab_basler.py --record`, since 2026-10-28):**
 `output_basler_gps<true GPS>.avi`, **FFV1 lossless Mono8** by default (falls back to

@@ -11,8 +11,12 @@ arm), with the beam position recorded for each filter. Setup first: driver, capt
 
 ## The camera
 
-- Thorlabs/IDS, USB3 (Molly, 2026-11-17: "I believe"). Confirm the model from its label or from
-  `lsusb` / `idscameramanager` and write it here.
+- **Measured 2026-11-17 (worker2 session):** IDS **UI-154xLE-M**, serial 4103326806, vendor string "Thorlabs GmbH"
+  (the Thorlabs DCC1545M), monochrome, 1280x1024, 5.2 um pixels, **rolling shutter**, **USB 2.0** (not USB3; it sits at
+  480 Mb/s on the hub with the RTB2004 and the PL2303, bus 1 port 5.1, which is its native speed). Exposure 0.07-100 ms
+  (max is tied to the frame rate), pixel clock 5-43 MHz. The uEye daemon and SDK on worker2 see it (`ueyeusbd` running
+  since July; `pyueye` 4.96 in the `ueye` env). Capture: `camera_utils/side_cam.py` (branch `side-camera`, worktree
+  `~/wt_sidecam`), see `camera_utils/side_camera/HANDOFF.md`.
 - Old code that worked before (Molly): `camera_utils/record_ueye_video.py` (pyueye; modes `image`, `record`,
   `data`; GPS-stamped file names). It ran from the `ueye` conda env on worker2 (`conda activate ueye`: cv2 4.12,
   pyueye, pypylon). The README marks it "no longer used", but it is the starting point.
