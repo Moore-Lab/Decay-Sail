@@ -45,6 +45,22 @@ LASER INTERLEAVING (2026-11-16, branch laser-interleave; optional, off unless --
     This is the ONLY EPICS write this script makes, and only with --live (dry: printed, not written). On every exit
     (end, STOP, safety stop, error, Ctrl-C, SIGTERM/SIGHUP) the laser offset is restored to the value read at the
     start. laser.csv: one row per switch and per coast start/end: host, FE GPS, pair, state, setpoint, readback, PD.
+
+COAST ORDER (2026-11-27, branch alt-order):
+    --order fixed   (default) directions alternate every coast: + - + - ... Every spin-up after the first is a reversal.
+                    Hardware command sequence identical to before this option existed (checked with the stub brake).
+    --order alt     pairs alternate their internal order: pair 1 is + then -, pair 2 is - then +, pair 3 + then -, ...
+                    so the coasts run + - - + + - - + ... Within each pair there is one reversal; at each pair boundary
+                    the next spin-up continues in the direction the rotor is already coasting (a same-direction
+                    spin-up). brake_offsets' --spin-to governor uses the same recipe for both: it pushes below target
+                    and brakes above, and --fast-handover only acts while something turns against --dir. The laser
+                    pattern stays per pair, so with a 4-entry pattern and the 2-pair order cycle each laser state sees
+                    both orders equally (the run plan printout counts this).
+    --plan          print the planned sequence (step, pair, position, direction, spin-up type, laser state) and exit.
+                    No EPICS, no files.
+    Both orders write the same files. series.csv has five extra columns (pair, pos, order, spinup_type, spinup_s) and
+    coast_On.txt five extra lines; readouts must take a coast's direction from its `dir` column / line, not from the
+    step number's parity (lab_utils/coast_readout/ does).
 """
 import argparse
 import csv
@@ -169,6 +185,47 @@ def free_gb(path):
     return shutil.disk_usage(path).free / 1e9
 
 
+def plan_steps(pairs, first_dir, order):
+    """The coast sequence as a list of dicts: i (1-based step), name, pair, pos (1/2 in the pair), dir, order ('+-'/'-+'
+    for the pair), spin_type ('first' for step 1, then 'reversal' if the direction changes, else 'same').
+    fixed: dir alternates every step (today's behaviour). alt: pair k runs (first, -first) for odd k, (-first, first) for
+    even k, so the direction is the same across every pair boundary."""
+    steps = []
+    prev = None
+    for i in range(1, 2 * pairs + 1):
+        pair, pos = (i + 1) // 2, 2 - (i % 2)
+        if order == 'fixed':
+            d = first_dir if i % 2 == 1 else -first_dir
+        else:
+            lead = first_dir if pair % 2 == 1 else -first_dir
+            d = lead if pos == 1 else -lead
+        lead = d if pos == 1 else -d
+        steps.append(dict(i=i, name=f'O{i:02d}', pair=pair, pos=pos, dir=d,
+                          order=('+-' if lead > 0 else '-+'),
+                          spin_type='first' if prev is None else ('reversal' if d != prev else 'same')))
+        prev = d
+    return steps
+
+
+def print_plan(steps, pattern):
+    """One line per step, then the laser-state x order balance (for the run plan / --plan)."""
+    print(f'  plan: {len(steps)} coasts, order {"".join("+" if s["dir"] > 0 else "-" for s in steps)}')
+    for s in steps:
+        las = pattern[(s['pair'] - 1) % len(pattern)] if pattern else '-'
+        print(f'    {s["name"]} pair {s["pair"]:2d} pos {s["pos"]} dir {s["dir"]:+d} order {s["order"]} '
+              f'spin-up {s["spin_type"]:8s} laser {las}')
+    if pattern:
+        combos = {}
+        for s in steps:
+            if s['pos'] == 1:
+                key = (pattern[(s['pair'] - 1) % len(pattern)], s['order'])
+                combos[key] = combos.get(key, 0) + 1
+        print('  pairs per (laser, order): ' + ', '.join(f'{k[0]} {k[1]}: {v}' for k, v in sorted(combos.items())))
+    n_same = sum(s['spin_type'] == 'same' for s in steps)
+    n_rev = sum(s['spin_type'] == 'reversal' for s in steps)
+    print(f'  spin-ups: 1 first, {n_rev} reversal, {n_same} same-direction')
+
+
 def run_brake(a, args, console):
     """One brake_offsets run; output to the terminal and the console file. -> (stop reason, last-turns text, rc)."""
     cmd = [sys.executable, a.brake_script, 'run'] + args + (['--live'] if a.live else []) + ['--outdir', a.outdir]
@@ -220,7 +277,17 @@ def main():
     p.add_argument('--laser-on', type=float, default=1000.0, help='LASER_OFFSET for "on" (default 1000)')
     p.add_argument('--laser-off', type=float, default=0.0, help='LASER_OFFSET for "off" (default 0)')
     p.add_argument('--laser-settle', type=float, default=30.0, help='s to wait after a laser change (default 30)')
+    p.add_argument('--order', choices=('fixed', 'alt'), default='fixed',
+                   help='fixed: + - + - ... (default, as before); alt: + - - + + - - + ... (pairs alternate their order, '
+                        'same direction across each pair boundary)')
+    p.add_argument('--plan', action='store_true', help='print the planned sequence and exit (no EPICS, no files)')
     a = p.parse_args()
+    if a.plan:
+        pattern = [s.strip() for s in a.laser_pattern.split(',')] if a.laser_pattern else []
+        print(f'coast_series plan: {a.pairs} pairs, order {a.order}, first dir {a.first_dir:+d}, coast {a.coast:g} s'
+              + (f', laser pattern {",".join(pattern)}' if pattern else ''))
+        print_plan(plan_steps(a.pairs, a.first_dir, a.order), pattern)
+        return 0
     signal.signal(signal.SIGTERM, _sigexit)
     signal.signal(signal.SIGHUP, _sigexit)
     os.makedirs(os.path.abspath(os.path.expanduser(a.outdir)), exist_ok=True)
@@ -243,6 +310,10 @@ def series(a, rd, laser):
     if laser.pattern:
         print(f'  laser pattern per pair {",".join(laser.pattern)} (cycled); on {a.laser_on:g} / off {a.laser_off:g}; '
               f'settle {a.laser_settle:g} s; start value {laser.start} (restored on exit)')
+    steps = plan_steps(a.pairs, a.first_dir, a.order)
+    if a.order != 'fixed':
+        print(f'  order {a.order}: pairs alternate + - / - +; same direction across pair boundaries')
+        print_plan(steps, laser.pattern)
     print('=' * 72)
     st0 = rd.state()
     if not offsets_zero(st0):
@@ -252,18 +323,20 @@ def series(a, rd, laser):
     sf = open(sfile, 'a', buffering=1)
     if new:
         sf.write('name,dir,spin_start_host,field_off_host,coast_end_host,fe_gps_field_off,stop_reason,last_turns_hz,'
-                 'on_target,free_gb\n')
-    end_why, d = 'pairs done', a.first_dir
-    last_dir = d
-    for i in range(1, n_steps + 1):
-        name = f'O{i:02d}'
+                 'on_target,free_gb,pair,pos,order,spinup_type,spinup_s\n')
+    end_why = 'pairs done'
+    last_dir = a.first_dir
+    for s in steps:
+        i, name, d, pair = s['i'], s['name'], s['dir'], s['pair']
+        extra = f'{pair},{s["pos"]},{s["order"]},{s["spin_type"]}'
         if stop_requested(a):
             end_why = 'STOP file'; break
         if free_gb(a.outdir) < a.min_free_gb:
             end_why = f'free disk below {a.min_free_gb:g} GB'; break
-        print(f'\n--- {name}: spin-up dir {d:+d}  ({time.strftime("%H:%M:%S")}, step {i}/{n_steps}) ---', flush=True)
-        if i % 2 == 1:
-            laser.set_for_pair((i + 1) // 2)
+        print(f'\n--- {name}: spin-up dir {d:+d}  ({time.strftime("%H:%M:%S")}, step {i}/{n_steps}'
+              f'{"" if a.order == "fixed" else f", pair {pair} pos {s['pos']} {s['spin_type']}"}) ---', flush=True)
+        if s['pos'] == 1:
+            laser.set_for_pair(pair)
         t_start = time.time()
         reason, turns, rc = run_brake(a, (SPIN_FAST if a.spin_fast else SPIN) + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(d)], os.path.join(a.outdir, f'console_{name}.txt'))
         t_off = time.time()
@@ -275,24 +348,26 @@ def series(a, rd, laser):
             reason, ok = reason + ' + OFFSET NONZERO AFTER RUN: ' + fmt_state(st), False
         last_dir = d
         if not ok:
-            sf.write(f'{name},{d},{t_start:.3f},{t_off:.3f},,{g_off},"{reason}","{turns}",0,{free_gb(a.outdir):.1f}\n')
+            sf.write(f'{name},{d},{t_start:.3f},{t_off:.3f},,{g_off},"{reason}","{turns}",0,{free_gb(a.outdir):.1f},'
+                     f'{extra},{t_off - t_start:.1f}\n')
             print(f'\n! SERIES STOPPED at {name}: {reason}. No more runs and no final brake; the rotor coasts free.')
             print('  End state ' + fmt_state(st))
             return 2
         cf = open(os.path.join(a.outdir, f'coast_{name}.txt'), 'w')
         cf.write(f'field_off_host {t_off:.9f}\nfe_gps_field_off {g_off}\ndir {d}\nstop {reason}\n'
-                 f'end_state {fmt_state(st)}\n' + (f'laser {laser.state}\n' if laser.pattern else '')); cf.flush()
-        laser.log((i + 1) // 2, f'coast_start {name}', laser.state, None)
+                 f'end_state {fmt_state(st)}\n' + (f'laser {laser.state}\n' if laser.pattern else '')
+                 + f'pair {pair}\npos {s["pos"]}\norder {s["order"]}\nspinup_type {s["spin_type"]}\n'
+                 f'spinup_s {t_off - t_start:.1f}\n'); cf.flush()
+        laser.log(pair, f'coast_start {name}', laser.state, None)
         print(f'  {name}: {"on target" if on_target else reason}; coasting {a.coast:g} s (nothing written)', flush=True)
         asked = coast(a, a.coast)
         t_end = time.time()
         cf.write(f'coast_end_host {t_end:.9f}\nfe_gps_coast_end {rd.gps()}\n'); cf.close()
-        laser.log((i + 1) // 2, f'coast_end {name}', laser.state, None)
+        laser.log(pair, f'coast_end {name}', laser.state, None)
         sf.write(f'{name},{d},{t_start:.3f},{t_off:.3f},{t_end:.3f},{g_off},"{reason}","{turns}",{int(on_target)},'
-                 f'{free_gb(a.outdir):.1f}\n')
+                 f'{free_gb(a.outdir):.1f},{extra},{t_off - t_start:.1f}\n')
         if asked:
             end_why = 'STOP file'; break
-        d = -d
     print(f'\n--- series ends: {end_why} ({time.strftime("%H:%M:%S")}) ---')
     if a.no_final_brake:
         print('  no final brake (--no-final-brake): rotor left coasting'); return 0
