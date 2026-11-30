@@ -1,7 +1,36 @@
-# Laser injection test: HANDOFF (updated 2026-11-21)
+# Laser injection test: HANDOFF (updated 2026-11-29)
 
-**State: ND4, ND3 and ND2 interleaved nights done. ND2 (11-18/19) shows the laser: all pairs +7.4 ± 2.6 µHz (median-based +5.7 ± 1.8) vs +5.3 expected; ND4 and ND3 do not resolve it.** Labels: M measured,
+**State (2026-11-29): after tilt tuning (γ ~273 µHz, was ~455), ND2 is resolved at ~7–9σ in one night: 11-27
++4.92 ± 0.73, 11-28 (alternating order) +6.63 ± 0.74 µHz vs +5.3 ± 0.5 expected, pair scatter ~2.6 µHz. Laser at 0
+since 11-28 08:03. Code: branch `alt-order` (e0dc3f9, on GitHub, not merged; ~26 drive commits not on `main`, review
+under way 2026-11-29).** Earlier: ND4, ND3 and ND2 interleaved nights at the old tilt (sections below). Labels: M measured,
 D derived, A assumed; "Molly" = Molly said. Numbers from the CW/CCW coast-pair protocol (`coast_series.py`).
+
+## ND2 at the tuned tilt (X +27 Y +22), 2026-11-24 to 11-28 (interpretations not approved)
+
+Details, commands and GPS times: `apparatus_log.md` entries 2026-11-24, 11-27, 11-28. All: ND2, imaging beam off,
+`--spin-fast`, `--laser-pattern off,on,on,off`, laser on 1000 / off 0. γ per coast at 0.465 Hz (`tilt_readout.py`).
+
+| night | coast | order | pairs | laser effect (µHz) | ABBA | pair scatter | Δγ off | note |
+|---|---|---|---|---|---|---|---|---|
+| 11-24 | 300 s | + − | 60 (1 excluded, band miss) | +1.77 ± 1.24 | +1.48 ± 0.95 | 4.73 | −4.71 | beam on sail bottom outer edge (found 11-27) |
+| 11-27 | 420 s | + − | 52 | +4.92 ± 0.73 | +4.92 ± 0.80 | 2.60 | −3.39 | re-aimed 11-27 |
+| 11-28 | 420 s | alt (+ − − + …) | 52 | +6.63 ± 0.74 | +6.63 ± 0.60 | 2.63 | −5.04 | 26 pairs each order |
+
+- Expected +5.3 ± 0.5 (D, scaled from ND1 S1). PD on − off step (M, coast-window means): 11-27 6.739, 11-28 6.734.
+- 11-28 by order: + − +6.89 ± 0.90, − + +6.36 ± 1.18; order difference laser off +0.48 ± 0.97 (M/D). Heating check
+  (on − off pair-mean γ) −0.12 ± 0.38. Precision × √h ≈ 2.7 µHz √h on both 420 s nights (11-24: 3.3).
+- 11-27 vs 11-28 differ by 1.7 ± 1.0 µHz (D): consistent. Unexplained, flagged (11-28): block 10 (pairs 37–40, long
+  spin-ups) +0.8; before 17:00 +7.61 ± 0.63 vs after +5.44 ± 1.30; residual vs integrated temperature r +0.35 (p 0.01).
+  11-27: off-state Δγ vs + spin-up duration r +0.43 (p 0.03, 1 of 14 tests); laser-off offset more negative in the
+  first 2 h on 4 of 5 nights.
+- Frozen G3: FAIL on 11-24 and 11-27 (too little hill-angle spread). **Not valid on 11-28:** `g3_hill.py:58` takes
+  direction from step parity, so on alt order it used only the + − pairs. `coast_readout/` scripts pair by `pair`
+  and take direction from `dir` (correct for both orders).
+- Data: worker2 `~/spinup/2026-11-{24,27,28}/laser/` (Dropbox, rclone-verified; AVIs deleted). Analysis files
+  (`laser_effect_summary.txt`, `pairs_summary.txt`, `spinup_residuals.txt`, ...) are in the run folders, not in git.
+
+Next (proposal, not decided): lower power (ND3/ND4, longer runs) per the PI's plan; decide the merge of `alt-order`.
 
 ## Goal (Molly)
 

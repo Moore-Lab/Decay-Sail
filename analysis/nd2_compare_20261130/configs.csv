@@ -1,0 +1,9 @@
+night,tilt,spin,coast,order,laser,aim,pairs,pairs_run,hours,gamma,spinup_med_s,min_per_pair,scatter_sd,scatter_robust,fom_sd,fom_robust
+11-14,X0 Y0,default,600,+-,none,-,24,30,13.8,488.6,206.1,27.6,2.12,1.94,2.88,2.63
+11-16 ND4,X0 Y0,default,600,+-,ND4 ABBA,old,24,24,9.92,490.2,127.3,24.8,2.49,2.87,3.21,3.7
+11-17 ND3,X0 Y0,default,600,+-,ND3 ABBA,old,24,24,10.21,489.5,131.3,25.5,3.52,3.98,4.59,5.19
+11-18 ND2,X0 Y0,default,600,+-,ND2 ABBA,old,40,40,16.31,489.5,116.7,24.5,8.26,5.93,10.55,7.58
+11-22,X0 Y0,fast,300,+-,none,-,40,40,7.5,454.8,34.2,11.2,4.15,3.65,3.59,3.16
+11-24 ND2,X+27 Y+22,fast,300,+-,ND2 ABBA,edge (mis-aimed),59,60,12.06,273.6,49.1,12.1,4.73,3.38,4.24,3.03
+11-27 ND2,X+27 Y+22,fast,420,+-,ND2 ABBA,re-aimed,52,52,13.84,273.3,44.3,16.0,2.6,2.44,2.68,2.52
+11-28 ND2,X+27 Y+22,fast,420,alt,ND2 ABBA,re-aimed,52,52,13.47,274.0,33.2,15.5,2.63,2.11,2.68,2.14
