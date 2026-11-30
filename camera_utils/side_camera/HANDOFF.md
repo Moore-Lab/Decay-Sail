@@ -139,3 +139,26 @@ interpolation, ncc > 0.85), folded mod 180 (two wings), zero = brightest 2 % of 
   patchy (few frames per 5° bin at 0.3–0.5 Hz, 14 fps; possibly hub occlusion). Not explained.
 - Centre of the lit range is within ~5° of the glint → laser–camera angle small (≲10°), but tracker-to-side latency
   (~1 frame ≈ 10–20° at these rates) shifts the centre, not the width. The top-camera *video* is not needed, only its CSV.
+
+## 2026-11-27 re-aimed ND2 spot on the 11-17 wing overlay (23:40 local; read-only, the overnight run was going)
+Source clip: `~/spinup/2026-11-27/laser/spot_check/side_lights_off/side_gps1479841105_lights_off_nd2_1ms.avi` (60 s, 1 ms,
+lamps off, rotor held 0.5 Hz, after Molly's re-aim ~13:55; that session's README has its own numbers, which agree).
+- Spot (M, 31 unsaturated lit frames 120–250 counts, averaged): half-max centroid **(477.6, 366.4)** px; half-max extent 4 × 7 px
+  (0.4 × 0.75 mm at 9.3 px/mm, D). 11-17 ND3 spot was (470.7, 376.2): today's is 7 px right, 10 px up.
+- Overlay `spot/review_1127/20_spot_1127_on_1117_full_wing_overlay_x8.png` (script `scratchpad/overlay_1127.py`): today's spot
+  (red, yellow half-max) drawn on the 11-17 backlit full-extension frame (frame 2557 of the 11-17 1 ms clip) with the 11-17 spot in
+  green. **Assumes the side camera and rotor axis are unmoved since 11-17 (A, not verified: no backlit clip today).** Under that
+  assumption r = (483.2 − 477.6)/9.3 = **0.60 ± 0.1 mm**, inboard of the wing's inner edge (0.88 mm) and ~1.1 mm higher than 11-17;
+  in the overlay the spot sits above the dark wing block, in the backlit gap. Either the camera moved, or the beam is now on the
+  rotor/hub rather than the wing — the side view cannot tell these apart without a new backlit frame.
+- Off-sail flashes again at x 430–470 (10 dim frames), as on 11-17.
+- To settle it: with the overnight run finished, backlight on, rotor turning, `side_cam.py record -e 1 -t 60`; re-fit axis and scale
+  (11-17 method, `lit_angle.py`/HANDOFF "Scale and axis") and redraw the overlay from the same clip's own frames.
+**2026-11-28, Molly: the 11-27 overlay above is definitely wrong — the camera-unmoved assumption does not hold. The r = 0.60 mm
+figure is WITHDRAWN; do not use it. Redo when Molly is back in the lab:**
+1. Backlight on, rotor turning (any rate ~0.3–0.5 Hz; the tracker is fine with the lights on), laser on with the ND of the day.
+   `cd ~/wt_sidecam/camera_utils && /home/controls/.conda/envs/ueye/bin/python side_cam.py record --pixel-clock 24 -e 1 -t 90 --tag backlit_spin -o side_camera/spin`
+2. Backlight off, same rotor state, lamps off: `... side_cam.py record --pixel-clock 24 -e 1 -t 60 --tag laser_spin -o side_camera/spin`
+   (and a 0.2 ms repeat if the glints saturate).
+3. Axis + scale from clip 1 (wing-tip sweep, HANDOFF "Scale and axis"), spot from clip 2, overlay from clip 1's own full-extension
+   frame. Only then quote r. Check the camera's field of view against the 11-17 silhouette to see how far it moved.
