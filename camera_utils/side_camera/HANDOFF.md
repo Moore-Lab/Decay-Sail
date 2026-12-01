@@ -131,7 +131,7 @@ rate is meaningless after 14:50. Side camera at ND4, 5 ms, 15:08: faint wing pas
 ## Angular range over which the beam is on the wing (17:40 local)
 Side-camera spot brightness per frame joined to the top-camera tracker angle (`blob_live_gps1478979095.csv`, host_time
 interpolation, ncc > 0.85), folded mod 180 (two wings), zero = brightest 2 % of frames (the glint). Figure
-`spot/review_1417/19_spot_brightness_vs_rotor_angle.png`; frame series `scratchpad/lit_gps*.npy` (script `lit_angle.py`).
+`spot/review_1417/19_spot_brightness_vs_rotor_angle.png`; frame series `scripts/lit_angle.py` (per-frame arrays in the session scratchpad only).
 - 6 ms ND3 run (lights on): spot above 8 counts from **−47° to +27° continuously**, patchy to +53°; sharp edge at −47°.
   1 ms run: only ±13° detectable (sensitivity-limited at oblique angles), so the 6 ms run is the measurement.
 - Geometry (D): beam at b = 1.34 mm from the axis hits a radial wing r 0.88–1.88 mm for |φ| ≤ arccos(1.34/1.88) = **44.5°**
@@ -145,7 +145,7 @@ Source clip: `~/spinup/2026-11-27/laser/spot_check/side_lights_off/side_gps14798
 lamps off, rotor held 0.5 Hz, after Molly's re-aim ~13:55; that session's README has its own numbers, which agree).
 - Spot (M, 31 unsaturated lit frames 120–250 counts, averaged): half-max centroid **(477.6, 366.4)** px; half-max extent 4 × 7 px
   (0.4 × 0.75 mm at 9.3 px/mm, D). 11-17 ND3 spot was (470.7, 376.2): today's is 7 px right, 10 px up.
-- Overlay `spot/review_1127/20_spot_1127_on_1117_full_wing_overlay_x8.png` (script `scratchpad/overlay_1127.py`): today's spot
+- Overlay `spot/review_1127/20_spot_1127_on_1117_full_wing_overlay_x8.png` (script `scripts/overlay_1127.py`): today's spot
   (red, yellow half-max) drawn on the 11-17 backlit full-extension frame (frame 2557 of the 11-17 1 ms clip) with the 11-17 spot in
   green. **Assumes the side camera and rotor axis are unmoved since 11-17 (A, not verified: no backlit clip today).** Under that
   assumption r = (483.2 − 477.6)/9.3 = **0.60 ± 0.1 mm**, inboard of the wing's inner edge (0.88 mm) and ~1.1 mm higher than 11-17;
