@@ -195,3 +195,39 @@ Why: coast-to-coast gamma jumps; z motion is a candidate (A). The side camera is
   edge y 367.5–373; edge-region max 131 counts, gradient 16–49 counts/px (softer than 11-17's 57–133 at 1 ms). 3-row brightness
   steps on the backlit band (not explained; lamp flicker with the rolling shutter is a candidate). **G1 AOI: `--aoi 388,312,200,100`**
   (`zmotion/z_aoi_g1_proposal_x6.png`). G1 not run yet: Molly wants to see the frame and X,Y first; tag `g1_z_coast`.
+- **G1 recorded 2026-12-01 12:06–12:08 local (Molly's go, 0.75 ms, tag g1_z_coast; rotor coasting in nd2_alt_900):**
+  `zmotion/side_gps1480179983_g1_z_coast_aoi388_312_200x100.avi` (267 MB, FFV1) + `.csv`, log `zmotion/record_g1_z_coast.log`.
+  GPS (worker2 clock) 1480179983–1480180103. M: 50,975 frames in 120.0 s = 424.8 fps, exposure 0.757 ms, camera frame counter
+  steps all 1 (0 missed), 0 USB errors, host dt median 2.353 ms, max 4.3 ms.
+  Quick look (crude 50 % crossing per column, median over wing columns; `zmotion/g1_quicklook.png`; arrays in the session scratchpad only):
+  - Saturation: edge box (AOI y 43–62, x 84–124) per-frame max median 217; 1,890 frames (3.7 %) have saturated pixels there, at
+    x 84–86, y 48–60 (bright flashes; cause not established). The backlit band next to the wing tops is not saturated.
+  - Right wing top (AOI x 108–118, y ≈ 50): frame-to-frame sd 0.063 px = **6.8 µm** (sd of consecutive differences / √2; 1 px = 107.5 µm,
+    11-17 scale, A unchanged). Within each pass the edge y drifts ~1.3 px in a pattern that repeats every pass; pass means spread 0.40 px.
+  - Left wing top (x 86–98, y ≈ 45–48): the crude estimator scatters by 0.77 px there (saturated oval right above, sloping background);
+    not a usable number. Needs the proper fit.
+  - Fixed foreground edge (x 77–82, y ≈ 61, contrast ~50 counts): frame-to-frame sd 0.12 px = 12.8 µm, hopping between two levels
+    ~0.1 px apart. Band brightness varies 2.2 % rms frame to frame (max +20 %).
+  - G1 verdict not called here: noise criterion met on the right wing with the crude estimator, not shown for the left wing or the
+    reference edge. Awaiting the Mac session's edge fit. AVI not uploaded (run in progress).
+- **G1 right wing vs flicker and rotor angle (2026-12-01 ~12:15 local, analysis only, at the Mac session's request; M unless marked).**
+  Estimator: the Mac session's `edge_fit.py` crossings (per column, midpoint between the brightest row and the darkest below it;
+  window AOI y 42–64), right wing = crossings with 48.5 < y < 52 in x 108–118, ≥ 3 columns, per-frame median.
+  Scripts and outputs in `zmotion/` (gitignored): `edge_fit.py` (scratch copy; the tracked one is on main from the Mac),
+  `g1_right_wing_angle.py`, `g1_crossings_y42-64_x87-124.npy`, `g1_right_wing_z_vs_angle.csv/.png`.
+  - Right wing seen in 71.3 % of frames. Frame-to-frame noise 9.6 µm (robust sd of consecutive differences / √2); 8.1 µm after
+    subtracting the lamp-flicker term (slope −0.022 px per count of band brightness, r = −0.41 on differences). Band brightness
+    (y 40–44, x 95–105) flickers with a ~3-frame period (lines at 131–141 Hz).
+  - The script's own wing classification (per-column max as foreground) fails on this clip: three edge levels per column (wing top
+    y 45–50, an intermediate edge y 55.5–56, lowest y 58–60). Left wing (x 87–95) parked: its edge follows the flicker through the
+    nearly saturated oval (97 µm at lag 1, 18.6 µm at lag 3).
+  - Rotor angle from the live tracker CSV (`~/spinup/2026-12-01/laser/nd2_alt_900/tracker/blob_live_gps1480161682.csv`, read-only,
+    Molly OK; interpolated on host_time; tracker-to-side-camera offset not measured): rotor +0.4636 Hz mean (0.471 → 0.457).
+    Right-window passes at tracker angle 4–135° and 193–318° (the two wings, centres 69.5° and 255.9°). Edge y falls ~1.8 px across
+    each window (projection of the rotating wing, not z). The two wings' tops differ by 0.317 px = 34 µm at the window centres.
+  - **Height at the window centre (±2.5°), pass to pass: sd 1.2 µm (56 passes) and 1.5 µm (55 passes)** over 120 s; both trend
+    down by 2–3 µm over the clip (no fixed reference used; camera or lamp drift not excluded). 1 px = 107.5 µm (11-17 scale, A).
+  - G1 pass/fail not called here (Molly / Mac session).
+- **Dropbox (Molly's typed go, 12:57 local):** 8 small files (868 KB: full-frame snap, three G1 frames raw + x8 with frame index and
+  tracker angle in the name, the angle plot) in `Microspheres/TFINER/data/spinup/2026-12-01/side_camera/zmotion/`; `rclone check`
+  0 differences. The G1 AVI goes there after the run ends (Molly OK); keep the local copy until G2 is decided.
