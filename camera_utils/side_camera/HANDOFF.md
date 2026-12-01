@@ -162,3 +162,36 @@ figure is WITHDRAWN; do not use it. Redo when Molly is back in the lab:**
    (and a 0.2 ms repeat if the glints saturate).
 3. Axis + scale from clip 1 (wing-tip sweep, HANDOFF "Scale and axis"), spot from clip 2, overlay from clip 1's own full-extension
    frame. Only then quote r. Check the camera's field of view against the 11-17 silhouette to see how far it moved.
+
+## z motion / tilt prep (2026-12-01, brief from the Mac supervisor; no camera access this session)
+Why: coast-to-coast gamma jumps; z motion is a candidate (A). The side camera is the only z sensor while the LES beam is off.
+- `side_cam.py` (uncommitted, **not yet run on the camera**): `--aoi X,Y,W,H` hardware AOI (snapped to the sensor grid, box in
+  the file name), frame rate → AOI max when `--aoi` is given without `--fps`, gain boost forced off, `info` now reports the
+  limits for the given `--aoi/--pixel-clock`, CSV gains `cam_frame` and `cam_ticks_100ns` (camera frame counter → host-loop drops).
+  Single image buffer still (no ring buffer): at several hundred fps check `cam_frame` for gaps.
+- View (M, 11-17 backlit 1 ms snaps `snaps/side_gps1478977496*`, `...502*`; rotor at rest): only the top ~1 mm of the two sail
+  wings shows, as dark blocks on the backlit grey band; tops at y ≈ 372 (x 473–478 and 488–493 in that pose; x 466–501 at full
+  extension). Below y ≈ 380 a dark foreground hides the wing bottoms and the disk. Wing-top edge: 10–90 % in ~1.5 px, contrast
+  105–230 counts, gradient 57–133 counts/px; pixel noise 1.1 counts at 110 (pair difference). Foreground edge y 380.4 (softer,
+  ~50 counts/px), same within 0.05 px in two snaps 6 s apart → usable as a fixed reference (A: it is fixed). Left wing top moved
+  0.5 px between those snaps, right wing 0.07 px (rotor was not still). Between the wings (x 480–486) a sharper edge at y 378.4;
+  what it is: not known.
+- Proposed AOI `--aoi 384,322,200,100` (11-17 camera position; **the camera has moved since (Molly 11-28), so re-place from a
+  fresh full-frame snap**): `spot/z_aoi_proposal_from_1117_backlit_x6.png`.
+- Frame rate / exposure limits for the AOI (D, from 1.725e6 pixel clocks per full frame measured 11-17, blanking assumed
+  unchanged): ~300–600 fps at 35 MHz; minimum exposure ≈ one row time ≈ 0.015 ms (full frame: 0.067 ms, M). Read the real
+  numbers with the `info` line below.
+- Commands, each waiting for Molly's typed go (run from `~/wt_sidecam/camera_utils`, PY=/home/controls/.conda/envs/ueye/bin/python):
+  1. `$PY side_cam.py info --aoi 384,322,200,100 --pixel-clock 35` (opens the camera, no frame)
+  2. `$PY side_cam.py snap -e 0.5 -g 0 --tag z_fullframe -o side_camera/zmotion` (one full frame, run lighting; re-place the AOI)
+  3. G1: `$PY side_cam.py record --aoi <X,Y,200,100> --pixel-clock 35 -e 0.5 -g 0 -t 120 --tag g1_z_rest -o side_camera/zmotion`
+  G1 pass: edge region not saturated (expect ≤ ~125 counts at 0.5 ms with the 11-17 backlight, D); wing-top height sd ≤ 10 µm
+  (0.093 px). Expected from noise/gradient: ~0.02 px ≈ 2 µm per column (D).
+- Open: is the backlight on during coasts? Without it there is no silhouette, and no lamps-only frame exists since the camera moved.
+- **2026-12-01 12:00 local, Molly's go for `info` and `snap` (nd2_alt_900 coasting, lamps as for the run; backlight is one of the
+  two lamps and stays on during coasts, Molly):** `info --aoi 384,322,200,100 --pixel-clock 35` works (M): **max 425.5 fps**,
+  exposure 0.0158–2.334 ms in 0.0158 ms steps, gain boost off. Full-frame snap `zmotion/side_gps1480179623_z_fullframe_e0.46725ms_g0.png`
+  (0.467 ms): view shifted ~10 px up and ~7 px right of 11-17; wing tops y 359.3 (x 476–480) and 361.7 (x 500–504), foreground
+  edge y 367.5–373; edge-region max 131 counts, gradient 16–49 counts/px (softer than 11-17's 57–133 at 1 ms). 3-row brightness
+  steps on the backlit band (not explained; lamp flicker with the rolling shutter is a candidate). **G1 AOI: `--aoi 388,312,200,100`**
+  (`zmotion/z_aoi_g1_proposal_x6.png`). G1 not run yet: Molly wants to see the frame and X,Y first; tag `g1_z_coast`.

@@ -7,3 +7,4 @@ spin/*.log
 spot/*.npy
 spot/*.png
 spot/**/*.png
+zmotion/*

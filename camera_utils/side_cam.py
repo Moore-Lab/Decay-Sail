@@ -8,6 +8,11 @@ for the top camera; same GPS-stamped file names, FFV1 lossless Mono8 recording, 
     python side_cam.py snap  [-e MS] [-g GAIN] [-o DIR]   # one full frame -> PNG + stats
     python side_cam.py live  [-e MS] [-g GAIN] [--stretch]   # window, 'q' quits, 's' saves a PNG
     python side_cam.py record [-e MS] [-g GAIN] [--fps F] [-t SEC] [-o DIR]
+    python side_cam.py info --aoi 384,322,200,100 --pixel-clock 35   # limits for a small hardware AOI (no frame)
+    python side_cam.py record --aoi 384,322,200,100 --pixel-clock 35 -e 0.5 -t 120   # small AOI at its max frame rate
+
+--aoi X,Y,W,H is a hardware AOI in full-frame px (snapped down to the sensor's grid; the actual box is printed and
+goes into the file name).  With --aoi and no --fps the frame rate is set to the AOI's maximum.  Gain boost is always off.
 
 Exposure in ms (-e, default 20), master gain 0-100 (-g, default 0), auto gain/exposure OFF.
 Frames are saved raw (no flip, no stretch); --stretch is display-only, like grab_basler.py.
@@ -51,7 +56,7 @@ def display_stretch(img, lo=1, hi=99):
 
 
 class SideCam:
-    def __init__(self, cam_id=0):
+    def __init__(self, cam_id=0, aoi=None):
         self.h = ueye.HIDS(cam_id)
         chk(ueye.is_InitCamera(self.h, None), "is_InitCamera")
         self.sinfo = ueye.SENSORINFO()
@@ -62,9 +67,25 @@ class SideCam:
         self.H = int(self.sinfo.nMaxHeight)
         chk(ueye.is_SetColorMode(self.h, ueye.IS_CM_MONO8), "is_SetColorMode")
         chk(ueye.is_SetDisplayMode(self.h, ueye.IS_SET_DM_DIB), "is_SetDisplayMode")
+        self.X0 = self.Y0 = 0
+        if aoi:                                     # hardware AOI, full-frame px, snapped down to the sensor grid
+            pinc, sinc, smin = ueye.IS_POINT_2D(), ueye.IS_SIZE_2D(), ueye.IS_SIZE_2D()
+            chk(ueye.is_AOI(self.h, ueye.IS_AOI_IMAGE_GET_POS_INC, pinc, ueye.sizeof(pinc)), "AOI pos inc")
+            chk(ueye.is_AOI(self.h, ueye.IS_AOI_IMAGE_GET_SIZE_INC, sinc, ueye.sizeof(sinc)), "AOI size inc")
+            chk(ueye.is_AOI(self.h, ueye.IS_AOI_IMAGE_GET_SIZE_MIN, smin, ueye.sizeof(smin)), "AOI size min")
+            x, y, w, h = aoi
+            w = max(int(smin.s32Width), w - w % max(int(sinc.s32Width), 1))
+            h = max(int(smin.s32Height), h - h % max(int(sinc.s32Height), 1))
+            x -= x % max(int(pinc.s32X), 1)
+            y -= y % max(int(pinc.s32Y), 1)
+            if x < 0 or y < 0 or x + w > self.W or y + h > self.H:
+                ueye.is_ExitCamera(self.h)
+                raise ValueError(f"AOI {x},{y},{w},{h} is outside the {self.W}x{self.H} sensor")
+            self.X0, self.Y0, self.W, self.H = x, y, w, h
         rect = ueye.IS_RECT()
-        rect.s32X, rect.s32Y, rect.s32Width, rect.s32Height = 0, 0, self.W, self.H
+        rect.s32X, rect.s32Y, rect.s32Width, rect.s32Height = self.X0, self.Y0, self.W, self.H
         chk(ueye.is_AOI(self.h, ueye.IS_AOI_IMAGE_SET_AOI, rect, ueye.sizeof(rect)), "is_AOI")
+        ueye.is_SetGainBoost(self.h, ueye.IS_SET_GAINBOOST_OFF)     # not chk'd: unsupported on some sensors
         # auto features off: we want the raw, repeatable exposure
         z = ueye.double(0)
         for p in (ueye.IS_SET_ENABLE_AUTO_GAIN, ueye.IS_SET_ENABLE_AUTO_SHUTTER,
@@ -116,6 +137,23 @@ class SideCam:
         chk(ueye.is_PixelClock(self.h, ueye.IS_PIXELCLOCK_CMD_SET, pc, ueye.sizeof(pc)), "pixel clock set")
         return self.pixel_clock()[0]
 
+    def gain_boost(self):
+        return int(ueye.is_SetGainBoost(self.h, ueye.IS_GET_GAINBOOST))    # 0 = off
+
+    def fps_range(self):
+        """(min, max) frame rate for the current AOI and pixel clock."""
+        tmin, tmax, tinc = ueye.double(), ueye.double(), ueye.double()
+        chk(ueye.is_GetFrameTimeRange(self.h, tmin, tmax, tinc), "is_GetFrameTimeRange")
+        return 1.0 / float(tmax.value), 1.0 / float(tmin.value)
+
+    def image_info(self):
+        """(camera frame number, device timestamp in 0.1 us ticks) of the frame in the buffer; (-1, -1) if unavailable.
+        A jump in the frame number between CSV rows = frames the host loop missed."""
+        ii = ueye.UEYEIMAGEINFO()
+        if ueye.is_GetImageInfo(self.h, self.mem_id, ii, ueye.sizeof(ii)) != ueye.IS_SUCCESS:
+            return -1, -1
+        return int(ii.u64FrameNumber), int(ii.u64TimestampDevice)
+
     def frame_rate(self):
         f = ueye.double()
         chk(ueye.is_SetFrameRate(self.h, ueye.IS_GET_FRAMERATE, f), "get frame rate")
@@ -129,7 +167,10 @@ class SideCam:
             "vendor_id_string": bytes(c.ID).decode(errors="replace").strip("\x00"),
             "firmware_version": bytes(c.Version).decode(errors="replace").strip("\x00"),
             "date": bytes(c.Date).decode(errors="replace").strip("\x00"),
-            "sensor_w_h": (self.W, self.H),
+            "sensor_w_h": (int(s.nMaxWidth), int(s.nMaxHeight)),
+            "aoi_x_y_w_h": (self.X0, self.Y0, self.W, self.H),
+            "gain_boost(0=off)": self.gain_boost(),
+            "frame_rate_range(min,max)": self.fps_range(),
             "pixel_um": int(s.wPixelSize) / 100.0,
             "global_shutter": bool(s.bGlobShutter),
             "colour_mode": _u8(s.nColorMode),
@@ -204,29 +245,37 @@ def main():
     ap.add_argument("--stretch", action="store_true", help="display-only percentile stretch (live)")
     ap.add_argument("--roi", default=None, help="live: show only x,y,w,h (full-frame px); or drag a box with the mouse, 'r' resets")
     ap.add_argument("--zoom", type=float, default=0, help="live: display scale factor for the ROI; 0 (default) = fit the ROI to ~900x800 on screen")
+    ap.add_argument("--aoi", default=None, help="hardware AOI x,y,w,h in full-frame px (snapped to the sensor grid); "
+                    "frames, files and the live view are then AOI-sized. Without --fps the frame rate goes to the AOI's max")
     ap.add_argument("--tag", default="", help="extra text in the file name (e.g. nd1_on)")
     args = ap.parse_args()
 
-    cam = SideCam()
+    cam = SideCam(aoi=tuple(int(v) for v in args.aoi.split(",")) if args.aoi else None)
     stop = {"flag": False}
     signal.signal(signal.SIGINT, lambda *a: stop.__setitem__("flag", True))
     signal.signal(signal.SIGTERM, lambda *a: stop.__setitem__("flag", True))
     try:
-        if args.mode == "info":
+        if args.pixel_clock:
+            print(f"pixel clock set -> {cam.set_pixel_clock(args.pixel_clock)} MHz")
+        if args.aoi:
+            print(f"hardware AOI x,y,w,h = {cam.X0},{cam.Y0},{cam.W},{cam.H}; frame rate range "
+                  f"{cam.fps_range()[0]:.2f}-{cam.fps_range()[1]:.2f} fps")
+        if args.fps or args.aoi:
+            print(f"frame rate set -> {cam.set_fps(args.fps or cam.fps_range()[1]):.2f} fps")
+
+        if args.mode == "info":      # after pixel clock / AOI / fps, so the ranges are the ones for those settings
             for k, v in cam.info().items():
                 print(f"  {k:38s} {v}")
             return
 
-        if args.pixel_clock:
-            print(f"pixel clock set -> {cam.set_pixel_clock(args.pixel_clock)} MHz")
-        if args.fps:
-            print(f"frame rate set -> {cam.set_fps(args.fps):.2f} fps")
         exp = cam.set_exposure_ms(args.exposure)
         gain = cam.set_gain(args.gain)
         print(f"exposure {exp:.3f} ms (requested {args.exposure}), gain {gain}, frame rate {cam.frame_rate():.2f} fps, "
-              f"pixel clock {cam.pixel_clock()[0]} MHz, {cam.W}x{cam.H} Mono8")
+              f"pixel clock {cam.pixel_clock()[0]} MHz, {cam.W}x{cam.H} Mono8, gain boost {cam.gain_boost()} (0 = off)")
         os.makedirs(args.outdir, exist_ok=True)
         tag = f"_{args.tag}" if args.tag else ""
+        if args.aoi:
+            tag += f"_aoi{cam.X0}_{cam.Y0}_{cam.W}x{cam.H}"
 
         def save_png(img):
             fn = os.path.join(args.outdir, f"side_gps{gps_now()}{tag}_e{exp:g}ms_g{gain}.png")
@@ -315,12 +364,13 @@ def main():
         n, t0 = 0, time.time()
         with open(base + ".csv", "w", newline="") as f:
             cw = csv.writer(f)
-            cw.writerow(["frame_index", "host_time", "gps_frac"])
+            cw.writerow(["frame_index", "host_time", "gps_frac", "cam_frame", "cam_ticks_100ns"])
             while not stop["flag"]:
                 img = cam.grab_stream()
                 ht = time.time()
+                cf, ct = cam.image_info()
                 w.write(img if codec.startswith("FFV1") else cv2.cvtColor(img, cv2.COLOR_GRAY2BGR))
-                cw.writerow([n, f"{ht:.6f}", f"{ht - _GPS_UNIX_OFFSET:.6f}"])
+                cw.writerow([n, f"{ht:.6f}", f"{ht - _GPS_UNIX_OFFSET:.6f}", cf, ct])
                 n += 1
                 if args.seconds and ht - t0 >= args.seconds:
                     break
