@@ -26,3 +26,12 @@ G3 criteria (Molly, 2026-12-01):
 - **Outcome either way:** a correlation clearly significant after counting the variables tested; or an upper bound
   ("per-coast height changes > X µm are not present").
 - **Also reported:** heights with laser off vs on; the noisy laser-off pairs of nd2_alt_900 checked against height and tilt.
+
+## Lever arm r (2026-12-01)
+
+r ≈ **1.34 mm** perpendicular to the beam (Molly, 2026-12-01; recorded in `analysis/calibration_history.md` as a check beside `R_EFF` = 1.38 mm, which stays the torque value). M/D: from the G1
+face-on frames 470 (69.1°) and 861 (255.6°) and edge-on frame 667, laser spot centroid x 89.6 ± 0.2 px; axis 102.2 (midpoint of the
+plate's outer edges, two opposite faces) or 101.4 (edge-on line), so r 1.27–1.36 mm; beam ~7° to the line of sight (A).
+Re-derived blind by a reviewer agent (same edges to ~0.3 px, same spot to 0.03 px). Limits: axis-method spread (7 %),
+the scale (A), the spot saturated on one face and faint on the other (may be a glint, not the power centroid), the spot ~0.5 mm inside
+the plate's left edge (part of the beam may miss). A non-saturated spot frame and a second edge-on frame would tighten it.
