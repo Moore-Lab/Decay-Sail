@@ -231,3 +231,33 @@ Why: coast-to-coast gamma jumps; z motion is a candidate (A). The side camera is
 - **Dropbox (Molly's typed go, 12:57 local):** 8 small files (868 KB: full-frame snap, three G1 frames raw + x8 with frame index and
   tracker angle in the name, the angle plot) in `Microspheres/TFINER/data/spinup/2026-12-01/side_camera/zmotion/`; `rclone check`
   0 differences. The G1 AVI goes there after the run ends (Molly OK); keep the local copy until G2 is decided.
+
+## z loops, screw reference, lever arm (2026-12-01 13:40 to 12-02 08:44 EST; all read-only beside the nd2_alt_900 runs)
+
+All data are on Dropbox `Microspheres/TFINER/data/spinup/2026-12-01/side_camera/zmotion/` (`rclone check` 0 differences on each
+set): the G1 clip + CSV + log, `loop_20261201/` (318 files, 6.15 GiB), `loop_20261201_night/` (850 files, 16.4 GiB).
+
+- **Loop** (`scripts/z_loop.sh OUTDIR TRACKER_CSV RUN_PID END_EPOCH`): one 30 s clip every 150 s with G1's settings (AOI
+  388,312,200,100, 35 MHz, 0.75 ms, gain 0, `--fps 425`), then `scripts/z_clip.py` per clip (R-tab top edge at the two
+  window centres, tracker angle 69.5 and 255.9 deg +-2.5; tables `z_loop_log.csv`, `z_loop_passes.csv`). Stops itself when
+  the run's `coast_series.py` pid exits; `touch OUTDIR/STOP` stops it by hand. Only reads the tracker CSV.
+- **Day loop** (M): 105 clips, 13:40-18:00 EST. 29 missed camera frames over 10 clips (clip 16: 20). Raw edge rows moved
+  ~0.22-0.24 px over the afternoon; that includes the camera moving at the 17:33:51 knock (Mac session: screw moved 2.02 px
+  sideways, 0.155 px up between clips 93 and 94), so raw rows are not rotor height.
+- **Screw reference** (method from the Mac session, agreed with Molly 12-01): heights are reported relative to a fixed screw
+  in the frame. `scripts/z_screw.py LOOPDIR` -> `z_screw.csv` (screw top edge: x 60-79, rows 30-62; right edge: rows 46-56,
+  x 68-90; clip medians; flags at 0.05 px). `scripts/z_tag.py LOOPDIR RUNDIR` -> `z_tags.csv` (coast, dir, phase, laser from
+  the run's `series.csv` / `laser.csv`). Per-frame screw y is noisy (32-39 um); use clip medians.
+- **Night loop** (M): 281 clips, 21:03-08:44 EST, all 40 coasts (237 clips fully inside a coast). No screw flags. Screw y
+  44.83 -> 44.94 px, x 73.85 -> 73.81 px over the night. 703 missed camera frames over 65 clips (worst 41); heights use
+  per-frame host time. Tab height minus screw y, coasting clips (px; clip-to-clip sd 0.007-0.009 px = 0.7-0.9 um):
+  dir +1 laser off 4.7150 / 4.4029 (w0 / w1, n 58), on 4.7155 / 4.4043 (n 59); dir -1 off 4.7533 / 4.4433 (n 60),
+  on 4.7545 / 4.4443 (n 60). Laser on minus off +0.0005 to +0.0014 px = 0.05-0.15 um (D; sd/sqrt(n) ~0.0014 px, optimistic
+  because clips within a coast are not independent). Direction offset 0.038-0.040 px (tracker-to-side-camera timing, not
+  motion). Compare heights only within one direction. Not examined: - coasts ~0.01 px higher from O27 on; 10 clips with
+  pass-to-pass sd > 3 um (clip 87: 12.5 um). Not reviewed. Comparison against the gamma jumps is the Mac session's (G3).
+- **Lever arm** from G1 + day-loop clips 0-14: the result and its use are recorded in `analysis/calibration_history.md`
+  (2026-12-01, main). Scratch scripts `lever_frames.py`, `lever_fit.py` and the plot are in `zmotion/` on worker2 (gitignored, untracked).
+- Local clips, per-clip timing CSVs and record logs of the three sets were deleted 2026-12-02 10:40 EST on Molly's go, after a
+  fresh `rclone check` of each (0 differences). The summary tables (`z_*.csv`, `z_loop.txt`) are still in `zmotion/loop_*/` on
+  worker2. Get clips back with `rclone copy` from the Dropbox folder above.
