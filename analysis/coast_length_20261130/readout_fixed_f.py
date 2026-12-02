@@ -11,7 +11,9 @@ run, repo = os.path.expanduser(sys.argv[1]), os.path.expanduser(sys.argv[2])
 sys.path.insert(0, os.path.join(repo, 'analysis', 'tilt_tuning_20261123'))
 from tilt_readout import read_window, turns, FPS
 F_E = 0.485
-st = {r['event'].split()[1]: r['state'] for r in csv.DictReader(open(os.path.join(run, 'laser.csv'))) if r['event'].startswith('coast_start')}
+LZ = [r for r in csv.DictReader(open(os.path.join(run, 'laser.csv'))) if r['event'].startswith('coast_start')]
+st = {r['event'].split()[1]: r['state'] for r in LZ}
+pr = {r['event'].split()[1]: r.get('pair') for r in LZ}   # older runs (11-24/27): pair only in laser.csv
 trk = sorted(glob.glob(os.path.join(run, 'tracker', 'blob_live_gps*.csv')))[-1]
 C = []
 for r in csv.DictReader(open(os.path.join(run, 'series.csv'))):
@@ -29,7 +31,7 @@ for r in csv.DictReader(open(os.path.join(run, 'series.csv'))):
     blk = np.array_split(np.arange(len(T)), 10)   # 10-block jackknife of the linear-fit gamma
     jk = np.array([-1e6 * np.polyfit(np.delete(T, b_), np.log(np.delete(F, b_)), 1)[0] for b_ in blk])
     gjk = np.sqrt(9 / 10 * np.sum((jk - jk.mean()) ** 2))
-    C.append(dict(name=r['name'], pair=int(r['pair']), dir=int(r['dir']), state=st.get(r['name'], ''), gq=gq, gl=gl, jk=gjk, t_mid=(t0 + float(r['coast_end_host'])) / 2, fm=F.mean(),
+    C.append(dict(name=r['name'], pair=int(r.get('pair') or pr[r['name']]), dir=int(r['dir']), state=st.get(r['name'], ''), gq=gq, gl=gl, jk=gjk, t_mid=(t0 + float(r['coast_end_host'])) / 2, fm=F.mean(),
                   f0=F[0], f1=F[-1]))
 fm = np.array([c['fm'] for c in C]); gl = np.array([c['gl'] for c in C]); d = np.array([c['dir'] for c in C])
 X = np.column_stack([d == 1, d == -1, fm]).astype(float); b = np.linalg.lstsq(X, gl, rcond=None)[0]

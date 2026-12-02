@@ -12,7 +12,7 @@ Contiguous wing columns form a block (one visible wing). Per frame and block: ce
 
 usage: python3 edge_fit.py VIDEO_or_PNG [--y0 Y0 --y1 Y1] [--x0 X0 --x1 X1] [--times CSV] [--out OUT_CSV] [--max N]
   y0..y1: rows spanning band (top) to foreground (bottom); x0..x1: column range. Coordinates in the image/AOI.
-Height is reported as -y (up positive) in px and um (UM_PER_PX, 11-17 scale 9.3 px/mm; re-check after camera moves).
+Height is reported as -(y - y_ref) (up positive; y_ref = 0 without --ref) in px and um (UM_PER_PX, 11-17 scale 9.3 px/mm; re-check after camera moves).
 Noise (G1): for each column with a wing in consecutive frames, d = y(n+1) - y(n); per-column noise = sd(d)/sqrt(2),
 which overestimates if the wing shape changes between frames (the wing slides ~0.1-0.2 px/frame at 0.48 Hz, D).
 """
@@ -52,6 +52,16 @@ def frames(path, nmax):
         import cv2; yield cv2.imread(path, 0); return
     import cv2
     cap = cv2.VideoCapture(path); n = 0
+    if not cap.isOpened():                                # e.g. Mac opencv without FFV1: decode with ffmpeg
+        import subprocess, json
+        w, h = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+                                          '-of', 'json', path], capture_output=True, text=True).stdout)['streams'][0].values()
+        p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', path, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout=subprocess.PIPE)
+        while n < nmax:
+            b = p.stdout.read(w * h)
+            if len(b) < w * h: break
+            yield np.frombuffer(b, np.uint8).reshape(h, w); n += 1
+        p.kill(); return
     while n < nmax:
         ok, f = cap.read()
         if not ok: break
@@ -64,11 +74,16 @@ def main():
     ap.add_argument('--x0', type=int, default=0); ap.add_argument('--x1', type=int, default=None)
     ap.add_argument('--times'); ap.add_argument('--out'); ap.add_argument('--max', type=int, default=10 ** 9)
     ap.add_argument('--split', type=int, help='also report noise separately for columns < and >= this x (two wings)')
+    ap.add_argument('--ref', type=int, nargs=4, metavar=('Y0', 'Y1', 'X0', 'X1'),
+                    help='fixed hardware reference (12-01 AOI 388,312: the screw top, 30 62 60 80): per frame its edge row '
+                         '(median over columns) is written as y_ref, and heights are reported relative to it (camera motion removed)')
     a = ap.parse_args()
-    E, sat, nsat = [], 0, 0
+    E, sat, nsat, YR = [], 0, 0, []
     for f in frames(a.video, a.max):
         x1 = a.x1 or f.shape[1]; w_ = f[a.y0:a.y1, a.x0:x1]
         E.append(crossings(f, a.y0, a.y1, a.x0, x1)); sat = max(sat, int(w_.max())); nsat += int(w_.max() == 255)
+        YR.append(np.nanmedian(crossings(f, *a.ref)) if a.ref else 0.0)
+    YR = np.array(YR)
     E = np.array(E); xs = np.arange(a.x0, a.x0 + E.shape[1])
     fg = np.nanmax(E, 0)                                  # foreground edge per column (lowest crossing over the clip)
     if len(E) < 50:                                       # too few frames for wings to clear every column: one level
@@ -81,10 +96,13 @@ def main():
     for n in range(len(E)):
         for (s, e) in blocks(W[n], xs):
             rows.append(dict(frame=n, host_time=T[n] if T is not None else '', x_centre=xs[s:e].mean(), width=e - s,
-                             y_edge=np.nanmean(E[n, s:e]), height_um=-np.nanmean(E[n, s:e]) * UM_PER_PX))
+                             y_edge=np.nanmean(E[n, s:e]), y_ref=YR[n] if a.ref else '',
+                             height_um=-(np.nanmean(E[n, s:e]) - YR[n]) * UM_PER_PX))
         rows.append(dict(frame=n, host_time=T[n] if T is not None else '', x_centre='fg', width=int((~W[n]).sum()),
-                         y_edge=np.nanmean(E[n, ~W[n]]) if (~W[n]).any() else np.nan, height_um=''))
+                         y_edge=np.nanmean(E[n, ~W[n]]) if (~W[n]).any() else np.nan, y_ref=YR[n] if a.ref else '', height_um=''))
     print(f'{len(E)} frames, columns {xs[0]}-{xs[-1]}, max pixel in window {sat} (255 = saturated), frames with a 255: {nsat}')
+    if a.ref:
+        print(f'reference edge row: median {np.nanmedian(YR):.3f}, frame-to-frame {np.nanstd(np.diff(YR)) / np.sqrt(2) * UM_PER_PX:.1f} um')
     print(f'wing columns per frame: median {np.median(W.sum(1)):.0f}, frames with a wing {np.mean(W.any(1)) * 100:.0f} %')
     if len(E) > 1:
         both = W[1:] & W[:-1]; d = (E[1:] - E[:-1])[both]; d = d[np.isfinite(d)]

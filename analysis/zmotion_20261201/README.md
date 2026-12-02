@@ -35,3 +35,14 @@ plate's outer edges, two opposite faces) or 101.4 (edge-on line), so r 1.27–1.
 Re-derived blind by a reviewer agent (same edges to ~0.3 px, same spot to 0.03 px). Limits: axis-method spread (7 %),
 the scale (A), the spot saturated on one face and faint on the other (may be a glint, not the power centroid), the spot ~0.5 mm inside
 the plate's left edge (part of the beam may miss). A non-saturated spot frame and a second edge-on frame would tighten it.
+
+## Camera reference (agreed with Molly 2026-12-01, evening)
+
+At the 17:33:51 knock, fixed parts of the side-camera scene moved (median images of clips 93 vs 94): the lit-area edges by ~2 px
+sideways, a horizontal edge left of the plate by 0.14 px up, the R-tab edge by 0.15-0.17 px up (M). Before the knock, clips 10,
+50 and 93 agree in their fixed parts to <= 0.02 px. So raw edge rows include camera/apparatus motion: G3 heights will be taken
+relative to a fixed hardware feature in the same frame: the screw left of the plate (B in `plots/scene_features_marked_20261201.png`;
+Molly: a screw, very stable). `edge_fit.py --ref 30 62 60 80` (top edge, rows 30-62, x 60-79; per frame 20-30 um noise from lamp flicker, so use clip or
+5 s medians). At the knock the screw moved 2.02 px sideways and 0.155 px up, the R tab 0.13-0.17 px up: the camera moved; rotor
+relative to the screw <= ~0.03 px (~3 um) (M/D),
+and a sudden shift of that feature flags a mechanical disturbance. Figure: `plots/knock_scene_diff_20261201.png`.
