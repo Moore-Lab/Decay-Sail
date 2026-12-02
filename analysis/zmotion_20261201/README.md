@@ -9,6 +9,7 @@ Height is compared at a fixed rotor angle (Basler tracker on host_time) and with
 
 | script | what |
 |---|---|
+| `g3_correlate.py GAMMA_CSV SERIES_CSV Z_LOOP_LOG [--screw CSV] [--sdmax 3] [--tmax HOST]` | G3: per-coast w0, w1 heights and w0 − w1 vs per-coast γ residual within direction × laser state; odd/even-clip reliability |
 | `edge_fit.py` | per-column bright→dark midpoint crossing (linear interpolation), wing/foreground classing, frame-to-frame noise |
 
 ## Gates (pass criteria written before the analysis)
@@ -17,7 +18,7 @@ Height is compared at a fixed rotor angle (Basler tracker on host_time) and with
 |---|---|---|
 | G1 resolution | edge not saturated; frame-to-frame height noise ≤ 10 µm | R tab 9.6 µm per frame, 1.2–1.5 µm per pass (M/D); L tab fails (flicker beside saturated patch). **Signed off by Molly 2026-12-01: pass on the R tab, fail on the L tab** |
 | G2 handover | say whether height or tilt changes at field off; any ringing (frequency, decay time) | clips in the 12-01 loop (~1 in 5 catch a spin-up); not analysed |
-| G3 correlation | below (agreed by Molly 2026-12-01) | recording since 12-01 13:40 during nd2_alt_900; analysis after the run |
+| G3 correlation | below (agreed by Molly 2026-12-01) | first analysis 12-02 (below); not reviewed, not signed off |
 
 G3 criteria (Molly, 2026-12-01):
 - **Data good enough:** ≥ 4 clips per coast; per-coast height known to ≤ 1 µm.
@@ -46,3 +47,31 @@ Molly: a screw, very stable). `edge_fit.py --ref 30 62 60 80` (top edge, rows 30
 5 s medians). At the knock the screw moved 2.02 px sideways and 0.155 px up, the R tab 0.13-0.17 px up: the camera moved; rotor
 relative to the screw <= ~0.03 px (~3 um) (M/D),
 and a sudden shift of that feature flags a mechanical disturbance. Figure: `plots/knock_scene_diff_20261201.png`.
+
+## G3 first analysis (2026-12-02; M/D, not reviewed, interpretations not approved)
+
+Data: night loop `loop_20261201_night` (281 clips, Dropbox) with `nd2_alt_900_night`; day loop `loop_20261201` with `nd2_alt_900` up to
+the 17:33 knock (13 coasts only; loop started 13:40). γ per coast from `../coast_length_20261130/readout_curve.py --out` (whole
+coast, 0.485 Hz). Heights relative to the screw (night: `z_screw.csv`; day: Mac scan of all clips), up = positive, 9.3 px/mm (A).
+Clips with pass-to-pass sd > 3 µm dropped (results the same without the cut). w0 − w1 = edge-height difference between the two
+rotor-angle windows (~186° apart); whether that is tilt or wobble is not decided.
+
+| night, 40 coasts, 4-6 clips each | between-coast sd | per-coast error | r vs γ residual (df 34) | p × 3 | odd/even-clip reliability |
+|---|---|---|---|---|---|
+| w0 height | 0.53 µm | 0.25 | −0.02 | 1 | 0.68 |
+| w1 height | 0.55 µm | 0.30 | −0.16 | 1 | 0.45 |
+| w0 − w1 | 0.32 µm | 0.23 | **+0.46** (slope +4.4 µHz/µm) | **0.015** | **0.14** |
+
+- Data-quality criteria met at night: ≥ 4 clips per coast; per-coast height error 0.25-0.30 µm (≤ 1 µm).
+- Height: no correlation. 95 % range of r for w0 is about ±0.3, i.e. slope within ~±2 µHz/µm; with a between-coast height sd of
+  0.5 µm, per-coast height changes contribute < ~1 µHz of the 3.1 µHz per-coast γ scatter (D). Laser on − off height 0.05-0.15 µm
+  (side-cam session).
+- w0 − w1: correlated at night (p 0.015 after counting three variables), robust to dropping any one coast (r 0.44-0.54), in both
+  halves of the night, both directions (−: r 0.60, +: 0.31) and both laser states (post hoc splits); holds after removing the
+  clip rotor speed (partial r 0.47).
+- But the per-coast w0 − w1 is mostly measurement noise: odd vs even clips of the same coast agree only at r 0.14. A stable
+  per-coast w0 − w1 cannot then give r 0.46 with γ, so the correlation is not explained as a fixed per-coast tilt (D). Unexplained.
+- Day check (prediction written before running: r > 0, slope +4 to +5 µHz/µm): r −0.05, slope −0.4 µHz/µm, 13 coasts (too few to
+  rule the night result in or out; w1 −0.66, p × 3 0.16).
+- Status: G3 not passed as a clear correlation. Height: upper bound above. w0 − w1: observation to follow up (more nights,
+  per-clip rather than per-coast comparison). Needs the reviewer before any gate call.
