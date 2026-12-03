@@ -1,0 +1,81 @@
+# Per-coast scatter deep dive: HANDOFF (2026-12-03)
+
+Question (Molly / PI): what sets the ~2–3 µHz per-coast γ scatter at the tuned tilt, and which run parameters minimise it?
+Labels: M measured, D derived, A assumed. Interpretations not approved. Results live in the analysis READMEs linked
+below; this file holds state, plan and next commands. **Status: plan proposed 12-03, not yet discussed with Molly.**
+
+## Where we are (verified, with homes)
+
+| night (Dropbox `spinup/<date>/laser/<run>`) | coast | pairs | laser effect (µHz) | pair scatter (µHz) | error × √h | home |
+|---|---|---|---|---|---|---|
+| 11-24 `nd2_fast_tuned` | 300 s | 60 | +1.77 ± 1.24 (0.465 Hz) | 4.73 at 0.465 Hz; 3.2 at 0.485 Hz | 3.3 | `../laser_injection_20261116/HANDOFF.md`, `../coast_length_20261130/README.md` |
+| 11-27 `nd2_tuned_420_reaimed` | 420 s, + − | 52 | +4.92 ± 0.73 (0.465 Hz) | 2.60 | 2.7 | laser HANDOFF |
+| **11-28 `nd2_alt_420`** | **420 s, alt** | 52 | +6.24 ± 0.62 (0.485 Hz, method B) | **2.24** | **2.3** | coast_length README |
+| 11-30 `nd2_alt_180` | 180 s, alt | 112 | +5.34 ± 0.77 | 4.07 | 2.9 | coast_length README, `notes_11-30_180s.html` |
+| 12-01 `nd2_alt_900` (day) | 900 s | ~17 | +0.24 ± 2.05 (curve) | 4.41 | – | coast_length README |
+| 12-01/02 `nd2_alt_900_night` | 900 s | 20 | +8.17 ± 1.41 (curve) | 3.15 | 4.8 | coast_length README |
+
+All: ND2, tilt X +27 Y +22, imaging beam off, `--spin-fast`. Readouts differ between rows (0.465 vs 0.485 Hz; tilt_readout /
+method B / curve); compare only within a readout. Paths for 11-30 and 12-01 runs: by convention, check before use.
+
+Established so far (D unless marked):
+- Coast length: truncated scatter 180 s 3.5–4.5, 300 s 2.5–3.7, 420 s 2.5–3.1 µHz; little gain past 300 s; 900 s worse per hour.
+- Read at 0.485 Hz, not 0.465 (end of coast is noisier).
+- Per-coast offsets (~2.7 µHz) dominate; within-coast jackknife ~0.8 µHz. Offsets are not fixed for a whole coast
+  (thirds correlate r +0.09 to +0.31, 900 s night).
+- Not explaining the offsets: order (alt vs + −), start-speed mismatch, handover angle, position, tracking, PD;
+  air temperature (11-30 r +0.02; 11-28 r +0.30, p ~0.03; probe in air outside the chamber, taped from ~11-24?);
+  z height (G3: changes > ~1.2 µm not present; `../zmotion_20261201/README.md`, gate not signed off).
+- Unexplained: G3 w0 − w1 vs γ residual r +0.43 at night, per-coast reliability ~0 (zmotion README).
+- Night vs day: night quieter in minutes-scale wander (window residual 5.2 vs 11.9 µHz on 12-01), not in 30 s jitter;
+  11-28 (mostly daytime) was still the best night.
+- Imaging beam: not tested at the tuned tilt. Old tilt: ± offset −5.1 ± 0.8 beam on (ND4) vs −7.6 ± 1.1 / −9.5 ± 2.4 off
+  (ND3/ND2), laser-off pairs (M; `../laser_injection_20261116/imaging_beam_figure.py`). Not a clean null.
+
+## Lab plan 12-03 (Molly)
+
+- Day: charge-state tests with a student (separate session). Molly will **not** change tilt, ND2, the push-laser aim, or
+  the 3-electrode front-end model. She **will** re-aim the imaging beam. A charge change may change everything (a result).
+- Imaging beam power (M): ~30 µW before the window with ND05A (09-11 log: 27.5 µW; 91 µW without), the same as the push
+  laser through ND2 (30.5 µW at the window). At the push laser's calibration (2.6e-15 N m/mW) an off-axis spot could give a
+  ± offset of ~5 µHz (D; depends on where the spot lands, A). Window AR coating at 405 nm unknown.
+- Morning (Molly): rotor held at 0.5 Hz (request sent to the worker2 laser-run session) to centre the large imaging spot
+  on the rotor via the LES shadow, ND05A out to see it; ND2 stays in the push beam. Then ND05A back, re-check centring and
+  the LES 2f line; note spot size/centring and LES_YAW/PIT at rest.
+- Done 12:19–12:45 (M, worker2 `~/spinup/2026-12-03/centring/`): spin-up to 0.48 Hz, free coast; beam re-centred three
+  times (final from 12:42); a second filter added on top of ND05A. **Imaging beam now ~3 µW before the window (Molly,
+  measured)**; the added filter is stronger than its "ND01" name suggests (LES_SUM fell ~8×; label to confirm). LES 2f line
+  ×770–950 of floor in YAW/PIT/SUM at the final position (×850–980 with ND05A alone; 11-16 SNR 840–1080); 1f/2f 0.40–0.48 at
+  all three positions (does not separate them). At 3 µW an off-axis torque would be ≲ 0.5 µHz (D, push-laser scaling),
+  below the short run's sensitivity.
+- Short pre-charge beam-on run: the 11-28 command with `--pairs 6` (or 7), `--outdir ~/spinup/2026-12-03/laser/nd2_alt_420_beam_on_pre`
+  (~16 min per pair). Gives a beam-on, pre-charge baseline: ± offset ±~1.3 µHz, laser effect ±~1.9 µHz (D).
+- Beam switching in software: the PL205 has only a push-button (2 s safety delay; datasheet MTN022003-S01). Untested
+  whether it comes back on after USB re-plug; otherwise a motorised flip mount on the imaging beam (purchase, Molly).
+- Night: beam-on run with the 11-28 command (`coast_series.py --spin-fast --coast 420 --pairs 52 --order alt
+  --laser-pattern off,on,on,off --laser-on 1000 --laser-off 0 --laser-settle 30 --ncc-min 0.62 --live`, branch `alt-order`).
+  Proposed: start with the beam **off** for 4–6 pairs, then turn it on before leaving (beam-off reference at the day's charge
+  state). Record the spot position on the rotor after re-aiming, and the charge state at the end of the day.
+- Pass criterion for "no beam effect", written before the data: ± offset and laser effect each within 2σ of beam-off
+  (11-27, 11-28 and the night's own beam-off start) and within the beam-off night-to-night spread. If the charge tests
+  clearly changed the rotor, a beam-off night at the same charge state follows.
+- Later: front-end model change for faster spin-up; scatter above 0.5 Hz never measured.
+
+## Deep-dive plan (gates, proposed; Molly to edit)
+
+| gate | work | pass criterion |
+|---|---|---|
+| G1 one table | every tuned-tilt night (11-24 → 12-02, plus tonight) re-read the same way: `../coast_length_20261130/readout_curve.py` at 0.485 Hz, whole coast and first 420 s | reproduces the reported 11-27/11-28 numbers within their errors |
+| G2 scatter budget | per night: per-coast offset, within-coast wander (window residual), measurement noise (jackknife / 30 s jitter) | the parts add (in quadrature) to the pair scatter within ~10 % |
+| G3 correlates, all nights | temperature, start speed, handover angle, time of day, spin-up duration, PD, z (where filmed), tested on the pooled per-coast residuals with one fixed method; count the variables | a correlation significant after counting and present on ≥ 2 nights, or an upper bound per variable |
+| G4 imaging beam | tonight's run vs 11-27/11-28 and its own beam-off start | criterion above |
+| G5 speed (after model change) | same readout at fixed speeds above 0.5 Hz | scatter vs speed measured with errors; criterion to be set with Molly |
+| G6 write-up | notes for the PI | Molly's sign-off |
+
+## Next commands
+
+1. G1 per night: `python3 analysis/coast_length_20261130/readout_curve.py <RUN_DIR> . --out <coasts_CSV>`
+   (add `--tmax 420` for the 420 s cut; `--drop PAIR` for known bad pairs as in the README).
+2. Figures per night: `python3 analysis/coast_length_20261130/night_figure.py <coasts_CSV> <temps_CSV|-> '<title>' <png>`.
+3. Open from earlier sessions: tilt_log short-coast row shift (use method B / curve readout, not tilt_log, for short
+   coasts); 12-01 coasts CSV to redo with the curve readout; apparatus_log entry for 12-01/02 still to write.
