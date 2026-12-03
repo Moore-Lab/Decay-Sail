@@ -281,6 +281,11 @@ def main():
                    help='fixed: + - + - ... (default, as before); alt: + - - + + - - + ... (pairs alternate their order, '
                         'same direction across each pair boundary)')
     p.add_argument('--plan', action='store_true', help='print the planned sequence and exit (no EPICS, no files)')
+    p.add_argument('--spin-to', type=float, default=None,
+                   help='override the spin-up target (Hz) in the spin recipe (default: the recipe value, 0.5); the final brake is unchanged')
+    p.add_argument('--c-assumed', type=float, default=None,
+                   help='pass --c-assumed S (s of delay beyond the intake wait) to every spin-up brake_offsets run '
+                        '(default: brake_offsets\' own default, 0.030); the final brake is unchanged')
     a = p.parse_args()
     if a.plan:
         pattern = [s.strip() for s in a.laser_pattern.split(',')] if a.laser_pattern else []
@@ -300,12 +305,22 @@ def main():
         laser.restore()
 
 
+def spin_recipe(a):
+    """Spin-up brake_offsets args: SPIN_FAST or SPIN, with --spin-to / --c-assumed pass-through (2026-12-03)."""
+    r = list(SPIN_FAST if a.spin_fast else SPIN)
+    if getattr(a, 'spin_to', None) is not None:
+        r[r.index('--spin-to') + 1] = f'{a.spin_to:g}'
+    if getattr(a, 'c_assumed', None) is not None:
+        r += ['--c-assumed', f'{a.c_assumed:g}']
+    return r
+
+
 def series(a, rd, laser):
     n_steps = 2 * a.pairs
     print('=' * 72)
     print(f'  coast_series: {a.pairs} pairs ({n_steps} spin-ups + {a.coast:g} s coasts, ~{a.pairs * 24 / 60:.1f} h), '
           f'first dir {a.first_dir:+d}; ncc-min {a.ncc_min:g}; {"LIVE" if a.live else "DRY (brake_offsets without --live)"}')
-    print('  spin: ' + ' '.join(SPIN_FAST if a.spin_fast else SPIN))
+    print('  spin: ' + ' '.join(spin_recipe(a)))
     print(f'  outdir {a.outdir}; free {free_gb(a.outdir):.1f} GB; touch {os.path.join(a.outdir, "STOP")} to end early')
     if laser.pattern:
         print(f'  laser pattern per pair {",".join(laser.pattern)} (cycled); on {a.laser_on:g} / off {a.laser_off:g}; '
@@ -338,7 +353,7 @@ def series(a, rd, laser):
         if s['pos'] == 1:
             laser.set_for_pair(pair)
         t_start = time.time()
-        reason, turns, rc = run_brake(a, (SPIN_FAST if a.spin_fast else SPIN) + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(d)], os.path.join(a.outdir, f'console_{name}.txt'))
+        reason, turns, rc = run_brake(a, spin_recipe(a) + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(d)], os.path.join(a.outdir, f'console_{name}.txt'))
         t_off = time.time()
         g_off = rd.gps()
         st = rd.state()
