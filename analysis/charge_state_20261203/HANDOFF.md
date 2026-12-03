@@ -73,5 +73,5 @@ is extrapolated, not crossed.
 ## Next commands (none run)
 
 1. T0 on the Mac from existing data (Claude, no hardware).
-2. Student: build `ctr_probe.py` from `STUDENT_BRIEF.md` (this folder), on branch `ctr-probe`; `selftest` on the Mac;
+2. Student: build `ctr_probe.py` from `CHARGE_BRIEF.md` (this folder), on branch `ctr-probe`; `selftest` on the Mac;
    outputs-off run on worker2 (OUT_DQ only) before any outputs-on run.
