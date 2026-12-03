@@ -44,7 +44,7 @@ Figure: `plots/night_11-30_180s.png`; 11-28 with the same readout for comparison
 | pair scatter | 4.07 | 2.24 |
 | per-coast jackknife (median) | 0.78 | 1.39 |
 | error × √hours | 2.9 µHz√h | 2.3 µHz√h |
-| air T per coast | 24.31 °C, p-p 0.25, sd 0.06 | (not on the Mac) |
+| air T per coast | 24.31 °C, p-p 0.25, sd 0.06 | 24.01 °C, p-p 0.46, sd 0.09 (`coast_temps_2026-11-28_nd2_alt_420.csv`, from the Dropbox TSP01B log) |
 
 - Laser effect agrees with the expected +5.3 ± 0.5 (ND1 scaled) and with 11-28 (difference −0.9 ± 1.0).
 - Scatter 4.07 is what 180 s coasts give on other nights: 11-28 cut to its first 180 s gives 3.69 (truncation table, 36 pairs) and
@@ -55,7 +55,9 @@ Figure: `plots/night_11-30_180s.png`; 11-28 with the same readout for comparison
 - Time of day: residual rms 7.6 µHz in the first hour (13 h, 7 pairs), 2.4-5.4 µHz afterwards; first half 4.55 vs second half 3.44.
   Same-type coasts ~20 min apart already differ by 2.9 µHz, rising to 4.9 at 12 h apart (`coast_structure.py`).
 - Temperature: air T rose 0.2 °C over the night; pair residual vs T(−) − T(+) r = +0.02 (n = 112): no sign that the scatter follows
-  temperature at this level.
+  temperature at this level. 11-28 (same readout): r = +0.30 (n = 52, p ≈ 0.03 single test; nd2_compare's readout gave +0.16).
+  Opposite sign to the 11-18 result (r −0.76, −12 µHz/K, reviewed), when the air swung ~1 K; on 11-28/30 the per-coast air T moves
+  ≤ 0.2 °C.
 
 ## 12-01/02 nd2_alt_900_night: 900 s coasts at night (2026-12-02; D, interpretations not approved)
 

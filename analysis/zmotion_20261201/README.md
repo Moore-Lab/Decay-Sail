@@ -56,15 +56,17 @@ coast, 0.485 Hz). Heights relative to the screw (night: `z_screw.csv`; day: Mac 
 Clips with pass-to-pass sd > 3 µm dropped (results the same without the cut). w0 − w1 = edge-height difference between the two
 rotor-angle windows (~186° apart); whether that is tilt or wobble is not decided.
 
-| night, 40 coasts, 4-6 clips each | between-coast sd | per-coast error | r vs γ residual (df 34) | p × 3 | odd/even-clip reliability |
+| night, 40 coasts, 4-6 clips each | between-coast sd | per-coast error | r vs γ residual (df 35) | p × 3 | odd/even-clip reliability |
 |---|---|---|---|---|---|
 | w0 height | 0.53 µm | 0.25 | −0.02 | 1 | 0.68 |
 | w1 height | 0.55 µm | 0.30 | −0.16 | 1 | 0.45 |
 | w0 − w1 | 0.32 µm | 0.23 | **+0.46** (slope +4.4 µHz/µm) | **0.015** | **0.14** |
 
 - Data-quality criteria met at night: ≥ 4 clips per coast; per-coast height error 0.25-0.30 µm (≤ 1 µm).
-- Height: no correlation. 95 % range of r for w0 is about ±0.3, i.e. slope within ~±2 µHz/µm; with a between-coast height sd of
-  0.5 µm, per-coast height changes contribute < ~1 µHz of the 3.1 µHz per-coast γ scatter (D). Laser on − off height 0.05-0.15 µm
+- Height: no correlation. **Upper bound (reviewer's numbers, D): per-coast height changes > ~1.2 µm are not present at night**
+  (within-type per-coast sd 0.48 µm, 95 % upper limit 0.6 µm; 9.3 px/mm assumed). Height explains ≤ 1.2 µHz (w0) / 1.7 µHz (w1)
+  rms of the 3.1 µHz per-coast γ scatter, ≤ 1.6 / 2.2 µHz allowing for height reliability ~0.57. (My first estimate, < ~1 µHz from
+  w0 alone without the reliability correction, was too tight.) Laser on − off height 0.05-0.15 µm
   (side-cam session).
 - w0 − w1: correlated at night (p 0.015 after counting three variables), robust to dropping any one coast (r 0.44-0.54), in both
   halves of the night, both directions (−: r 0.60, +: 0.31) and both laser states (post hoc splits); holds after removing the
@@ -73,5 +75,12 @@ rotor-angle windows (~186° apart); whether that is tilt or wobble is not decide
   per-coast w0 − w1 cannot then give r 0.46 with γ, so the correlation is not explained as a fixed per-coast tilt (D). Unexplained.
 - Day check (prediction written before running: r > 0, slope +4 to +5 µHz/µm): r −0.05, slope −0.4 µHz/µm, 13 coasts (too few to
   rule the night result in or out; w1 −0.66, p × 3 0.16).
-- Status: G3 not passed as a clear correlation. Height: upper bound above. w0 − w1: observation to follow up (more nights,
-  per-clip rather than per-coast comparison). Needs the reviewer before any gate call.
+- Odd/even reliabilities of w0 and w1 read 0.68 / 0.45 on both day and night: checked, a coincidence (night 0.683 / 0.448, day
+  0.685 / 0.448), not a bug.
+- **Reviewer (blind re-derivation, 2026-12-02): AGREE.** Its numbers: night r w0 +0.05, w1 −0.21, w0 − w1 +0.43 (p 0.008;
+  family-wise permutation p 0.016 for three variables, 0.03 counting the day as a second try); no artefact found (leave-one-out
+  +0.37..+0.48, partial r for clip speed and position +0.41). The w0 − w1 between-coast variance is not detectable above clip noise
+  (F(36,197) = 1.03, p 0.43; ICC 0.02), so a stable per-coast w0 − w1 could give r ≈ 0.13 at most: the 0.43 is chance at the
+  2-3 % level or something not a fixed per-coast offset. Day: no power (13 coasts; family-wise p 0.26). Report and scripts:
+  session scratchpad `review_g3/out/` (not in the repo). Not checked by the reviewer: γ extraction, edge and screw extraction, scale.
+- Status: G3 outcome = height upper bound (above); w0 − w1 not a clear correlation, unexplained observation. Gate sign-off is Molly's.

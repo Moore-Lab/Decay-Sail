@@ -38,15 +38,16 @@ for v in V:
 d = G[['dir', 'state', 'g', 't_mid']].join(P, how='inner'); d['typ'] = list(zip(d.dir, d.state))
 d['res'] = d.g - d.groupby('typ').g.transform('mean')
 print(f'{len(d)} coasts with clips; clips per coast min {d.nclip.min()} median {d.nclip.median():.0f}; {len(Z)} clips (sd <= {a.sdmax} um)')
-df = len(d) - 4 - 2
+df = len(d) - 4 - 1   # 4 type means removed, 1 slope
 for v in V:
     d[v + '_r'] = d[v] - d.groupby('typ')[v].transform('mean')
     r = np.corrcoef(d[v + '_r'], d.res)[0, 1]; t = r * np.sqrt(df / (1 - r ** 2)); p = 2 * stats.t.sf(abs(t), df)
     sl = np.polyfit(d[v + '_r'], d.res, 1)[0]
     odd = Z[Z.k % 2 == 1].groupby('coast')[v].median(); ev = Z[Z.k % 2 == 0].groupby('coast')[v].median()
     j = d.index.intersection(odd.index).intersection(ev.index)
-    ty = d.loc[j, 'typ']
-    oo = odd[j] - odd[j].groupby(ty).transform('mean'); ee = ev[j] - ev[j].groupby(ty).transform('mean')
+    ty = (d.loc[j, 'dir'].astype(str) + d.loc[j, 'state']).values
+    oo = odd[j].values - pd.Series(odd[j].values).groupby(ty).transform('mean').values
+    ee = ev[j].values - pd.Series(ev[j].values).groupby(ty).transform('mean').values
     rel = np.corrcoef(oo, ee)[0, 1]; sb = 2 * rel / (1 + rel)
     print(f'{v:6s}: between-coast sd {d[v + "_r"].std(ddof=4):.2f} um, median per-coast error {d[v + "_err"].median():.2f} um; '
           f'r vs gamma residual {r:+.2f} (df {df}, p {p:.4f}, x3 {min(1, 3 * p):.4f}); slope {sl:+.2f} uHz/um; '
