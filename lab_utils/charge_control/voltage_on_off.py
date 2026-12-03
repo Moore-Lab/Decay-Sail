@@ -17,7 +17,7 @@ def zero_electrodes():
     zero = {channel: 0.0}
     set_electrode_offset(zero)
 
-PV = 'Y1:RDS-OUTS_DRV' #PV: IOC prefix for oscillator module
+#PV = 'Y1:RDS-OUTS_DRV' #PV: IOC prefix for oscillator module
 PV_ON = 'Y1:RDS-OUTS_DRVON'
 #TRAMP_PV = f'{PV}_TRAMP' # ramp time for freq and/or gain (s)
 
