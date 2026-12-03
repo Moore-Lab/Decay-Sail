@@ -14,6 +14,30 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-03 (local, EST) — First V1 (centre electrode) writes: output switch by hand and student script at 400 counts (live, worker2)
+
+- Ran (worker2; Molly by hand and the student's `lab_utils/charge_control/voltage_on_off.py`, branch `charge-control`,
+  checkout `~/rds-code/Decay-Sail`, with Molly's local edit offset 0 -> 400): `V1_OFFSET` steps and `V1_SW2S` 768/1792.
+  Times from NDS (`V1_OUT_DQ` 1024 Hz, `V1_SWSTAT` 16 Hz), collected read-only by the worker2 helper session; local
+  times from series.csv host/FE pairs (±1 s). Shell history has no timestamps.
+- V1 offset stretches (M; FE GPS start, level, V1 output switch): 1480379941 (14:27:28) 100 counts, 18 s, output off;
+  1480385612 / 5649 / 5701 (16:01:54, 16:02:31, 16:03:23) 400, output off; 1480385870 / 5928 (16:06:11, 16:07:09) 400,
+  output on; 1480388003 (16:41:43) and 1480388650 (16:52:29) 400, output on only during the step (script). Each 400
+  step lasted 5.6 s.
+- V1 output switch on (M, SWSTAT 44032 -> 48128): 16:05:07-16:18:48, 16:23:04-16:28:41, 16:39:54-16:40:00 (by hand,
+  offset 0 except the two steps above), plus the two script steps. A 1 s SWSTAT bit-29 pulse accompanies every level
+  change (TRAMP 1 s); meaning unconfirmed. At 17:33: V1_OFFSET 0, SW1R 12, SW2R 768, DRVON off (M).
+- **Overlaps (M, times; no effect established):** the 14:27 100-count step fell in coast O08 of the beam-on pre-charge
+  run (`~/spinup/2026-12-03/laser/nd2_alt_420_beam_on_pre`, 55-73 s after field off), output switch off; Molly by hand,
+  showing the student the channels (no output toggle). OUT_DQ is upstream of the output switch (`voltage_steps.py` docstring), so with the output
+  off nothing is expected at the electrode (D). The 16:05-16:07 V1 output-on and two 400-count steps coincide with the
+  lighting_check free coast stopping on its own from ~0.23 Hz (16:05:27-16:07:27, per its run log); coincidence in
+  time only, not examined. The 16:52 step fell inside the `spin_m1` spin-up (band miss, as this morning's dir -1
+  spin-ups). V1 was written while another run was live at 14:27 (output off) and 16:52 (output on).
+- Not measured: volts at the CTR screw (no meter on it), V1 V/count on the DC path, what else sums into the V1 input.
+- Files: worker2 `~/wt_charge_out/v1_out_last4h_20261203.txt`, `v1_swstat_20261203.txt` (not uploaded). Plan:
+  `analysis/charge_state_20261203/HANDOFF.md`.
+
 ### 2026-11-28 (local) — Laser set to 0; `alt-order` check; ND2 420 s run in alternating order (+ - - +) (live, worker2, Molly's typed go)
 
 - Ran (worker2): 08:03:42 laser `LASER_OFFSET` 1000 -> 0 on Molly's go (FE GPS 1479924356, readback 0). `alt-order` live check 08:05 (result not relayed to the Mac). From 09:59:26 (FE GPS 1479931304) to 23:33:09 (final brake end, FE GPS ~1479980190): `coast_series.py --spin-fast --coast 420 --pairs 52 --order alt --laser-pattern off,on,on,off --laser-on 1000 --laser-off 0 --laser-settle 30 --ncc-min 0.62 --live` from `~/wt_alt` (branch `alt-order` e0dc3f9, on worker2 only, not pushed). ND2, imaging beam off, knobs X +27 Y +22, laser aim as re-aimed 11-27. Laser restored to 0 on exit; still 0 on 2026-11-29 07:55 EST (caget, PD 0.777).

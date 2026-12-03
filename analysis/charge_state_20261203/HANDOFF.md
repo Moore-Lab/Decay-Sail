@@ -48,16 +48,39 @@ is extrapolated, not crossed.
     the repo (grep 12-03). If the old drive was a sine about 0 V it was reverse-biased each half cycle: output unknown
     until the first UV test. Polarity test: AFG DC → 10 kΩ series → BNC, meter across the BNC, +2/4/6/8 V; the reading
     stops rising at ~4.5-5.5 V → centre = anode (case); it follows the AFG → centre = cathode (≤ 0.8 mA either way).
-    Then 390 Ω series, 10 kΩ shunt and a reverse diode at the BNC, pulses 0 → ±8 V (~5 mA), checked on a scope first.
+    Existing series resistor 120 Ω (Molly's note; location to confirm). With the AFG's 50 Ω: I ≈ (V − 5.8 V)/170 Ω, so
+    7 V ≈ 7 mA (start), 8 V ≈ 13 mA, 9 V ≈ 19 mA (max; 10 V ≈ 25 mA exceeds the 20 mA DC rating) (D). AFG Load = High Z;
+    pulse set by High/Low levels (Low 0 V exactly), checked on a scope first; add a 10 kΩ shunt and a reverse diode at
+    the BNC.
   - 1 mW is ~30× the push laser at the window (30 µW). If the UV hits the sail it pushes and heats it: pulse only with
     the rotor at rest, never during coasts.
-- **Filament** (Molly's note): "power with 2.1 V, max current set as 2.5 mA"; **probably 2.5 A** (Molly 12-03, not yet
-  confirmed; cold resistance at the BNC, ~0.1-0.2 Ω expected, would confirm). Then ~0.8 Ω hot, ~5 W inside the
-  chamber (D): short bursts only, never during coasts; log temperature and pressure; wait for thermal recovery before
-  gamma. Start CV 0.5 V with a 2.5 A limit, steps to 2.1 V max. With the − end grounded, electrons charge the rotor only
-  to about the filament's potential (D), so a clearly negative rotor needs a negative bias (later). Check that the BNC
-  cable and feedthrough are rated for 2.5 A. The old slide's charge rise started before the filament was on, so a
+- **Filament.** Molly's note: "power with 2.1 V, max current set as 2.5 mA". Photo of the old setup (Molly, IMG_5637,
+  date not recorded): PPX-1005 screen **V Set 2.000 V, I Set 0.4100 A**, 2-wire, output off (M, read from the photo).
+  So the old current limit was ~0.41 A, not 2.5 mA or 2.5 A: a thin filament (A). **Do not set 2.5 A** (an earlier
+  draft of this file said 2.5 A; withdrawn 12-03). Start: CV 0.5 V, current limit 0.2 A; raise to at most 2.0 V /
+  0.41 A while watching V_r and pressure. Measure cold resistance at the BNC first (supply off): several Ω → the supply
+  stays in CV; ~0.1-0.5 Ω → it reaches the current limit at a fraction of a volt (CC), so step the current. ≤ ~0.8 W
+  inside the chamber (D): short bursts, never during coasts; log temperature and pressure. Wiring today: BNC centre → +,
+  shield → − jumpered to GND (adapter's GND tab on the GND post); the old photo's wiring is not clear enough to copy.
+  With the − end grounded, electrons charge the rotor only to about the filament's potential (D), so a clearly
+  negative rotor needs a negative bias (later). The old slide's charge rise started before the filament was on, so a
   filament effect was not shown. Driver: GW Instek PPX-1005 (0-10 V, 0-5 A, floating output, USB/LAN).
+
+## Old charge-setup photos (Molly's phone, 2025-02-06, 02-10, 03-07; M = read from the screens)
+
+Both AFG-2225s are the units in the rack today. Settings seen: 11-11.3 Hz excitation (50 mVpp-2.5 Vpp); a 10 Vpp
+20 ms pulse swept linearly 10-100 Hz over 240 s (02-10, the z-resonance search); 29 Hz 10 Vpp pulse with CH2 2.000 Vpp
+(03-07, the slide's 28.6 Hz / 2 Vpp excitation); one unit set to Load 50 Ω (03-07). The only possible LED drive: a
+0 to +5 V sine (5 Vpp, +2.50 V offset, 11.3 Hz, 02-06), which would put the anode on the BNC centre, but 5 V is below
+the LED's 5.8 V, so it may have been excitation (A). The LED polarity test is still needed.
+
+## V1 switch (worker2, Molly, 12-03; M)
+
+`caput Y1:RDS-OUTS_V1_SW2S 1792` turns V1's output on and `768` turns it off; `V1_SW2R` is the readback (a write to
+SW2R does nothing). Done by hand with V1_OFFSET = 0. Use only 768 / 1792, after checking SW2R = 768 (never 0: that
+drops the LIMIT bit). The student's script is on branch `charge-control`, `lab_utils/charge_control/voltage_on_off.py`
+(worker2 worktree `~/rds-code/Decay_Sail`); Molly's local edits there (offset 400, DRVON lines hashed out) are not
+committed.
 
 ## Tests (proposed order; Molly to edit)
 
