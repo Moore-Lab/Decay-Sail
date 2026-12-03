@@ -1,0 +1,77 @@
+# Rotor charge state: HANDOFF (2026-12-03)
+
+Question (Molly): measure the rotor's charge state, change it with the UV LED and the filament, and see whether gamma
+(and the per-coast scatter) depends on it. Labels: M measured, D derived, A assumed. Interpretations not approved.
+**Status: DRAFT plan (Claude, 12-03 afternoon), under discussion with Molly; nothing run.** Code: written by the student
+(brief below); hardware connections pending Molly's list of devices.
+
+## Constraints (Molly, 12-03)
+
+- One session drives the apparatus at a time; every live action needs Molly's typed go in the session that runs it.
+- Do not change tilt, ND2, push-laser aim, imaging-beam alignment, or the front-end model. V1 already exists in the
+  model (`V1_OFFSET`, `V1_EXC`, `V1_OUTMON`; DRVMTRX V1 row = 0), so driving it needs no model change (to confirm, Molly).
+
+## Earlier result (old configuration; Molly's slides, date not recorded here)
+
+Side-post electrodes, same signal on all, 28.6 Hz, 2 Vpp from a function generator; z channel lock-in against the drive.
+Lock-in peak ~10,000 at baseline -> ~0 within ~1 min of UV -> back to ~4,500 over ~6 min (baseline, then filament).
+The rise began before the filament was on, so it may be ions from the pump/gauge (Molly). The lock-in amplitude is
+proportional to |rotor potential|, but the sign was not measured.
+
+## Method (D): Kelvin-style null on the CTR electrode (V1)
+
+V1 = V_dc + v·m(t) (m = square or sine, frequency f_d). Vertical force on the floating rotor (parallel-plate, small motion):
+F_z = ½ C'(V1 - V_r)², where V_r is the rotor's potential relative to the electrode (q / C_rotor plus contact and patch
+potentials). Then:
+- the response at f_d scales as C' · (V_dc - V_r) · v, so it is **linear in V_dc and crosses zero, with a sign flip, at
+  V_dc = V_r**. A V_dc staircase therefore gives V_r in volts without knowing the z transfer function or C';
+- the response at 2 f_d scales as C' · v² / 4 and does not depend on charge, so it shows whether the coupling or the
+  height changed;
+- only changes in V_r are read as charge changes (contact potentials assumed stable, A). Δq ≈ C_rotor ΔV_r, with
+  C_rotor ~0.2 pF (D, plate over ground at 0.37 mm, cutouts ignored), so 1 V ≈ 1e6 e.
+
+Sizes (D, rough; k_z unknown, A): CTR C' ~7e-11 F/m (r 0.58 mm disk at 0.37 mm). At V_dc - V_r = 40 V and v = 20 V,
+F at f_d ~6e-8 N, i.e. ~0.6 µm if f_z ~ 20 Hz. The static pull at 60 V is ~1e-7 N, about 0.2 % of the weight (7e-5 N).
+The HV amp is DC-coupled and unipolar (0 to ~160 V, ~0.0124 V/count, A for channel 1), so V_dc ≥ v. If V_r < 0 the zero
+is extrapolated, not crossed.
+
+## Sources and drivers (12-03)
+
+- **UV LED: Epigap OSA EOLD-255-012** (datasheet https://epigap-osa.com/datasheet/EOLD-255-012.pdf, preliminary 4/24):
+  255 nm (250-260; 4.86 eV), FWHM 11 nm; Vf 5.8 V at 20 mA, 6.2 V at 100 mA; **20 mA DC max, 100 mA pulsed max**,
+  190 mW dissipation; radiant power 1 mW at 20 mA; viewing angle 6° (datasheet; DigiKey lists 12°); **anode = pin 1 =
+  case, cathode = pin 2 isolated**; **never reverse-bias**; ESD class 1. Driver: AFG-2225 (50 Ω source).
+  - 4.86 eV is near the work functions of gold and graphite (~4.5-5.3 eV, A, surface-dependent), so photoemission is
+    marginal and photoelectrons leave with ≲ 0.5 eV: UV should pull V_r toward a value within ~1 V set by emission
+    balance (D, rough). The old setup's UV did neutralise (Molly's slide).
+  - Already in the chamber on a BNC; old drive by function generator (Molly), polarity and settings not recorded in
+    the repo (grep 12-03). If the old drive was a sine about 0 V it was reverse-biased each half cycle: output unknown
+    until the first UV test. Polarity test: AFG DC → 10 kΩ series → BNC, meter across the BNC, +2/4/6/8 V; the reading
+    stops rising at ~4.5-5.5 V → centre = anode (case); it follows the AFG → centre = cathode (≤ 0.8 mA either way).
+    Then 390 Ω series, 10 kΩ shunt and a reverse diode at the BNC, pulses 0 → ±8 V (~5 mA), checked on a scope first.
+  - 1 mW is ~30× the push laser at the window (30 µW). If the UV hits the sail it pushes and heats it: pulse only with
+    the rotor at rest, never during coasts.
+- **Filament** (Molly's note): "power with 2.1 V, max current set as 2.5 mA"; **probably 2.5 A** (Molly 12-03, not yet
+  confirmed; cold resistance at the BNC, ~0.1-0.2 Ω expected, would confirm). Then ~0.8 Ω hot, ~5 W inside the
+  chamber (D): short bursts only, never during coasts; log temperature and pressure; wait for thermal recovery before
+  gamma. Start CV 0.5 V with a 2.5 A limit, steps to 2.1 V max. With the − end grounded, electrons charge the rotor only
+  to about the filament's potential (D), so a clearly negative rotor needs a negative bias (later). Check that the BNC
+  cable and feedthrough are rated for 2.5 A. The old slide's charge rise started before the filament was on, so a
+  filament effect was not shown. Driver: GW Instek PPX-1005 (0-10 V, 0-5 A, floating output, USB/LAN).
+
+## Tests (proposed order; Molly to edit)
+
+| test | what | pass / output (written before data) |
+|---|---|---|
+| T0 (no actuation) | z mode: f_z, Q, and which LES channel sees z, from existing LES DQ at rest and 425 fps side-cam clips | f_z found, or "not in the data" |
+| T1 z calibration | rotor at rest: V1 DC steps 0 -> 20/40/60 V -> 0 (V² pull), side cam and LES together; then a swept sine on V1 if T0 found nothing | LES z response in µm per V², from the side cam; f_z |
+| T2 baseline V_r | V_dc staircase (e.g. 10, 25, 40, 55, 40, 25, 10 V), v fixed, ~60 s per step; done twice | V_r ± σ; the two runs agree within 2σ |
+| T3 sources | at fixed V_dc, monitor the f_d amplitude continuously: gauge on/off, UV (10 s pulses), filament (lowest current); T2 again after each | dV_r/dt per source and its sign; whether the gauge charges the rotor |
+| T4 gamma vs charge | short coast run (6-7 pairs, as this morning's) at as-found and at UV-shifted V_r; V1 = 0 during coasts; T2 before and after each block | gamma and ± offset vs V_r, with errors; whether V_r drifts across a run |
+| end of day | T2 again, same settings | the record the night run is compared with |
+
+## Next commands (none run)
+
+1. T0 on the Mac from existing data (Claude, no hardware).
+2. Student: build `ctr_probe.py` from `STUDENT_BRIEF.md` (this folder), on branch `ctr-probe`; `selftest` on the Mac;
+   outputs-off run on worker2 (OUT_DQ only) before any outputs-on run.
