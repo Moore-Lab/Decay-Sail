@@ -18,19 +18,19 @@ def zero_electrodes():
     set_electrode_offset(zero)
 
 #PV = 'Y1:RDS-OUTS_DRV' #PV: IOC prefix for oscillator module
-PV_ON = 'Y1:RDS-OUTS_DRVON'
+#PV_ON = 'Y1:RDS-OUTS_DRVON'
 #TRAMP_PV = f'{PV}_TRAMP' # ramp time for freq and/or gain (s)
 
 def shutdown():
     zero_electrodes()
-    caput(PV_ON, 0) # 
+    caput('Y1:RDS-OUTS_V1_SW2S', 768, wait=True) # off
 
 
 def main():
 #    caput(TRAMP_PV, 0.0) # not sure if this is necessary
 #    time.sleep(1.5)
     set_electrode_offset(electrode_offset)
-    caput(PV_ON, 1)
+    caput('Y1:RDS-OUTS_V1_SW2S', 1792, wait=True) # on
     time.sleep(5)
     shutdown()
 
