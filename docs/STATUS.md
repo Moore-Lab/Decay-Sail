@@ -106,3 +106,5 @@ The goal these serve is in `measurement_objective.md`.
   GNOME Shell restarts without approval (about 15 lines each, in `.claude/settings.json`).
 - **Process improvements:** go through what has gone wrong with agents and fix the
   owning doc or rule.
+- **Script cleanup (Molly, 2026-12-04, later):** remove old scripts that are no longer used, so they don't cause
+  confusion. Start from `lab_utils/STALE_SCRIPT_CANDIDATES.md` (2026-11-01 list); Molly decides what goes.

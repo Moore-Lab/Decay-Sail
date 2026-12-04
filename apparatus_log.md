@@ -14,6 +14,21 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-04 (local, EST) — V1 (centre electrode) DC steps 1600/3200/4800 counts, output on (live, worker2, Molly)
+
+- Ran (worker2, Molly's terminal): `bash ~/wt_v1steps/lab_utils/charge_control/v1_steps.sh` (branch `v1-steps`
+  0bb3176, first hardware run). Output on 13:52:07, steps 30 s on / 30 s at 0: 1600 @13:53:07, 3200 @13:54:07,
+  4800 @13:55:08, 1600 @13:56:08, 3200 @13:57:08, 4800 @13:58:09; offset 0 and output off 13:59:12. Readbacks
+  matched every write; final OFFSET 0, SW2R 768 (M). Log `~/wt_charge_out/v1_steps_20261204_135159.csv`; its FE GPS
+  column is rounded by `caget -t` (1.48046e+09), so FE times come from `V1_OUT_DQ`.
+- Saw (M, Molly): scope on the HV amp output shows V1 switching on and off with the steps; amplitude not recorded.
+  Volts at the CTR not measured (screws inside the closed chamber); 0.0124 V/count assumed (≈ 20/40/60 V).
+- Rotor swinging ~±30 deg. Overhead tracker restarted 13:54:43 (stopped ~13:53 to free the camera), so the first
+  1600 step and the start of the first 3200 step have no angle data; CSV
+  `~/spinup/2026-12-04/v1_steps/tracker/blob_live_gps1480445702.csv`.
+- Analysis (LES, tracker, side camera at the steps) requested from the worker2 helper (read-only); result in
+  `analysis/charge_state_20261203/HANDOFF.md` when done.
+
 ### 2026-12-03 (local, EST) — First V1 (centre electrode) writes: output switch by hand and student script at 400 counts (live, worker2)
 
 - Ran (worker2; Molly by hand and the student's `lab_utils/charge_control/voltage_on_off.py`, branch `charge-control`,

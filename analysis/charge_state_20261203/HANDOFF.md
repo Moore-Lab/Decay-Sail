@@ -1,9 +1,43 @@
-# Rotor charge state: HANDOFF (2026-12-03)
+# Rotor charge state: HANDOFF (started 2026-12-03)
 
 Question (Molly): measure the rotor's charge state, change it with the UV LED and the filament, and see whether gamma
 (and the per-coast scatter) depends on it. Labels: M measured, D derived, A assumed. Interpretations not approved.
-**Status: DRAFT plan (Claude, 12-03 afternoon), under discussion with Molly; nothing run.** Code: written by the student
-(brief below); hardware connections pending Molly's list of devices.
+
+## START HERE (state at 2026-12-04 ~14:15 local)
+
+**Done and verified (M):**
+- V1 (CTR) works from the front end: `V1_OFFSET` steps land in `V1_OUT_DQ`; `caput Y1:RDS-OUTS_V1_SW2S 1792` / `768`
+  turns the output on / off (`SW2R` is the readback; a write to SW2R does nothing). Scope on the HV amp output saw V1
+  switch with the 12-04 steps (Molly). Volts per count on V1 and the CTR wiring inside the chamber: not measured.
+- 12-03: first V1 writes (log 2026-12-03). LES showed nothing at 400-count (~5 V) steps; one swing jump at a 16:23 output
+  switch-on was matched by a same-kind jump at 16:10 with no V1 event (section "Rotor response" below): no V1 effect shown.
+- 12-04: V1 steps 1600/3200/4800 counts × 2, output on, rotor swinging ±30 deg (log 2026-12-04). Run clean.
+
+**Waiting on:** the worker2 "Charge-state helper" session's analysis of the 12-04 steps (LES, tracker, side camera; files in
+worker2 `~/wt_charge_out/`). Pass mark set before the data: a change at every step that goes away at each return to 0 and
+grows ~4× from 1600 to 3200.
+
+**The game plan is not settled.** Molly and Claude still need to discuss the overall plan (which tests, in what order,
+what counts as a result, how this ties to gamma and the night runs). Everything below, including "Next" and the test
+table further down, is a proposal for that discussion, not an agreed plan. Start the next session by going through it
+with Molly before running anything.
+
+**Next (proposed, to discuss):**
+1. Read the helper's 12-04 result; record it here and in the log.
+2. Volts per count on V1: meter on the CTR feedthrough's outside connector (or HV amp channel 1 output), Molly's go:
+   `caput Y1:RDS-OUTS_V1_SW2S 1792`, `caput Y1:RDS-OUTS_V1_OFFSET 1600` (read; expect ~20 V), `... OFFSET 0`, `sleep 2`,
+   `... SW2S 768`. Also, output off: resistance CTR pin to ground should be open (a short = wiring fault inside).
+3. UV LED polarity test, then first UV pulses (section "Sources and drivers"). Filament: cold resistance at its BNC, then
+   CV 0.5 V / 0.2 A limit (not 2.5 A).
+4. Kelvin readout (V_dc staircase with modulation) once a V1 response is seen; otherwise drive near the z resonance (T0).
+
+**Code:** student's branch `charge-control` (`lab_utils/charge_control/voltage_on_off.py`; worker2 checkout
+`~/rds-code/Decay-Sail`). Claude's step test on branch `v1-steps` (`lab_utils/charge_control/v1_steps.py`; worker2 worktree
+`~/wt_v1steps`). **Keep code for or near the student short and plain, minimal comments, in the style of her
+`voltage_on_off.py` (Molly, 12-04).** Her script's safe order: output on at 0 -> step -> 0 -> wait 2 s -> output off.
+
+**Sessions:** one session drives at a time; live actions need Molly's typed go where they run. worker2 sessions: "Charge-state
+helper" (read-only analysis), "Nd2_alt_900 laser coast run" (drive/tracker), "side_cam.py G1 coast recording".
 
 ## Constraints (Molly, 12-03)
 
@@ -81,6 +115,22 @@ SW2R does nothing). Done by hand with V1_OFFSET = 0. Use only 768 / 1792, after 
 drops the LIMIT bit). The student's script is on branch `charge-control`, `lab_utils/charge_control/voltage_on_off.py`
 (worker2 worktree `~/rds-code/Decay_Sail`); Molly's local edits there (offset 400, DRVON lines hashed out) are not
 committed.
+
+## Rotor response to today's V1 events (worker2 helper, read-only, 12-03; M/D, interpretations not approved)
+
+- LES (PIT/YAW/SUM IN1_DQ) at the four output-on 400-count steps (~5 V, A): no change beyond the spread at nearby
+  non-event times (16:41 step, rotor swinging, the cleanest). Expected (D: ~10-100 nm pull). LES counts per nm not
+  known, so no displacement limit. No side-camera clip covers any event.
+- Overhead tracker at the five output-switch changes at offset 0 (V1_OUT_DQ = 0): one-cycle swing change only at the
+  16:23:04 ON (lower turning point 2.8 -> 8.9 deg, period 8.4 -> 6.6 s, centre +3 deg; within ~1 half-swing, mapping
+  ±2.5 s); none at 16:05 ON (rotating), 16:18 OFF, 16:28 OFF, 16:39 ON.
+- Control search, same test over 794 half-swings 16:07:30-16:48: two such events, the 16:23 one and a larger one at
+  16:10:07 (upper turning point 318 -> 304 deg in one cycle) with no V1 switch or level change within 177 s (V1 output
+  was on, offset 0). Both followed a growing dwell at the turning point that then jumped. So this kind of jump occurs
+  without a V1 event; the 16:23 timing is a post-hoc ~2-4 % coincidence (D, n = 2). No V1 effect shown; not excluded.
+  Direct check: meter on the CTR screw while switching V1's output on at offset 0.
+- Files (worker2, not uploaded): `~/wt_charge_out/les_v1_events_20261203.{txt,json}`, `tracker_v1_switch_20261203.txt`,
+  `tracker_swing_control_search_20261203.txt`, PNGs alongside.
 
 ## Tests (proposed order; Molly to edit)
 
