@@ -87,7 +87,8 @@ Established so far (D unless marked):
   2. Drive session, once filming: in `~/wt_alt` (alt-order bdda0a7; confirm `--level` is committed and `--plan` parses):
      `coast_series.py --spin-fast --coast 420 --pairs 52 --order alt --laser-pattern off,on,on,off --laser-on 1000 --laser-off 0
      --laser-settle 30 --ncc-min 0.62 --level 3200 --c-assumed-by-motion 0.030,0.0 --outdir ~/spinup/2026-12-04/laser/nd2_alt_420_L3200_cbm --live`,
-     headless tracker with watchdog, imaging beam on (~3 µW). First baseline at the post-knock charge state: not comparable to 11-28
+     headless tracker with watchdog, imaging beam on (~3 µW). Starts ~15:00 12-04, ends ~05:00: analyse daytime pairs separately
+     (day noisier, 12-01); no bench work during the run; log any jolt near the table. First baseline at the post-knock charge state: not comparable to 11-28
      directly; a beam-off night at the same settings needed for G4.
   3. Next session (no hardware): T0 (f_z from existing LES / 425 fps side-cam data), then draft `ctr_probe.py` (modulated V1 at f_z,
      lock-in) per `../charge_state_20261203/CHARGE_BRIEF.md`, coordinated with the charge-state session. By hand at the lab: scope on
