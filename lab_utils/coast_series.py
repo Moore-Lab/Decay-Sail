@@ -286,6 +286,8 @@ def main():
     p.add_argument('--c-assumed', type=float, default=None,
                    help='pass --c-assumed S (s of delay beyond the intake wait) to every spin-up brake_offsets run '
                         '(default: brake_offsets\' own default, 0.030); the final brake is unchanged')
+    p.add_argument('--level', type=float, default=None,
+                   help='brake_offsets --level (counts) for every spin-up (default: the recipe value, 1600 for --spin-fast, 800 otherwise); the final brake is unchanged')
     a = p.parse_args()
     if a.plan:
         pattern = [s.strip() for s in a.laser_pattern.split(',')] if a.laser_pattern else []
@@ -306,12 +308,14 @@ def main():
 
 
 def spin_recipe(a):
-    """Spin-up brake_offsets args: SPIN_FAST or SPIN, with --spin-to / --c-assumed pass-through (2026-12-03)."""
+    """Spin-up brake_offsets args: SPIN_FAST or SPIN, with --spin-to / --c-assumed / --level pass-through (2026-12-03)."""
     r = list(SPIN_FAST if a.spin_fast else SPIN)
     if getattr(a, 'spin_to', None) is not None:
         r[r.index('--spin-to') + 1] = f'{a.spin_to:g}'
     if getattr(a, 'c_assumed', None) is not None:
         r += ['--c-assumed', f'{a.c_assumed:g}']
+    if getattr(a, 'level', None) is not None:
+        r[r.index('--level') + 1] = f'{a.level:g}'
     return r
 
 
