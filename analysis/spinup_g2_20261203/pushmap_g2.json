@@ -1,0 +1,33 @@
+{
+ "note": "g2: 12-03 G1 re-measure, 1600 counts, DC path; coef in g1 normalisation (rms F equal to g1); D, not reviewed",
+ "coef": {
+  "const": 0.0022,
+  "c8": 0.085,
+  "s8": -0.0898,
+  "c16": -0.58,
+  "s16": 0.0043
+ },
+ "shift": [
+  0.0,
+  -15.0,
+  15.0
+ ],
+ "coef_rad_s2_at_1600": {
+  "const": 0.0013,
+  "c8": 0.052,
+  "s8": -0.0549,
+  "c16": -0.3548,
+  "s16": 0.0026
+ },
+ "coef_both_levels_V2_rad_s2_at_1600": {
+  "const": 0.0006,
+  "c8": 0.0536,
+  "s8": -0.0519,
+  "c16": -0.3511,
+  "s16": 0.0034
+ },
+ "theta_range_deg": [
+  122.72849366998068,
+  194.87013470662566
+ ]
+}

@@ -59,6 +59,23 @@ Established so far (D unless marked):
 - Pass criterion for "no beam effect", written before the data: ± offset and laser effect each within 2σ of beam-off
   (11-27, 11-28 and the night's own beam-off start) and within the beam-off night-to-night spread. If the charge tests
   clearly changed the rotor, a beam-off night at the same charge state follows.
+- **12-03 afternoon (M, worker2 `~/spinup/2026-12-03/lighting_check/`):** dir −1 spin-ups stalled at 0.39–0.44 Hz all day
+  (since the 12-01 17:33 bump: night spin-ups 3–5× slower). Not tracking (lamp fix: < 0.8 % weak frames, still stalled); push
+  ceiling 160 °/s raised duty 45 → 62 % but not the stall. **`--c-assumed 0.0` (default 0.030): dir −1 reached target in 55 s
+  (spin_m1_c00_b, 17:36)** from a 0.33 Hz coast. Orbit centre 0.54 px off the pin today (0.08–0.13 before; not lighting; cause
+  open). Tracker `--show` gives 0.2–0.7 s frame gaps (aborted one test): headless only from now. Side cam: R tab back after
+  backlight re-aim, new narrow screw box (x 60–65, rows 44–51). Pending: dir +1 check with c-assumed 0.0 (if + gets worse,
+  the cause is an angle offset → re-measure the G1 push map instead of a run).
+- **Night 12-03 (Molly, decided):** imaging beam **ON** all night (~3 µW; no beam-off start, Molly away). If + passes: 11-28
+  command + `--c-assumed 0.0`, 52 pairs, outdir `nd2_alt_420_c00_beam_on`, side-cam z loop alongside. A beam-off night at the
+  same settings to follow for the G4 comparison. **Not run:** c-assumed 0.0 did not fix dir +1; the G1 push map was re-measured
+  instead (`spinup/2026-12-03/g1_remeasure`).
+- **Drive torque after the 12-01 17:33 knock (12-03 evening):** amplifier outputs fine (scope, M); torque ~7x weaker at 800 and ~3.6x
+  at 1600 on all three electrodes, now ∝ V² (was ∝ V on 11-11); reviewer `../spinup_g1_20261111/review_20261203/report.md`.
+  Working hypothesis (A, not approved; wording agreed with Molly): something at or around the knock changed the rotor's charge.
+  Spin-up plan (gates A-B done, `../spinup_g2_20261203/README.md`): map shape unchanged; sim predicts ~35-45 s reversals at
+  `--level 3200` for +1 (−1 not reproduced by the sim). Gate C (bench, both directions at 3200, −1 first; pass: on target within
+  300 s, orbit centre ≤ 0.1 px and height ≤ 1 µm change; Molly 12-03) next. Scatter: no sign that losing the charge lowered it.
 - Later: front-end model change for faster spin-up; scatter above 0.5 Hz never measured.
 
 ## Deep-dive plan (gates, proposed; Molly to edit)
@@ -69,6 +86,7 @@ Established so far (D unless marked):
 | G2 scatter budget | per night: per-coast offset, within-coast wander (window residual), measurement noise (jackknife / 30 s jitter) | the parts add (in quadrature) to the pair scatter within ~10 % |
 | G3 correlates, all nights | temperature, start speed, handover angle, time of day, spin-up duration, PD, z (where filmed), tested on the pooled per-coast residuals with one fixed method; count the variables | a correlation significant after counting and present on ≥ 2 nights, or an upper bound per variable |
 | G4 imaging beam | tonight's run vs 11-27/11-28 and its own beam-off start | criterion above |
+| G4b wobble (LES + side camera; Molly 12-03: use the imaging beam with the side cam) | per coast on beam-on runs: LES 1f line amplitude and phase (YAW, PIT), 2f for reference; side-cam z loop running alongside (w0, w1, w0 − w1) | data good enough: LES 1f per coast agrees between coast halves (reliability stated); then vs γ residual within dir × laser state, counted; and LES 1f vs side-cam w0 − w1 on shared clips (does w0 − w1 see real tilt/wobble?). Outcome: a counted correlation, or an upper bound |
 | G5 speed (after model change) | same readout at fixed speeds above 0.5 Hz | scatter vs speed measured with errors; criterion to be set with Molly |
 | G6 write-up | notes for the PI | Molly's sign-off |
 
