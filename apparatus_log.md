@@ -26,8 +26,10 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 - Rotor swinging ~±30 deg. Overhead tracker restarted 13:54:43 (stopped ~13:53 to free the camera), so the first
   1600 step and the start of the first 3200 step have no angle data; CSV
   `~/spinup/2026-12-04/v1_steps/tracker/blob_live_gps1480445702.csv`.
-- Analysis (LES, tracker, side camera at the steps) requested from the worker2 helper (read-only); result in
-  `analysis/charge_state_20261203/HANDOFF.md` when done.
+- Saw (worker2 helper, read-only; M/D, not reviewed): tracker swing centre shifts −0.10 to −0.17 deg at each of the 4
+  covered steps and returns at each return to 0 (control sd 0.015); period −9 to −29 ms; neither scales as V². LES: no
+  change. Side camera (plate edge): no height change, 1 sd 0.36 µm. Live `DAQ-DC0_GPS` reads ~3 s behind DQ
+  timestamps. Details: `analysis/charge_state_20261203/HANDOFF.md` (START HERE).
 
 ### 2026-12-03 (local, EST) — First V1 (centre electrode) writes: output switch by hand and student script at 400 counts (live, worker2)
 

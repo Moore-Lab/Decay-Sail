@@ -13,9 +13,22 @@ Question (Molly): measure the rotor's charge state, change it with the UV LED an
   switch-on was matched by a same-kind jump at 16:10 with no V1 event (section "Rotor response" below): no V1 effect shown.
 - 12-04: V1 steps 1600/3200/4800 counts × 2, output on, rotor swinging ±30 deg (log 2026-12-04). Run clean.
 
-**Waiting on:** the worker2 "Charge-state helper" session's analysis of the 12-04 steps (LES, tracker, side camera; files in
-worker2 `~/wt_charge_out/`). Pass mark set before the data: a change at every step that goes away at each return to 0 and
-grows ~4× from 1600 to 3200.
+**12-04 step result** (worker2 helper, read-only; files worker2 `~/wt_charge_out/v1_steps_*_20261204.*`; M/D, not
+reviewed, interpretation not approved). Pass mark set before the data: a change at every step that goes away at each
+return to 0 and grows ~4× from 1600 to 3200.
+- Overhead tracker (4 of 6 steps covered: 4800a, 1600b, 3200b, 4800b): swing centre −0.137, −0.099, −0.168, −0.111 deg
+  (control sd 0.015), moving within 1-2 half-swings of each edge and back; period −0.025, −0.009, −0.013, −0.029 s
+  (sd 0.0016). Change at every covered step and back: yes. V² scaling: no (centre 1 : 1.7 : 1.25, period 1 : 1.4 : 2.9
+  for 1600 : 3200 : 4800; V² gives 1 : 4 : 9, V gives 1 : 2 : 3). One step each at 1600 and 3200.
+- LES: no change (all within ~2 control sd, repeats disagree in sign). Side camera (plate top edge vs screw, R tab not in
+  view while swinging): no height change, 1 sd 0.36 µm, at all three levels; the expected 1-13 µm at 4800 (D, rough) is
+  not seen.
+- 0.1 deg = 0.04 px of dot motion: the tracker cannot by itself separate a swing-centre rotation from a sideways shift.
+- Clock: the live `Y1:DAQ-DC0_GPS` PV reads ~3 s behind the DQ data timestamps (M, 12-04, two reads). 12-03 tracker
+  switch times mapped with caget pairs are ~3 s late: the 16:23 switch came 1.5-5 s before that swing jump (conclusion
+  unchanged: a same-kind jump at 16:10 had no V1 event). Possibly the STATUS item "DQ timestamps disagree".
+- Proposed to settle the scaling: more repeats per level, more levels, tracker on from the start, volts per count at the
+  feedthrough. Linear-in-V would point to rotor charge (D); not shown.
 
 **The game plan is not settled.** Molly and Claude still need to discuss the overall plan (which tests, in what order,
 what counts as a result, how this ties to gamma and the night runs). Everything below, including "Next" and the test
@@ -23,7 +36,8 @@ table further down, is a proposal for that discussion, not an agreed plan. Start
 with Molly before running anything.
 
 **Next (proposed, to discuss):**
-1. Read the helper's 12-04 result; record it here and in the log.
+1. Discuss the 12-04 result with Molly (above): is the swing-centre/period response real, and how to test its scaling
+   (repeats, more levels, tracker on from the start).
 2. Volts per count on V1: meter on the CTR feedthrough's outside connector (or HV amp channel 1 output), Molly's go:
    `caput Y1:RDS-OUTS_V1_SW2S 1792`, `caput Y1:RDS-OUTS_V1_OFFSET 1600` (read; expect ~20 V), `... OFFSET 0`, `sleep 2`,
    `... SW2S 768`. Also, output off: resistance CTR pin to ground should be open (a short = wiring fault inside).
