@@ -288,6 +288,10 @@ def main():
                         '(default: brake_offsets\' own default, 0.030); the final brake is unchanged')
     p.add_argument('--level', type=float, default=None,
                    help='brake_offsets --level (counts) for every spin-up (default: the recipe value, 1600 for --spin-fast, 800 otherwise); the final brake is unchanged')
+    p.add_argument('--c-assumed-by-motion', type=c_pair_str, default=None, metavar='POS,NEG',
+                   help='pass --c-assumed-by-motion POS,NEG to every spin-up brake_offsets run: delay POS s while the fitted '
+                        'rotor velocity is positive (angle increasing), NEG s while negative (e.g. 0.030,0.0); the final brake '
+                        'is unchanged (2026-12-04 draft)')
     a = p.parse_args()
     if a.plan:
         pattern = [s.strip() for s in a.laser_pattern.split(',')] if a.laser_pattern else []
@@ -316,7 +320,17 @@ def spin_recipe(a):
         r += ['--c-assumed', f'{a.c_assumed:g}']
     if getattr(a, 'level', None) is not None:
         r[r.index('--level') + 1] = f'{a.level:g}'
+    if getattr(a, 'c_assumed_by_motion', None) is not None:
+        r += ['--c-assumed-by-motion', a.c_assumed_by_motion]
     return r
+
+
+def c_pair_str(s):
+    """--c-assumed-by-motion POS,NEG: two floats >= 0, passed through as the string given."""
+    v = [float(x) for x in s.split(',')]
+    if len(v) != 2 or min(v) < 0.0:
+        raise argparse.ArgumentTypeError(f'expected POS,NEG seconds >= 0, got {s!r}')
+    return s
 
 
 def series(a, rd, laser):

@@ -112,7 +112,7 @@ def choose(hist, t_now, level, c_assumed=0.030, min_push=0.15, sign=-1):
 
 
 def choose_spin(hist, t_now, level, d, f_mean, f_target, tol=0.05, w_push_max=90.0, c_assumed=0.030, min_push=0.15,
-                f_against=0.0, f_rev=0.05, state=None):
+                f_against=0.0, f_rev=0.05, state=None, c_by_motion=None):
     """Spin-up governor (2026-11-11, DECISIONS rule amended for this run). hist: [(t, UNWRAPPED angle deg)].
     No trap model: the quadratic fit's own acceleration is used to predict to the middle of the hold the write lands in.
     Energy is added only where the rotor is slow (|w| < w_push_max deg/s, where 8 updates/s can still commutate):
@@ -125,11 +125,17 @@ def choose_spin(hist, t_now, level, d, f_mean, f_target, tol=0.05, w_push_max=90
       the fitted w was against d (< -30 deg/s) and then turns along d, instead of waiting for the 30 s mean f_against to fall
       below f_rev (Phase B: that lag braked the rotor to rest, then 28-63 s of re-pumping; sim analysis/spinup_phaseC_20261121).
       Back to the old rule once f_against <= f_rev. state=None keeps the old behaviour exactly.
-    Returns (offsets (V2, V4, V3), est dict)."""
+    c_by_motion (pos, neg) (--c-assumed-by-motion, 2026-12-04 draft): the delay c is chosen per write by the SIGN of the fitted
+      rotor velocity w_e (increasing angle = +): pos while w_e > 0, neg while w_e < 0, c_assumed if w_e == 0. So in a
+      reversal the lead switches when the measured motion does. None keeps c_assumed exactly.
+    Returns (offsets (V2, V4, V3), est dict; est['c'] = the delay used)."""
     tt = np.array([h[0] for h in hist]) - t_now; yy = np.array([h[1] for h in hist])
     p2 = np.polyfit(tt, yy, 2)
     th_e, w_e, al = p2[2], p2[1], 2 * p2[0]                     # deg, deg/s, deg/s^2
-    h = c_assumed + INTAKE
+    c = c_assumed
+    if c_by_motion is not None and w_e != 0.0:
+        c = c_by_motion[0] if w_e > 0.0 else c_by_motion[1]
+    h = c + INTAKE
     th_p = th_e + w_e * h + 0.5 * al * h * h; w_p = w_e + al * h
     # deadband centred on the target (was target..target x (1 + tol), which sat the mean above target, sim 2026-11-12)
     want = 1 if f_mean < f_target * (1 - tol / 2) else (-1 if f_mean > f_target * (1 + tol / 2) else 0)
@@ -158,7 +164,7 @@ def choose_spin(hist, t_now, level, d, f_mean, f_target, tol=0.05, w_push_max=90
                 out[bq] = level
             else:
                 bq = None
-    return tuple(out), dict(th=th_e, w_dps=w_e, th_p=th_p, q=-1 if bq is None else bq, want=want, handover=off)
+    return tuple(out), dict(th=th_e, w_dps=w_e, th_p=th_p, q=-1 if bq is None else bq, want=want, handover=off, c=c)
 
 
 def unwrap_to(prev, ang):
@@ -386,8 +392,11 @@ def cmd_run(a, ep=None, src=None):
                 last_write = now
                 if a.spin_to > 0:
                     out, est = choose_spin(hist, ht, a.level, a.dir, f_mean, a.spin_to, a.tol, a.w_push_max, a.c_assumed, a.min_push,
-                                           f_against=f_against, state=ho_state)
+                                           f_against=f_against, state=ho_state, c_by_motion=getattr(a, 'c_assumed_by_motion', None))
                     est.pop('want', None)
+                    if getattr(a, 'c_assumed_by_motion', None) is not None:
+                        note += f';c={est["c"]:g}'
+                    est.pop('c', None)
                     if est.pop('handover', False):
                         note += ';handover=1'
                 else:
@@ -531,6 +540,14 @@ def selftest():
     return 0 if ok else 1
 
 
+def c_pair(s):
+    """--c-assumed-by-motion POS,NEG -> (float, float); both >= 0 s."""
+    v = tuple(float(x) for x in s.split(','))
+    if len(v) != 2 or min(v) < 0.0:
+        raise argparse.ArgumentTypeError(f'expected POS,NEG seconds >= 0, got {s!r}')
+    return v
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sp = p.add_subparsers(dest='cmd', required=True)
@@ -546,6 +563,10 @@ def main():
     r.add_argument('--stale', type=float, default=0.25)
     r.add_argument('--ncc-min', type=float, default=0.8)
     r.add_argument('--c-assumed', type=float, default=0.030, help='s of delay beyond the intake wait (B3 nominal)')
+    r.add_argument('--c-assumed-by-motion', type=c_pair, default=None, metavar='POS,NEG',
+                   help='spin only: choose the delay per write by the sign of the fitted rotor velocity: POS s while the angle '
+                        'is increasing, NEG s while decreasing (e.g. 0.030,0.0); the c used is logged in the note column as '
+                        'c=; overrides --c-assumed except at exactly zero velocity (2026-12-04 draft, not yet tested live)')
     r.add_argument('--min-push', type=float, default=0.15)
     r.add_argument('--rest-amp', type=float, default=1.5, help='deg: field off while the swing (last 4 s) is below this')
     r.add_argument('--kick', type=float, default=0.0, help='counts: set the rotor swinging first (0 = no kick)')
