@@ -62,3 +62,39 @@ offset above is in the sim (plant g2, controller g1) and does not produce it.
 **Outcome (D):** for +1 the sim is validated and predicts ~35-45 s reversals at 3200 (g1, c-assumed 0.030), faster than before the knock.
 For -1 the sim is not validated; the case for -1 at 3200 rests on the measured V^2 scaling (4x torque) only. Not tested: torque at 3200,
 the 4x stronger V^2 pull on the rotor (height, orbit centre), spikes at output enable. Gate C (bench, Molly's go) tests -1 first.
+
+## Gate C: live at level 3200 (12-04, worker2, Molly's typed go per try; M unless marked)
+Data: worker2 `~/spinup/2026-12-04/gate_c/` (run_log.txt, one folder per try); side-camera heights from the side-cam session
+(`loop_20261204_gateC*`). Pass (Molly 12-03): on target within 300 s, orbit centre change <= 0.1 px, height change <= 1 um.
+
+| try | start | c-assumed | result |
+|---|---|---|---|
+| 1 | -1 from rest | 0.030 | 61 s |
+| 2 | -1 same dir from 0.43 Hz | 0.030 | 199 s, two slowdowns, near-reversal; height -1.0 to -1.4 um (see note) |
+| 2b | -1 same dir | 0.0 | 18 s; height +0.15 +- 0.18 um |
+| 3pre | -1 from rest | 0.0 | 61 s |
+| 3 | +1 reversal from -0.43 Hz | 0.0 | reversed in 35 s, then stalled at 0.29-0.35 Hz (300 s) |
+| 4a | +1 from rest | 0.030 | 53 s |
+| 4b | +1 same dir from 0.43 Hz | 0.030 | 18 s; height +0.26 +- 0.4 um (two-window mean, matched speed) |
+| re-spin | +1 same dir from 0.37 Hz | 0.030 | 21 s |
+| 5 | -1 reversal from +0.45 Hz | 0.0 | accelerated +1 to 0.53 Hz, never reversed |
+| re-spin | +1 same dir from 0.38 Hz | by motion | 22 s |
+| 6 | -1 reversal from +0.45 Hz | by motion 0.030,0.0 | **41 s**, reversed in 12 s |
+| 7 | +1 reversal from -0.45 Hz | by motion 0.030,0.0 | **68 s**, reversed in 18 s |
+
+- Orbit centre 0.08-0.11 px from baseline in all tries; baseline is the post-knock position (dx -0.55 px off the pin). 0.11 px
+  accepted by Molly (12-04) as within the fixed fit offset (~0.09 px in every coast).
+- **Pattern (D):** the lead that works follows the sign of the rotor's velocity at that moment: moving + needs 0.030, moving - needs
+  0.0. Every try above fits. Implemented as `--c-assumed-by-motion POS,NEG` (alt-order bdda0a7 on worker2, committed on Molly's OK,
+  not pushed). Possible cause (A): ~0.015 s latency plus a ~2.5 deg fixed angle error (cf. the +0.9 to 2.0 deg g2 map shift and the
+  0.55 px orbit-centre offset); not established. The sim with a 1.5 deg offset did not reproduce it.
+- Side-camera note (side-cam session, M): w0 - w1 tracks time since filming start / reference drift, not speed; only the
+  two-window mean is compared against 1 um. Try 2's height shift is to be re-read on that basis.
+- **Outcome:** gate C passed for all start types an alternating run uses, at 3200 with `--c-assumed-by-motion 0.030,0.0`.
+
+## The 12-01 17:33:51 knock in the overhead tracker (M/D; `knock_tracker.py`)
+Free coast O40 (drive off since 17:20:39): +0.40 Hz before; 1-2 s of poor tracking (NCC 0.4-0.7); then **-0.68 Hz**, with a
+lateral wobble (blob-radius sd ~5 px) decaying over ~30 s. A free rotor cannot reverse itself: an external torque impulse acted,
+leaving ~3x the spin energy (D). Side camera at the same moment (`../zmotion_20261201/README.md`): the camera moved ~2 px sideways,
+rotor height vs the screw <= ~3 um. Interpretation (A, not approved): a jolt made the rotor touch something; friction reversed the
+spin and the contact drained the charge. Explainer for Molly: `charge_explainer.html` (drive law V vs V^2, drop at 800 vs 1600).

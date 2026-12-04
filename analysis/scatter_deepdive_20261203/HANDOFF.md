@@ -76,6 +76,22 @@ Established so far (D unless marked):
   Spin-up plan (gates A-B done, `../spinup_g2_20261203/README.md`): map shape unchanged; sim predicts ~35-45 s reversals at
   `--level 3200` for +1 (−1 not reproduced by the sim). Gate C (bench, both directions at 3200, −1 first; pass: on target within
   300 s, orbit centre ≤ 0.1 px and height ≤ 1 µm change; Molly 12-03) next. Scatter: no sign that losing the charge lowered it.
+- **12-04 (M/D; results in `../spinup_g2_20261203/README.md`, Gate C and knock sections):** gate C passed at 3200 for all start
+  types with `--c-assumed-by-motion 0.030,0.0` (lead by the sign of the rotor velocity; alt-order bdda0a7 on worker2, not pushed);
+  reversals 41 s (−1) / 68 s (+1). The 12-01 knock reversed the free-coasting rotor (+0.40 → −0.68 Hz, drive off): it touched
+  something (A). Side-cam w0 − w1 follows time since filming start, not speed: re-check the G3 w0 − w1 correlation for camera drift.
+  CTR (V1) DC steps 11:25–11:39 (worker2 `~/spinup/2026-12-04/ctr_steps/`) and Molly's CTR check: interpretation pending, see
+  `../charge_state_20261203/HANDOFF.md`. Agreed with Molly 12-04:
+  1. Side-cam session: stop the z loop; upload `loop_20261204_gateC_b` and `_c` to Dropbox `spinup/2026-12-04/side_camera/zmotion/`,
+     rclone check, delete local clips (keep tables); restart as `loop_20261204_night`, one 30 s clip per 2 min (disk lasts the night).
+  2. Drive session, once filming: in `~/wt_alt` (alt-order bdda0a7; confirm `--level` is committed and `--plan` parses):
+     `coast_series.py --spin-fast --coast 420 --pairs 52 --order alt --laser-pattern off,on,on,off --laser-on 1000 --laser-off 0
+     --laser-settle 30 --ncc-min 0.62 --level 3200 --c-assumed-by-motion 0.030,0.0 --outdir ~/spinup/2026-12-04/laser/nd2_alt_420_L3200_cbm --live`,
+     headless tracker with watchdog, imaging beam on (~3 µW). First baseline at the post-knock charge state: not comparable to 11-28
+     directly; a beam-off night at the same settings needed for G4.
+  3. Next session (no hardware): T0 (f_z from existing LES / 425 fps side-cam data), then draft `ctr_probe.py` (modulated V1 at f_z,
+     lock-in) per `../charge_state_20261203/CHARGE_BRIEF.md`, coordinated with the charge-state session. By hand at the lab: scope on
+     A/B/C during a coast (0 V when the field is off?).
 - Later: front-end model change for faster spin-up; scatter above 0.5 Hz never measured.
 
 ## Deep-dive plan (gates, proposed; Molly to edit)

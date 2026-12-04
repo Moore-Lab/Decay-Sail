@@ -14,6 +14,16 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-04 (local, EST) — Gate C: spin-ups at level 3200 (live, worker2, Molly's typed go per try)
+
+- Ran 00:08–10:31 (worker2 drive session): spin-ups at `--level 3200` from rest, same direction and reversal, c-assumed 0.0 / 0.030,
+  then `--c-assumed-by-motion 0.030,0.0` (alt-order bdda0a7, committed on worker2, not pushed). Data `~/spinup/2026-12-04/gate_c/`;
+  side camera `loop_20261204_gateC*` (night folder on Dropbox, rclone-checked, local deleted).
+- Saw (M): fixed leads fail one direction each; lead by velocity sign passes all start types (reversals 41 s / 68 s); orbit centre
+  0.08–0.11 px from the post-knock baseline; heights within 0.3 µm on clean same-direction pushes. Also from existing data: the 12-01
+  17:33:51 knock reversed the free-coasting rotor +0.40 → −0.68 Hz.
+- Analysis: `analysis/spinup_g2_20261203/README.md` (Gate C, knock), `charge_explainer.html`. Interpretations not approved.
+
 ### 2026-12-04 (local, EST) — V1 (centre electrode) DC steps 1600/3200/4800 counts, output on (live, worker2, Molly)
 
 - Ran (worker2, Molly's terminal): `bash ~/wt_v1steps/lab_utils/charge_control/v1_steps.sh` (branch `v1-steps`

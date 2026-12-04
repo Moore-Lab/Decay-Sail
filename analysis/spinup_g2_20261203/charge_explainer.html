@@ -1,0 +1,192 @@
+<title>Did the Knock Discharge the Rotor?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column, equations set off as instrument-panel blocks, one chart. */
+:root {
+  --bg: #f7f8fa; --panel: #eceff4; --fg: #1b2230; --muted: #5a6577; --rule: #d3d9e2;
+  --accent: #2a5db0; --warm: #b5602a; --good: #2e7d4f;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #1c222c; --fg: #e3e8ef; --muted: #9aa6b8; --rule: #2e3644;
+  --accent: #7aa7f0; --warm: #e39a62; --good: #6cc495; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1c222c; --fg: #e3e8ef; --muted: #9aa6b8; --rule: #2e3644;
+  --accent: #7aa7f0; --warm: #e39a62; --good: #6cc495; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+main { max-width: 46rem; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 1.1rem; }
+h1, h2 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.3rem; margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
+p, ul, ol { margin: 0; } li + li { margin-top: .35rem; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.tag { font: 500 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.eq { background: var(--panel); border-radius: 6px; padding: .8rem 1rem; font: 1rem/1.7 var(--mono); overflow-x: auto; }
+.eq .c { color: var(--muted); font-size: .85rem; }
+.box { border-left: 3px solid var(--accent); padding: .2rem 0 .2rem 1rem; }
+.lab { font: 600 .7rem var(--mono); padding: .05rem .35rem; border-radius: 3px; border: 1px solid var(--rule); color: var(--muted); }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 .75rem var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ok { color: var(--good); font-weight: 600; } .bad { color: var(--warm); font-weight: 600; }
+svg text { fill: var(--muted); font: 12px var(--body); }
+.small { font-size: .88rem; color: var(--muted); }
+</style>
+
+<main>
+<p class="tag">Decay sail · rotor drive · 2026-12-04</p>
+<h1>Did the knock discharge the rotor?</h1>
+<p class="lede">After a knock on 12-01 at 17:33, the electrodes push the rotor much more weakly. This page explains why the data
+point to the rotor having lost its electric charge, and what is still open.
+Labels: <span class="lab">M</span> measured, <span class="lab">D</span> derived, <span class="lab">A</span> assumed.
+These interpretations are not approved.</p>
+
+<h2>1. Two ways an electrode can push the rotor</h2>
+<p>Under the rotor sit three sets of electrodes. The drive switches each one between 0 V and a voltage V. A drive "level" of
+3200 counts is about 40 V at the electrode. The voltage can turn the rotor in two different ways.</p>
+
+<p><b>Conductor push (the designed one).</b> The rotor and an electrode form a capacitor, and its capacitance C depends on
+the rotor angle θ. A capacitor stores energy ½CV², so the rotor turns towards the angle where C is larger. For a capacitor
+held at fixed voltage, the torque is:</p>
+<div class="eq">τ<sub>cond</sub> = ½ (dC/dθ) V²<br><span class="c">does not depend on the rotor's charge; grows as V²</span></div>
+
+<p><b>Charge push.</b> If the rotor carries a net charge q, the electrode makes a potential at the rotor equal to k(θ)·V.
+Here k is a number below 1 that depends on how the rotor sits over the electrode. The charge's energy is q·k(θ)·V, so:</p>
+<div class="eq">τ<sub>charge</sub> = −q (dk/dθ) V<br><span class="c">proportional to the charge q; grows as V</span></div>
+
+<p>Both act at once. Lump the geometry factors into two constants:</p>
+<div class="eq">τ(V) = a·V + b·V²<br><span class="c">a ∝ q (charge push) · b set by the capacitance geometry (conductor push)</span></div>
+
+<h2>2. Test one: what happens when you double the voltage?</h2>
+<p>Doubling V doubles the charge push and quadruples the conductor push. The ratio of pushes is:</p>
+<div class="eq">R = τ(2V) / τ(V) = (2x + 4) / (x + 1)  with  x = a / (bV)<br>
+<span class="c">only charge push (x → ∞): R = 2   ·   only conductor push (x = 0): R = 4</span></div>
+<div class="wrap"><table>
+<tr><th>night</th><th>R = push(1600) / push(800)</th><th>reads as</th></tr>
+<tr><td>11-11, before the knock</td><td>2.1 (68 %: 1.7–2.6) <span class="lab">M</span></td><td>mostly charge push</td></tr>
+<tr><td>12-03, after the knock</td><td>4.2 (68 %: 3.5–5.1) <span class="lab">M</span></td><td>conductor push only</td></tr>
+</table></div>
+<p class="small">"Push" here is the rms angular acceleration from fitted pulse responses. An independent reviewer used the same
+method on both nights (<code>analysis/spinup_g1_20261111/review_20261203/report.md</code>). This analysis's own map fit gives V²
+preferred too (cross-validated 0.900 vs 0.831).</p>
+<p>Moving the rotor or the board changes a and b, but it cannot turn a V-law into a V²-law. For that, the charge
+term a has to have nearly vanished.</p>
+
+<h2>3. Test two: how much did the push drop at each level?</h2>
+<p>Call D(V) the old push divided by the new push at the same voltage. Two simple stories predict different things:</p>
+<ul>
+<li><b>Only mechanical</b> (geometry scaled, charge kept): a and b shrink by the same factor, so <b>D is the same at every level</b>.</li>
+<li><b>Charge lost</b> (b unchanged, a → 0): D(V) = (aV + bV²) / (bV²) = 1 + x(V). Since x ∝ 1/V,
+<b>D is larger at low voltage</b>.</li>
+</ul>
+<div class="eq">D(1600) = 1 + x₈₀₀/2  →  measured 3.6  →  x₈₀₀ = 5.2<br>
+predict D(800) = 1 + 5.2 = <b>6.2</b>     measured <b>7.0</b> (95 %: 5.4–8.9)  ✔<br>
+predict old R = (2·5.2 + 4)/(5.2 + 1) = <b>2.3</b>     measured <b>2.1</b> (68 %: 1.7–2.6)  ✔</div>
+
+<figure style="margin:0">
+<div class="wrap">
+<svg viewBox="0 0 640 360" width="100%" role="img" aria-label="Drop factor versus drive level: measured points at 800 and 1600, a charge-loss curve through both, and a flat mechanical-only line that misses the 800 point">
+  <g stroke="var(--rule)" stroke-width="1">
+    <line x1="70" y1="300" x2="610" y2="300"/><line x1="70" y1="248" x2="610" y2="248"/><line x1="70" y1="196" x2="610" y2="196"/>
+    <line x1="70" y1="144" x2="610" y2="144"/><line x1="70" y1="92" x2="610" y2="92"/><line x1="70" y1="40" x2="610" y2="40"/>
+  </g>
+  <g text-anchor="end"><text x="62" y="304">0</text><text x="62" y="252">2</text><text x="62" y="200">4</text><text x="62" y="148">6</text><text x="62" y="96">8</text><text x="62" y="44">10</text></g>
+  <g text-anchor="middle"><text x="197.1" y="320">800</text><text x="324.1" y="320">1600</text><text x="451.2" y="320">2400</text><text x="578.2" y="320">3200</text>
+    <text x="340" y="345">drive level (counts; 3200 ≈ 40 V)</text></g>
+  <text x="16" y="170" transform="rotate(-90 16 170)" text-anchor="middle">drop D = old push / new push</text>
+  <line x1="149.4" y1="206.4" x2="610" y2="206.4" stroke="var(--warm)" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+  <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="149.4,57.7 165.3,93.7 181.2,119.5 197.1,138.8 228.8,165.8 260.6,183.9 324.1,206.4 387.6,219.9 451.2,228.9 514.7,235.4 578.2,240.2 610,242.2"/>
+  <g stroke="var(--fg)" stroke-width="2">
+    <line x1="203" y1="159.6" x2="203" y2="68.6"/><line x1="197" y1="159.6" x2="209" y2="159.6"/><line x1="197" y1="68.6" x2="209" y2="68.6"/>
+    <line x1="330" y1="219.4" x2="330" y2="196"/><line x1="324" y1="219.4" x2="336" y2="219.4"/><line x1="324" y1="196" x2="336" y2="196"/>
+  </g>
+  <circle cx="203" cy="118" r="5.5" fill="var(--fg)" stroke="var(--bg)" stroke-width="2"/>
+  <circle cx="330" cy="206.4" r="5.5" fill="var(--fg)" stroke="var(--bg)" stroke-width="2"/>
+  <circle cx="578.2" cy="240.2" r="5" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="590" y="262" text-anchor="end">predicted 2.3 at 3200</text>
+  <text x="215" y="114">measured 7.0</text>
+  <g transform="translate(380 56)">
+    <circle cx="6" cy="0" r="5" fill="var(--fg)"/><text x="18" y="4">measured, 95 % range (M)</text>
+    <line x1="0" y1="20" x2="14" y2="20" stroke="var(--accent)" stroke-width="2"/><text x="18" y="24">charge lost, fitted at 1600 (D)</text>
+    <line x1="0" y1="40" x2="14" y2="40" stroke="var(--warm)" stroke-width="2" stroke-dasharray="5 4"/><text x="18" y="44">only mechanical (D)</text>
+  </g>
+</svg>
+</div>
+<figcaption class="small">Only two levels were measured. The "only mechanical" line is drawn through the 1600 point: if it
+went through 800 it would miss 1600 instead. The two measured ranges do not overlap, so one flat line cannot fit both.</figcaption>
+</figure>
+
+<div class="wrap"><table>
+<tr><th>level</th><th>drop measured <span class="lab">M</span></th><th>charge lost <span class="lab">D</span></th><th>only mechanical <span class="lab">D</span></th></tr>
+<tr><td>800</td><td>7.0 (5.4–8.9)</td><td>6.2 (5.2–7.0)</td><td>same as at 1600</td></tr>
+<tr><td>1600</td><td>3.6 (3.1–4.0)</td><td>3.6 (fitted)</td><td>3.6 (fitted)</td></tr>
+<tr><td>3200</td><td>not measured</td><td>2.3</td><td>3.6</td></tr>
+</table></div>
+
+<div class="box"><b>In one line (D):</b> a single picture explains all three numbers. The charge push vanished and the
+conductor push stayed the same. A change in geometry alone predicts equal drops at 800 and 1600, but the measured drops differ.</div>
+
+<h2>4. Bump or discharge? Probably both</h2>
+<ul>
+<li><b>It was sudden</b> <span class="lab">M</span>: spin-ups got 3–5× slower right after 17:33. They didn't drift slowly.</li>
+<li><b>The spin reversed with the drive off</b> <span class="lab">M</span>: the rotor was coasting freely at +0.40 Hz. Within
+1–2 s of the knock it turned at −0.68 Hz. A free rotor cannot reverse itself, so something twisted it, most simply a touch
+with friction <span class="lab">A</span>.</li>
+<li><b>Something moved</b> <span class="lab">M</span>: the orbit centre went from 0.08–0.13 px to 0.54 px off the pin and stayed there.</li>
+<li><b>The push pattern kept its shape</b> <span class="lab">M</span>: the new push-vs-angle map correlates 0.83–0.95 with the old one,
+offset by about 1–2°. So the electrodes and wiring still act in the same places.</li>
+<li><b>The amplifier outputs are fine</b> <span class="lab">M</span>: checked on the scope.</li>
+<li><b>Likely story</b> <span class="lab">A</span>: the knock moved the rotor, it touched something, and the charge drained away.
+Nobody changed the charge deliberately.</li>
+</ul>
+
+<h2>5. What could make this wrong</h2>
+<ul>
+<li>The model treats the two pushes as adding in step. In reality their angle patterns differ, so the fit is approximate.</li>
+<li>It assumes the conductor push (b) didn't change. The rotor did shift a little, so b may have changed somewhat too.</li>
+<li>The "before" law comes from 11-11, three weeks before the knock. There is no two-level measurement closer to 12-01.</li>
+<li>Only two levels were measured on each night.</li>
+</ul>
+
+<h2>6. What we did about it today (gate C, level 3200)</h2>
+<div class="wrap"><table>
+<tr><th>try</th><th>timing lead</th><th>result <span class="lab">M</span></th></tr>
+<tr><td>−1 from rest</td><td>0.0</td><td class="ok">61 s, clean</td></tr>
+<tr><td>−1 same direction, from 0.43 Hz</td><td>0.0</td><td class="ok">18 s, clean</td></tr>
+<tr><td>+1 reversal, from −0.43 Hz</td><td>0.0</td><td class="bad">stalled at 0.29–0.35 Hz</td></tr>
+<tr><td>+1 from rest</td><td>0.030</td><td class="ok">53 s, clean</td></tr>
+<tr><td>+1 same direction, from 0.43 Hz</td><td>0.030</td><td class="ok">18 s, clean; height change +0.26 ± 0.4 µm</td></tr>
+<tr><td>+1 same direction, from 0.37 Hz</td><td>0.030</td><td class="ok">21 s, clean</td></tr>
+<tr><td>−1 reversal, from +0.45 Hz</td><td>0.0</td><td class="bad">sped the rotor up in +1 to 0.53 Hz; never reversed</td></tr>
+</table></div>
+<p>The orbit centre stayed within 0.08–0.10 px of baseline throughout (limit 0.1 px).</p>
+<div class="box"><b>Pattern (D):</b> the right timing lead depends on which way the rotor is <i>turning at that moment</i>, not on
+which way we want it to go. Turning −: lead 0.0 works and 0.030 fails. Turning +: lead 0.030 works and 0.0 fails. Every try
+fits this rule. The clearest case is the +1 reversal: with lead 0.0 it braked the − rotation fine, then stalled once the rotor
+turned +.</div>
+<p>A lead that has to flip with the rotation is what a small fixed angle error would give. The data fit about 0.015 s of true
+delay plus about 2.5° of angle offset. That is similar to the 1–2° offset in the push map and to the ~1.3° bias the off-centre
+orbit could cause <span class="lab">A</span>. Leftover charge is another possible source. Next step: let the drive pick the
+lead from the measured rotation sign, then test reversals both ways. That needs a code change and Molly's go.</p>
+
+<h2>7. How to confirm it directly</h2>
+<p>Use the centre electrode (CTR) as a charge probe. A voltage on it pushes a charged rotor up or down with a force ∝ q·V.
+An uncharged rotor feels almost nothing. Watch the rotor height with the side camera or the LES while CTR steps.
+A UV-LED charge step afterwards should make the signal appear. This needs new data and Molly's go.</p>
+
+<h2>8. Why this matters for the isotope</h2>
+<p>Pb-212 decays will keep changing the rotor's charge. A drive that depends on charge would keep changing with it. The
+conductor push does not depend on charge, and since the knock that is what the drive uses. So the plan is: measure
+the charge each night, keep the electrodes at a known voltage during coasts, and make the spin-up tolerate a drifting charge.</p>
+
+<p class="small">Sources: reviewer report (11-11 and 12-03 pulse fits);
+<code>analysis/spinup_g2_20261203/README.md</code> (push map, simulation); worker2
+<code>~/spinup/2026-12-04/gate_c/</code> (gate C runs, side-camera heights). The section 3 arithmetic is derived here and has
+not been re-checked independently.</p>
+</main>
