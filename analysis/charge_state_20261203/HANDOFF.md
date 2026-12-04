@@ -27,8 +27,22 @@ return to 0 and grows ~4× from 1600 to 3200.
 - Clock: the live `Y1:DAQ-DC0_GPS` PV reads ~3 s behind the DQ data timestamps (M, 12-04, two reads). 12-03 tracker
   switch times mapped with caget pairs are ~3 s late: the 16:23 switch came 1.5-5 s before that swing jump (conclusion
   unchanged: a same-kind jump at 16:10 had no V1 event). Possibly the STATUS item "DQ timestamps disagree".
-- Proposed to settle the scaling: more repeats per level, more levels, tracker on from the start, volts per count at the
-  feedthrough. Linear-in-V would point to rotor charge (D); not shown.
+- LES follow-up (helper, read-only; `~/wt_charge_out/v1_steps_spectra_20261204.txt`):
+  - Swing frequency from LES alone (comb fit, harmonics 1-8, 28 s windows): faster at all six steps, period −9.1/−9.4
+    (1600), −14.6/−14.0 (3200), −25.4/−28.7 ms (4800); null sd 0.8 ms; agrees with the tracker to ~1 ms. Frequency
+    +0.26 / +0.4 / +0.75 %: the trap is slightly stiffer with V1 on (D). Scaling 1 : 1.55 : 2.92; not V² (1 : 4 : 9);
+    4800 matches linear in V (1 : 2 : 3) but 3200 is low (~3 sd). No simple power fits.
+  - Spectra 4800 vs 44 zero windows, 0.05-512 Hz, PIT/YAW/SUM: no new or missing line, no floor change, mains the same
+    with output on and off (no pickup).
+  - A line at ~33.5 Hz is present in all three channels at all times (frequency wanders 33.4-33.9 Hz between windows, no
+    V1 shift); origin unknown. Candidate rotor resonance for T0 (the old setup's z resonance was ~29 Hz).
+  - LES at matched tracker angle moves with the tracker (centre-shift not a camera artefact; rotation vs sideways shift
+    not separated).
+  - One reading, not established: a term linear in V, as a charged rotor would give (also bears on the STATUS item on
+    which harmonic the drive couples to). Proposed: more levels (800-4800) × 3+ repeats with the tracker on from the
+    start; volts per count at the feedthrough; then repeat after UV (a change after UV would implicate charge).
+- **Check with Molly before more analysis or tests: the game plan and the analysis approach are to be discussed; Molly
+  plans to spend more time on the analysis later (12-04).**
 
 **The game plan is not settled.** Molly and Claude still need to discuss the overall plan (which tests, in what order,
 what counts as a result, how this ties to gamma and the night runs). Everything below, including "Next" and the test
