@@ -1,0 +1,4 @@
+# LabVIEW per-machine files
+*.aliases
+*.lvlps
+.*.UserState/
