@@ -14,6 +14,14 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-04 (local, EST) — T0: vertical-resonance search in existing side-camera and LES data (no hardware, Mac + worker2 helper read-only)
+
+- Did: side-cam plate edge vs screw spectra, 71 clips of 30 s at 425 fps (`analysis/t0_fz_20261204/fz_sidecam.py`, `fz_summary.py`;
+  clips `loop_20261204_gateC` 0–1, `_gateC_c` 0–5, `_gateC_b` 19–81); LES line analysis by the worker2 charge-state helper (NDS only).
+- Saw (M): one narrow line 5–200 Hz, ~33.5 Hz (33.2–33.9, wanders ~0.1 Hz per minute), ~4–20 µm per 30 s clip at the plate edge and
+  in the tab tops, absent from the screw; same line in LES PIT/YAW/SUM, strongest in PIT, in every rotor state. Q not measured.
+- Analysis: `analysis/t0_fz_20261204/README.md`. Interpretations not approved.
+
 ### 2026-12-04 (local, EST) — Gate C: spin-ups at level 3200 (live, worker2, Molly's typed go per try)
 
 - Ran 00:08–10:31 (worker2 drive session): spin-ups at `--level 3200` from rest, same direction and reversal, c-assumed 0.0 / 0.030,
