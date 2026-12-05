@@ -14,8 +14,9 @@ below; this file holds state, plan and next commands. **Status: plan proposed 12
 | 11-30 `nd2_alt_180` | 180 s, alt | 112 | +5.34 ± 0.77 | 4.07 | 2.9 | coast_length README, `notes_11-30_180s.html` |
 | 12-01 `nd2_alt_900` (day) | 900 s | ~17 | +0.24 ± 2.05 (curve) | 4.41 | – | coast_length README |
 | 12-01/02 `nd2_alt_900_night` | 900 s | 20 | +8.17 ± 1.41 (curve) | 3.15 | 4.8 | coast_length README |
+| **12-04/05 `nd2_alt_420_L3200_cbm`** (level 3200, **imaging beam on**, post-knock) | 420 s, alt | 52 | +5.96 ± 0.72 (0.485 Hz, method B) | 2.61 | – | `../night_L3200_20261204/README.md` |
 
-All: ND2, tilt X +27 Y +22, imaging beam off, `--spin-fast`. Readouts differ between rows (0.465 vs 0.485 Hz; tilt_readout /
+All: ND2, tilt X +27 Y +22, imaging beam off (except 12-04/05), `--spin-fast`. Readouts differ between rows (0.465 vs 0.485 Hz; tilt_readout /
 method B / curve); compare only within a readout. Paths for 11-30 and 12-01 runs: by convention, check before use.
 
 Established so far (D unless marked):

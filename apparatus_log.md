@@ -14,6 +14,15 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-04/05 (local, EST) — Night run at level 3200, imaging beam on (live, worker2, Molly's go)
+
+- Ran (worker2 drive session): `coast_series.py` 11-28 command + `--level 3200 --c-assumed-by-motion 0.030,0.0` (branch
+  `alt-order` bdda0a7), 52 pairs, field-off 16:22:23 (FE GPS 1480473350) to 05:43:19 (1480521044). Data Dropbox
+  `spinup/2026-12-04/laser/nd2_alt_420_L3200_cbm/` (rclone-checked; Basler AVI deleted locally). Side cam `loop_20261204_night`.
+- Saw (M/D): 104/104 coasts on target, 0 trips or flags; laser effect +5.96 ± 0.72 µHz, pair scatter 2.61 µHz (method B at
+  0.485 Hz); pair-mean γ rose ~257.7 → ~261.2 µHz over the night in both laser states (unexplained).
+- Analysis: `analysis/night_L3200_20261204/README.md`. Interpretations not approved.
+
 ### 2026-12-04 (local, EST) — T0: vertical-resonance search in existing side-camera and LES data (no hardware, Mac + worker2 helper read-only)
 
 - Did: side-cam plate edge vs screw spectra, 71 clips of 30 s at 425 fps (`analysis/t0_fz_20261204/fz_sidecam.py`, `fz_summary.py`;
