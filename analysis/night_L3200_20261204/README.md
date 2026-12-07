@@ -1,4 +1,4 @@
-# Night run 12-04/05 at drive level 3200, imaging beam on: laser effect and pair scatter
+# Nights at drive level 3200: 12-04/05 imaging beam on, 12-06/07 imaging beam off (laser effect, scatter, beam test)
 
 Labels: M measured, D derived, A assumed. **Not reviewed; interpretations not approved.**
 
@@ -39,6 +39,39 @@ Compared with earlier nights at the same readout (method B, `../scatter_deepdive
 scatter 2.24; 11-27 +4.92 ± 0.73, scatter 2.60. Tonight is within the errors of both. Several things changed at once (level 3200,
 spin-up rule, imaging beam on, post-knock rotor), so this run does not separate the beam's effect; that needs a beam-off night at
 these settings.
+
+## Beam-off night 12-06/07 (same command, imaging beam off)
+
+Run (M; worker2 drive session, Molly's go): identical command and branch, `--outdir ~/spinup/2026-12-06/laser/nd2_alt_420_L3200_cbm_beamoff`.
+Imaging beam off by Molly before the start (LES_SUM INMON 2.3-2.4 vs ~11.9 on 12-04/05). No V1/CTR tests or bench work between the two
+nights. Launched 20:14:30 12-06, series ended 09:33:31 12-07, final brake to 09:38:38. Side cam `loop_20261206_beamoff` (269 clips,
+15 s every 180 s, from 20:14:02). Readout tables: worker2 `~/wt_charge_out/nd2_alt_420_L3200_cbm_beamoff_full.csv` (and interims
+`_2303`, `_0658`); data not yet uploaded at the time of writing.
+
+Run health (M): 104/104 on target, 0 trips, 0 monitor flags; reversals median 43.4 s (27.3-69.8), same direction 20.1 s (15.6-38.1),
+> 60 s: O26, O30, O88, O92; orbit centre (−0.59, +0.12) at O01 to (−0.61, +0.18) px at O104 (baseline (−0.54, 0.00)); end state
+laser 0, V1-V4 offset 0 / SW2R 768, rotor swinging ±80°.
+
+| method B, γ at 0.485 Hz (M/D) | **12-06/07 beam off** | 12-04/05 beam on | off − on (D) |
+|---|---|---|---|
+| laser effect, on − off (µHz) | **+5.31 ± 0.69** | +5.96 ± 0.72 | −0.65 ± 1.00 |
+| Δγ laser off (sd; sem) | −4.38 (2.54; 0.50) | −4.23 (2.49; 0.49) | −0.15 ± 0.70 |
+| Δγ laser on (sd; sem) | +0.93 (2.47; 0.48) | +1.73 (2.72; 0.53) | −0.80 ± 0.72 |
+| pair scatter (µHz) | 2.50 | 2.61 | |
+| B halves 1-26 / 27-52: effect | +4.83 ± 1.13 / +5.79 ± 0.77 | +6.21 ± 1.14 / +5.72 ± 0.93 | |
+| B halves: pair scatter | 2.88 / 1.96 | 2.92 / 2.36 | |
+| pair-mean γ, first → second half (µHz) | 258.5 → 263.4 | 257.7 → 261.2 | |
+| night slope dγ/df (µHz/Hz) | −413 | −344 | |
+| method A: effect (pairs off/on) | +3.20 ± 1.10 (21/25) | +5.51 ± 1.08 (23/20) | |
+
+- No beam effect seen (D): the beam would add equally in both laser states, so it shows in Δγ (± offset), not in the laser effect;
+  beam off − on: Δγ off −0.15 ± 0.70, laser effect −0.65 ± 1.00 µHz, scatter 2.50 vs 2.61. Sensitivity ~1.4 µHz at 2σ from one
+  night each; the night-to-night spread of the ± offset at fixed settings is not measured. Whether this meets the 12-03 pass
+  criterion (`../scatter_deepdive_20261203/HANDOFF.md`, Lab plan) is Molly's call.
+- **γ rose through the night on both nights** (+4.9 and +3.5 µHz, ~1.5 %), equally in both laser states. Cause not checked
+  (temperature first; also spin-up times, charge). Unexplained.
+- Method A sits 2.1 µHz below B on the beam-off night (first half A +1.23 ± 1.73, pooled sd 4.26), agreeing on 12-04/05. Not
+  investigated; A uses fewer pairs and is noisier on both nights.
 
 ## Not done
 Daytime vs night split by clock time (the halves above are by pair number); γ drift vs temperature and spin-up times; per-coast

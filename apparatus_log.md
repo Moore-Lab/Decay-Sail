@@ -14,6 +14,15 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-06/07 (local, EST) — Beam-off night at level 3200 (live, worker2, Molly's go)
+
+- Ran (worker2 drive session): the 12-04/05 command unchanged (`alt-order` bdda0a7), imaging beam off (Molly; LES_SUM 2.3 vs 11.9),
+  `--outdir ~/spinup/2026-12-06/laser/nd2_alt_420_L3200_cbm_beamoff`, launched 20:14:30, series ended 09:33:31, brake to 09:38:38
+  (FE GPS 1480708719 at shutdown). Side cam `loop_20261206_beamoff`, 269 clips. No V1/CTR or bench work between the nights.
+- Saw (M/D): 104/104 on target, 0 trips or flags; laser effect +5.31 ± 0.69 µHz, scatter 2.50 (method B); beam off − on: Δγ off
+  −0.15 ± 0.70, laser effect −0.65 ± 1.00 µHz (no beam effect seen at ~1.4 µHz, 2σ); γ rose ~258.5 → 263.4 µHz over the night again.
+- Analysis: `analysis/night_L3200_20261204/README.md`. Interpretations not approved.
+
 ### 2026-12-04/05 (local, EST) — Night run at level 3200, imaging beam on (live, worker2, Molly's go)
 
 - Ran (worker2 drive session): `coast_series.py` 11-28 command + `--level 3200 --c-assumed-by-motion 0.030,0.0` (branch
