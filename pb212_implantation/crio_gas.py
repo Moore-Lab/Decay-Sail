@@ -31,6 +31,10 @@ from nifpga import Session
 DEFAULT_BITFILE = (Path(__file__).parent / "labview" / "FPGA Bitfiles"
                    / "ni9209-crio-9066_FPGATarget_BaratronMFC(FPGA_ek4KTxH+wYc.lvbitx")
 
+# Direct Ethernet link to the PC. The hostname NI-cRIO-9066-01c7bdc7 resolved to a stale
+# campus address on 2026-12-07, so address it by IP.
+DEFAULT_RESOURCE = "rio://169.254.0.1/RIO0"
+
 BARATRON_FS_TORR = 100.0   # V = 10 V at full scale
 BARATRON_FS_V = 10.0
 MFC_FS_SCCM = 100.0        # Ne; V = 5 V at full scale
@@ -40,7 +44,7 @@ MFC_FS_V = 5.0
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--bitfile", default=str(DEFAULT_BITFILE), help="compiled .lvbitx")
-    p.add_argument("--resource", default="rio://NI-cRIO-9066-01c7bdc7/RIO0")
+    p.add_argument("--resource", default=DEFAULT_RESOURCE)
     p.add_argument("--setpoint-sccm", type=float, default=None,
                    help="MFC setpoint in sccm Ne (omit for read-only, AO0 held at 0 V)")
     p.add_argument("--max-sccm", type=float, default=MFC_FS_SCCM, help="software ceiling on the setpoint")
