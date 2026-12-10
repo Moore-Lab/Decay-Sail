@@ -1,0 +1,96 @@
+PER-RUN WINDOWS (FE GPS = host + offset(host); offset from the run's own logged host/FE pairs, drift line 106.1 s/day; margin 120 s each side; tilt and gate_c split at their data gaps)
+run                                                            fe_gps0    fe_gps1    local start local stop     dur s  offset used
+2026-11-16/laser/off1                                          1478919725 1478921715 11-16 17:20 11-16 17:53     1990   -315947899
+2026-11-16/laser/on                                            1478921773 1478923799 11-16 17:54 11-16 18:28     2026   -315947897
+2026-11-16/laser/il_hwtest                                     1478926713 1478928289 11-16 19:16 11-16 19:42     1576   -315947891
+2026-11-16/laser/night_nd4_il                                  1478928173 1478928448 11-16 19:41 11-16 19:45      275   -315947889
+2026-11-16/laser/night_nd4_il2                                 1478928526 1478964878 11-16 19:46 11-17 05:52    36352   -315947888
+2026-11-17/nudge                                               1478985465 1478986644 11-17 11:34 11-17 11:54     1179   -315947819
+2026-11-17/nudge2                                              1478995435 1478996191 11-17 14:20 11-17 14:33      756   -315947806
+2026-11-17/spot_spin                                           1478995952 1479003402 11-17 14:29 11-17 16:33     7450   -315947806
+2026-11-17/laser/nd3_night                                     1479008705 1479052200 11-17 18:01 11-18 06:05    43495   -315947790
+2026-11-18/laser/nd2_run                                       1479072798 1479137919 11-18 11:48 11-19 05:52    65121   -315947712
+2026-11-21/laser/damping_1300                                  1479343513 1479350621 11-21 14:54 11-21 16:53     7108   -315947380
+2026-11-21/phaseB                                              1479359320 1479364663 11-21 19:18 11-21 20:46     5343   -315947360
+2026-11-21/phaseD                                              1479368653 1479371733 11-21 21:53 11-21 22:44     3080   -315947349
+2026-11-22/fast_5min                                           1479406656 1479434312 11-22 08:25 11-22 16:06    27656   -315947302
+2026-11-23/laser/nd2_fast                                      1479501364 1479528277 11-23 10:42 11-23 18:10    26913   -315947186
+2026-11-23/tilt [tilt steps 01-10 + overnight_coast]           1479513348 1479537919 11-23 14:02 11-23 20:51    24571   -315947171
+2026-11-23/tilt [tilt steps 11-21]                             1479589281 1479611329 11-24 11:06 11-24 17:13    22048   -315947078
+2026-11-24/laser/nd2_fast_tuned                                1479611104 1479655855 11-24 17:09 11-25 05:34    44751   -315947051
+2026-11-27/laser/spot_check                                    1479858013 1479860545 11-27 13:39 11-27 14:21     2532   -315946749
+2026-11-27/laser/nd2_tuned_420_reaimed                         1479860357 1479910912 11-27 14:18 11-28 04:19    50555   -315946746
+2026-11-28/alt_order_check                                     1479924319 1479928844 11-28 08:03 11-28 09:18     4525   -315946667
+2026-11-28/laser/nd2_alt_420                                   1479930812 1479980333 11-28 09:51 11-28 23:35    49521   -315946659
+2026-11-30/laser/nd2_alt_180                                   1480115331 1480175646 11-30 13:02 12-01 05:46    60315   -315946433
+2026-12-01/laser/nd2_alt_900                                   1480179989 1480229447 12-01 06:59 12-01 20:42    49458   -315946354
+2026-12-03/centring                                            1480371778 1480374687 12-03 12:11 12-03 13:00     2909   -315946118
+2026-12-03/laser/nd2_alt_420_beam_on_pre                       1480374449 1480383336 12-03 12:56 12-03 15:23     8887   -315946115
+2026-12-03/lighting_check                                      1480383610 1480393701 12-03 15:28 12-03 18:16    10091   -315946104
+2026-12-03/g1_remeasure                                        1480393461 1480401381 12-03 18:12 12-03 20:24     7920   -315946092
+2026-12-03/scope_check                                         1480406148 1480406990 12-03 21:43 12-03 21:57      842   -315946076
+2026-12-04/gate_c [gate_c tracker1 (tries 1-2b)]               1480414694 1480429353 12-04 00:06 12-04 04:10    14659   -315946066
+2026-12-04/gate_c [gate_c tracker2-3 (tries 3-6b)]             1480439925 1480464496 12-04 07:06 12-04 13:55    24571   -315946035
+2026-12-04/ctr_steps                                           1480455392 1480456463 12-04 11:23 12-04 11:41     1071   -315946016
+2026-12-04/v1_steps                                            1480464359 1480468205 12-04 13:52 12-04 14:56     3846   -315946005
+2026-12-04/laser/nd2_alt_420_L3200_cbm                         1480468628 1480522059 12-04 15:03 12-05 05:53    53431   -315946000
+2026-12-06/laser/nd2_alt_420_L3200_cbm_beamoff                 1480660057 1480708872 12-06 20:10 12-07 09:42    48815   -315945765
+2026-12-07/long_coast/hs060                                    1480716970 1480720151 12-07 11:57 12-07 12:50     3181   -315945695
+2026-12-07/long_coast/optical075                               1480720418 1480725971 12-07 12:55 12-07 14:27     5553   -315945691
+
+MERGED FETCH WINDOWS (raw float32 sizes; (a) V1-V4 OUT_DQ 1024 Hz, (b) V1-V4 SWSTAT 16 Hz, (c) LES PIT/YAW/SUM IN1_DQ + PD IN1_DQ 1024 Hz)
+#    fe_gps0    fe_gps1    local start local stop    hours  a+b full   a@256+b    c full     c@256  runs
+1    1478919725 1478921715 11-16 17:20 11-16 17:53    0.55      33 MB      9 MB     33 MB      8 MB  2026-11-16/laser/off1
+2    1478921773 1478923799 11-16 17:54 11-16 18:28    0.56      34 MB      9 MB     33 MB      8 MB  2026-11-16/laser/on
+3    1478926713 1478928448 11-16 19:16 11-16 19:45    0.48      29 MB      8 MB     28 MB      7 MB  2026-11-16/laser/il_hwtest, 2026-11-16/laser/night_nd4_il
+4    1478928526 1478964878 11-16 19:46 11-17 05:52   10.10     605 MB    158 MB    596 MB    149 MB  2026-11-16/laser/night_nd4_il2
+5    1478985465 1478986644 11-17 11:34 11-17 11:54    0.33      20 MB      5 MB     19 MB      5 MB  2026-11-17/nudge
+6    1478995435 1479003402 11-17 14:20 11-17 16:33    2.21     133 MB     35 MB    131 MB     33 MB  2026-11-17/nudge2, 2026-11-17/spot_spin
+7    1479008705 1479052200 11-17 18:01 11-18 06:05   12.08     724 MB    189 MB    713 MB    178 MB  2026-11-17/laser/nd3_night
+8    1479072798 1479137919 11-18 11:48 11-19 05:52   18.09    1084 MB    283 MB   1067 MB    267 MB  2026-11-18/laser/nd2_run
+9    1479343513 1479350621 11-21 14:54 11-21 16:53    1.97     118 MB     31 MB    116 MB     29 MB  2026-11-21/laser/damping_1300
+10   1479359320 1479364663 11-21 19:18 11-21 20:46    1.48      89 MB     23 MB     88 MB     22 MB  2026-11-21/phaseB
+11   1479368653 1479371733 11-21 21:53 11-21 22:44    0.86      51 MB     13 MB     50 MB     13 MB  2026-11-21/phaseD
+12   1479406656 1479434312 11-22 08:25 11-22 16:06    7.68     460 MB    120 MB    453 MB    113 MB  2026-11-22/fast_5min
+13   1479501364 1479537919 11-23 10:42 11-23 20:51   10.15     608 MB    159 MB    599 MB    150 MB  2026-11-23/laser/nd2_fast, 2026-11-23/tilt
+14   1479589281 1479655855 11-24 11:06 11-25 05:34   18.49    1108 MB    290 MB   1091 MB    273 MB  2026-11-23/tilt, 2026-11-24/laser/nd2_fast_tuned
+15   1479858013 1479910912 11-27 13:39 11-28 04:19   14.69     880 MB    230 MB    867 MB    217 MB  2026-11-27/laser/spot_check, 2026-11-27/laser/nd2_tuned_420_reaimed
+16   1479924319 1479928844 11-28 08:03 11-28 09:18    1.26      75 MB     20 MB     74 MB     19 MB  2026-11-28/alt_order_check
+17   1479930812 1479980333 11-28 09:51 11-28 23:35   13.76     824 MB    216 MB    811 MB    203 MB  2026-11-28/laser/nd2_alt_420
+18   1480115331 1480175646 11-30 13:02 12-01 05:46   16.75    1004 MB    262 MB    988 MB    247 MB  2026-11-30/laser/nd2_alt_180
+19   1480179989 1480229447 12-01 06:59 12-01 20:42   13.74     823 MB    215 MB    810 MB    203 MB  2026-12-01/laser/nd2_alt_900
+20   1480371778 1480383336 12-03 12:11 12-03 15:24    3.21     192 MB     50 MB    189 MB     47 MB  2026-12-03/centring, 2026-12-03/laser/nd2_alt_420_beam_on_pre
+21   1480383610 1480401381 12-03 15:28 12-03 20:24    4.94     296 MB     77 MB    291 MB     73 MB  2026-12-03/lighting_check, 2026-12-03/g1_remeasure
+22   1480406148 1480406990 12-03 21:43 12-03 21:57    0.23      14 MB      4 MB     14 MB      3 MB  2026-12-03/scope_check
+23   1480414694 1480429353 12-04 00:05 12-04 04:10    4.07     244 MB     64 MB    240 MB     60 MB  2026-12-04/gate_c
+24   1480439925 1480468205 12-04 07:05 12-04 14:56    7.86     471 MB    123 MB    463 MB    116 MB  2026-12-04/gate_c, 2026-12-04/ctr_steps, 2026-12-04/v1_steps
+25   1480468628 1480522059 12-04 15:03 12-05 05:53   14.84     889 MB    233 MB    875 MB    219 MB  2026-12-04/laser/nd2_alt_420_L3200_cbm
+26   1480660057 1480708872 12-06 20:10 12-07 09:42   13.56     812 MB    212 MB    800 MB    200 MB  2026-12-06/laser/nd2_alt_420_L3200_cbm_beamoff
+27   1480716970 1480720151 12-07 11:57 12-07 12:50    0.88      53 MB     14 MB     52 MB     13 MB  2026-12-07/long_coast/hs060
+28   1480720418 1480725971 12-07 12:55 12-07 14:27    1.54      92 MB     24 MB     91 MB     23 MB  2026-12-07/long_coast/optical075
+TOTAL 28 windows, 706989 s = 196.4 h: (a)+(b) full 11.76 GB [(a) 11.58 GB + (b) 181 MB]; (a)@256 Hz + (b) 3.08 GB; (c) full 11.58 GB; (c)@256 Hz 2.90 GB
+Untrimmed (tilt and gate_c as single windows) total was 768797 s = 213.6 h: (a)+(b) full 12.80 GB.
+
+UPDATE 2026-12-09 16:15 (Mac request): stored rates only (no 256 Hz option).
+WINDOW 19b (nd2_alt_900_night; local folder removed after upload, times from Dropbox run_log.txt/series.csv): PREP FE GPS 1480230593 -> g0 1480230473; laser restored at FE GPS 1480272843 (series ended 12-02 08:44:56) -> g1 1480272963; 42490 s = 11.80 h; local 12-01 20:59 - 12-02 08:46; offsets O01 -315946290.6, O40 -315946241.0 (own pairs). Does not overlap window 19 (ends 20:42).
+TOTAL with 19b: 29 windows, 749479 s = 208.2 h. Raw (a)+(b) = 12.47 GB; (c) raw 12.28 GB.
+COMPRESSION PROBE (M): 1 h of (a)+(b) from the 12-06 beam-off night, FE 1480670000-1480673600 (local ~22:56), fetch 0.7 s; h5 as fetch_data_to_h5.py layout.
+ V1_OUT_DQ all zero: 14.75 MB raw -> 0.055 MB (266x); V2/V3/V4_OUT_DQ 2.8-3.0 % nonzero (range -650..3850 counts): 14.75 MB -> 0.87-0.89 MB gzip-4 (16.6x), 0.40 MB gzip-9 (36.5x); SWSTAT x4 (44032/48128): 0.23 MB -> 0.011 MB (21x).
+ Hour total: raw 59.9 MB -> gzip-4 2.75 MB (21.8x), gzip-9 1.31 MB (45.7x).
+ Scaled to 208.2 h at the coast-night ratio (D): gzip-4 ~0.57 GB, gzip-9 ~0.27 GB. Daytime windows with more drive time (phaseB/D, fast_5min, steps, g1 pulses, gate_c) will compress less; at a pessimistic 5x the total is <= 2.5 GB.
+ Probe files: scratchpad/h5probe/ (3.9 MB), to be deleted after Molly's decision.
+16:23:39 FE FETCH START (Molly's typed go 'go fetch'): fe_fetch_runs.py 13 runs, 126 files, read-only NDS, nice 19
+2026-11-16/laser/night_nd4_il2                12 files   551 MB    64 s  failures 0
+2026-11-17/laser/nd3_night                     9 files   193 MB    37 s  failures 0
+2026-11-18/laser/nd2_run                       9 files   298 MB    92 s  failures 0
+2026-11-23/laser/nd2_fast                      9 files    63 MB    21 s  failures 0
+2026-11-24/laser/nd2_fast_tuned                9 files   244 MB    62 s  failures 0
+2026-11-27/laser/nd2_tuned_420_reaimed         9 files   267 MB    56 s  failures 0
+2026-11-28/laser/nd2_alt_420                   9 files   254 MB    77 s  failures 0
+2026-11-30/laser/nd2_alt_180                   9 files   282 MB    68 s  failures 0
+2026-12-01/laser/nd2_alt_900                   9 files   198 MB    43 s  failures 0
+2026-12-01/laser/nd2_alt_900_night             9 files   239 MB    39 s  failures 0
+2026-12-03/laser/nd2_alt_420_beam_on_pre      12 files   129 MB    12 s  failures 0
+2026-12-04/laser/nd2_alt_420_L3200_cbm        12 files   815 MB    88 s  failures 0
+2026-12-06/laser/nd2_alt_420_L3200_cbm_beamoff  9 files   237 MB    18 s  failures 0
+16:35:33 FE FETCH DONE: 13 runs, 126 h5 files, every file samples == expected, 0 NaN, 1 segment, 0 chunk failures; 3.77 GB written (du 3.6G); df 54G free; nothing uploaded; HOLD
