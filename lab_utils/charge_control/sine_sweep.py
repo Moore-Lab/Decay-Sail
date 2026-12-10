@@ -1,9 +1,15 @@
 import time
 from epics import caget, caput
 import numpy as np
+import awg
 
 #V1 channel name:
 channel = 'Y1:RDS-OUTS_V1'
+
+#parameters for sweep
+lowFreq = 29.5 # frequency in cycles per second
+highFreq = 33
+offset = 6400 # offset in counts
 
 # this dictionary stores the count we will be applying.
 # get rid of dictionary and just store value?
@@ -17,9 +23,15 @@ def zero_electrodes():
     zero = {channel: 0.0}
     set_electrode_offset(zero)
 
-#PV = 'Y1:RDS-OUTS_DRV' #PV: IOC prefix for oscillator module
-#PV_ON = 'Y1:RDS-OUTS_DRVON'
-#TRAMP_PV = f'{PV}_TRAMP' # ramp time for freq and/or gain (s)
+#Notes on parameters: correct phase/sweeptime/start?
+# also documentation doesn't entirely match awg_waveform_drive.py (figure out ramptype vs amplramp/freqramp)
+def build_excitation(amp, start):
+    if offset - abs(amp) < 0 or offset + abs(amp) > 12800:
+        print("Amplitude too high")
+    else:
+        swept_sine = awg.SweptSine(channel, ampl1=amp, freq1=lowFreq, phase1=0, offset1=offset, ampl2=amp, freq2=highFreq, phase2=0, offset2=offset, ramptype='linear', start=start, sweeptime=60)
+        swept_sine.set_phase_in(ramp='linear', ramptime=0.5)
+        return(swept_sine)
 
 def shutdown():
     zero_electrodes()
@@ -27,8 +39,6 @@ def shutdown():
 
 
 def main():
-#    caput(TRAMP_PV, 0.0) # not sure if this is necessary
-#    time.sleep(1.5)
     set_electrode_offset(electrode_offset)
     caput('Y1:RDS-OUTS_V1_SW2S', 1792, wait=True) # on
     time.sleep(5)
