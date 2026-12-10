@@ -7,7 +7,7 @@ channel = 'Y1:RDS-OUTS_V1'
 
 # this dictionary stores the count we will be applying.
 # get rid of dictionary and just store value?
-electrode_offset = {'Y1:RDS-OUTS_V1':0} 
+electrode_offset = {'Y1:RDS-OUTS_V1':400} 
 
 def set_electrode_offset(offset):
     caput(f'{channel}_OFFSET', float(offset[channel]), wait=True, timeout=2.0) 
