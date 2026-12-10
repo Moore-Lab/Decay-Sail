@@ -39,6 +39,17 @@ BARATRON_FS_TORR = 100.0   # V = 10 V at full scale
 BARATRON_FS_V = 10.0
 MFC_FS_SCCM = 100.0        # Ne; V = 5 V at full scale
 MFC_FS_V = 5.0
+TORR_TO_MBAR = 1.33322
+
+# MKS gas correction factors relative to N2 (from memory of the MKS table; check the
+# manual). The MFC is calibrated for Ne, so true flow of gas g = indicated * GCF[g] / GCF["Ne"].
+GCF = {"N2": 1.00, "Ar": 1.39, "Ne": 1.46}
+MFC_CAL_GAS = "Ne"
+
+
+def gas_factor(gas):
+    """True sccm of `gas` per indicated (Ne-calibrated) sccm."""
+    return GCF[gas] / GCF[MFC_CAL_GAS]
 
 
 def main():

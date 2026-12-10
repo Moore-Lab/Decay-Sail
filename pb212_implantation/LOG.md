@@ -4,7 +4,69 @@ Dated record of what was run on the gas line (Baratron, MKS 1179C MFC, cRIO-9066
 New entries at the top, newest first. Dates UTC unless noted. Label claims as measured (M),
 derived (D) or assumed (A).
 
+## Decisions
+
+Made by the operator; dated. Method baseline: Wang J., dissertation, sec. 3.6 (220Rn
+flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping bias).
+
+- 2026-12-07: carrier gas **argon** (not N2 as in Wang), through the neon-calibrated MFC;
+  true Ar flow = indicated x GCF_Ar/GCF_Ne (about 1.39/1.46 = 0.95, from memory of the MKS
+  table, to check against the manual).
+- 2026-12-07: **no butterfly valve**; fixed (needle) valve between chamber and pump, so
+  chamber pressure is set by flow and valve opening together. Target Wang's 10-20 mbar at
+  ~5 sccm (needs ~0.008 L/s conductance, derived).
+- 2026-12-07: implantation target is **thin Kapton tape**.
+- 2026-12-07: regulator delivery kept low (gauge needle on zero) so the downstream source
+  cannot be over-pressurised.
+
 ## Entries
+
+### 2026-12-10 (UTC, afternoon) — First 5 sccm Ar flow through the source; needle valve set for 20 mbar; 5.5 h steady (lab PC, operator's go)
+
+- Valves open (operator: needle valve, MFC-to-cylinder shutoff, cylinder). MFC setpoint 5 sccm Ar = 0.2626 V written 14:57:36 UTC from a separate nifpga session (read back 0.2626 V). Flow rose 4-5 s later (0.90 -> 4.58 sccm Ar at 14:57:42) and settled at 4.81-4.84 (M).
+- `gas_gui.py`: y axes now scale to the plotted data (relim had included the target band and the full-scale line). GUI restarted 14:59:46-48 by force-stopping the old process (skips the 0 V close handler); setpoint held at 0.2626 V, flow unchanged, 2.6 s log gap (M).
+- Operator target: 20 mbar at 5 sccm. Needle valve adjustments ~16:20:30, ~16:22:55 and half a turn open ~16:25:40 UTC (from the data and operator); needle valve left at this setting from then on (operator: this is the setting to keep).
+- Steady state 16:40-22:11 UTC (5.5 h): pressure 20.19 mbar, sd 0.04 (min 20.05, max 20.25), drifting up 20.06 -> 20.24 mbar hourly means; flow 4.873 +- 0.011 sccm Ar indicated (M). Indicated flow 2.5 % below the 5 sccm setpoint, unexplained (zero offset ~0.9 sccm Ar and low-setpoint accuracy both unverified).
+- Stop: operator closed the shutoff before the MFC (~22:11:30: flow reading jumped 4.43-5.61 sccm for ~10 s), then set the MFC to 0 V in the GUI at 22:12:10; flow to zero offset in 2 s, chamber pumping down (19.74 mbar at 22:12:27) (M). Between 22:11:38 and 22:12:10, with the shutoff closed and the needle valve untouched, pressure rose linearly 20.24 -> 20.74 mbar (~16 ubar/s) while the MFC still read 4.86 sccm; unexplained.
+- Left overnight 12-10 -> 11 (operator): pumping down, MFC 0 V and shutoff before the MFC closed, needle valve at the 20 mbar setting, GUI logging. Plan (operator) for 12-11: remove the chamber bottom, load Kapton tape, start loading tests.
+- Data: scratch `gas_gui_log_1209.csv` (continuous from 12-09 16:52 UTC; not yet archived).
+
+### 2026-12-10 (UTC) — Overnight pump-down with source open; rate of rise with source open (lab PC)
+
+- Overnight (source open both sides, MFC-to-cylinder valve closed, MFC 0 V), GUI logged without gaps (max 1.7 s): 0.259 mbar at 22:20, 0.235 at 04:20, 0.225 mbar at 14:19 UTC (M).
+- Rate of rise: needle valve closed 14:19:24 UTC (from the data; `plot_leak.py --after "2026-12-10 14:19" --until "2026-12-10 14:25:45"`), base 0.2248 mbar. 0.229 -> 0.451 mbar in 380 s; 100 s fits 0.668, 0.588, 0.549, then 0.535 +- 0.002 ubar/s (300-385 s) (M). About 2.4x the 100 s rate with the source closed on 12-09 (0.27) at the same point after closure; the pumped volume is larger now and not measured, so the gas-load ratio is larger than 2.4 (D). Rate still falling, more slowly than the 12-08 curve; leak vs outgassing not separated (D).
+- If all of the 0.535 ubar/s were air: air/Ar at 5 sccm (84 ubar L/s) <= ~0.6 % x V[L] (D; V unknown).
+- Judgement (operator, 2026-12-10): gas load with the source open is well below the planned flow; no volume measurement or further leak testing needed.
+- Plot: scratch `ror_1210.png` (not yet archived).
+
+### 2026-12-09 (UTC) — Rate of rise after re-making connections; source opened and pumped; left pumping overnight (lab PC)
+
+- Overnight 12-08 -> 09 (source valve closed, MFC 0 V): 4.5 mbar at 22:10, 0.27 at 23:10, 0.173 mbar at 05:29 UTC, when the GUI stopped logging (no error recorded; likely the previous Claude session ending). No log 05:29-16:52 UTC (M).
+- Operator re-made connections, then GUI restarted read-only (`gas_gui.py --gas Ar --csv <scratch>/gas_gui_log_1209.csv`) at 16:52:35 UTC; 0.156 mbar.
+- Short rate of rise: needle valve closed ~16:52:50 UTC (from the data). Fit 16:52:55-16:54:36 (101 s): 0.274 +- 0.002 ubar/s; first 50 s 0.300 +- 0.006, next 51 s 0.255 +- 0.006; residual sd 0.9 ubar (gauge noise) (M). Comparable to or below 12-08 (0.40 ubar/s at closure); still falling, so 100 s does not separate leak from outgassing (D). Needle valve reopened ~16:54:40.
+- Operator opened the source at 16:55:16 (step to 1.00 mbar), then the back of the source at 16:55:32, pumping the air in the line up to the closed MFC-to-cylinder valve: peak 31.4 mbar at 16:55:35 (M).
+- Pump-down: 10.4 mbar at 16:56:26, 1.95 at 16:59:08, 0.425 at 17:26, 0.321 at 18:27, 0.272 at 20:29, 0.258 mbar at 22:22 UTC; no upward steps; ~0.01 mbar/h decline at the end (M). Flow at zero offset (0.93 sccm) throughout, setpoint 0 V.
+- Left overnight (operator): pump on, needle valve open, source open both sides, MFC-to-cylinder valve closed, cylinder closed, MFC 0 V, GUI logging. Plan: rate of rise with the source open, then 5 sccm Ar and tune needle valve to 10-20 mbar.
+
+### 2026-12-08 (UTC, evening) — Source plumbed in; pump-down to the closed source valve, left overnight (lab PC)
+
+- MFC setpoint set to 0 V at 20:23:07 (was 5 V from the overnight pump-out) before any cylinder opening. Operator plumbed in the Rn-220 source (chamber vented, Baratron over range at 22:29). Pump-down from ~22:29:40: 55 mbar at 22:30:10, 11.2 at 22:31:10, 2.9 at 22:33:11, 1.05 mbar at 22:36:12 and falling (M).
+- Left overnight: pump on, needle valve open, **source valve closed** (chamber pumped up to the source valve), MFC at 0 V, cylinder closed, GUI logging to scratch `gas_gui_log_ar2.csv`. Next (planned): open the source, zero flow, 5 sccm Ar, tune needle valve to 10-20 mbar.
+
+### 2026-12-08 (UTC) — Overnight base pressure; rate-of-rise test (lab PC, operator closed the needle valve)
+
+- Overnight (MFC fully open, cylinder closed, needle valve open): Baratron 0.355 mbar at 23:57, 0.199 at 08:32, 0.181 mbar at 13:27 (13.6 mV; zero offset not separated from real pressure), still creeping down; noise sd 0.9 ubar at 2 Hz (M).
+- Rate of rise: needle valve closed 13:27:52 UTC (from the data), MFC open (gas line included), cylinder closed; held 6.9 h to 20:19:44. 0.18 -> 3.99 mbar. Rise rate (60 s sliding fit) 0.40 ubar/s at closure, ~0.10 after ~2 h, 0.08-0.10 ubar/s in the last hour (M). Two temporary dips at ~15:33 and ~16:53 UTC (to 0.06 ubar/s), unexplained. Falling rate = mostly outgassing; a leak at a few mbar would be constant, so ~0.09 ubar/s bounds the leak from above (D).
+- Air fraction at 5 sccm Ar (84 ubar L/s), if all of the late rise were air: <= ~0.1 % x V[L] (D; chamber + line volume not yet given).
+- Judgement (operator, 2026-12-08): leak negligible for the purpose; the 5 sccm flow is to flush radon out of the source and dominates any small leak. No further leak testing planned.
+- Data and plots: `data/2026-12-08/overnight_pumpout_gui_log.csv`, `leak_rate.png` (`plot_leak.py`), `rate_of_rise.png` (first 11 min).
+
+### 2026-12-07 (UTC, evening) — First pump-down; MFC left fully open overnight to pump out the gas line (lab PC, operator's go)
+
+- GUI (`gas_gui.py --gas Ar`, now mbar display, 10-20 mbar band, Ar units, Zero flow button) used for 50 and 100 sccm-Ne setpoints at 20:18:49 and 22:11:41 (operator). Both channels dropped to ~0 V at 22:31:49 (Baratron 10.40 -> 0.0002 V, flow 0.00002 V) and were back by 22:40:49; cause not recorded (looked like power, not confirmed).
+- Pump on 22:41:33 (GPS 1480718511), needle valve fully open, MFC closed: 117 mbar at 22:41:35, 61 at 22:41:47, 28 at 22:42:09, 2.95 mbar at 22:44:59 (M). Pressure fell by less each 3 s step as it went (84 %, 85 %, 86 % of the previous sample...).
+- Cylinder valve closed (operator). MFC setpoint 5.000 V (full scale) at 22:44:58 (GPS 1480718716), written by a separate nifpga session; GUI kept running and reads it back. Trapped line gas: flow peak 82 sccm Ar at 22:45:03, chamber peak 11.68 mbar at 22:45:11, back to 6.27 mbar at 22:45:58 and falling; flow reading ~1.0 sccm Ar (zero offset ~0.92, not zeroed) (M).
+- Left overnight: pump on, needle valve open, MFC fully open, cylinder closed, GUI logging at 2 Hz to lab PC scratch `gas_gui_log_ar2.csv`. Next (planned): base pressure, then rate-of-rise leak test (MFC to 0, isolate pump, watch rise).
 
 ### 2026-12-07 (UTC) — Pb-212 gas line: first cRIO readout and MKS 1179C flow test at 100 sccm Ne; live GUI (lab PC, operator's go)
 
