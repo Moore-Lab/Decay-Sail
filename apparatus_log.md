@@ -14,6 +14,14 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-09/11 (local, EST) — Spin-up past 1 Hz: gate plan for a `y1rds`-only model change; G2 LES-angle check on existing data (Mac only, no hardware)
+
+- Did: read the spin-up notes, the AWG/TRAMP notes and the 11-02 commutation draft. No runs, no hardware, no cymac1.
+- Molly (chat 12-11): target ≥ 1 Hz; do it as a change to `y1rds` only, not the 16 Hz EPICS helper (that one would recompile `y1dmd` too). Not yet a DECISIONS row.
+- Gate plan G0–G5 (proposal, Molly to edit): revision section at the top of `y1rds_model_change_commutation.md`.
+- G2 (LES as the angle sensor; Mac, existing 12-04/05 night data; D, not reviewed, interpretation not approved): drive off, a trap-aware Kalman filter on LES tracks the angle to 1.4–2.1° rms (map up to 13 h old, same direction). Drive on, the drive-off map fails (R² < 0), and a clock refit (±1 s) doesn't recover it. `analysis/les_angle_20261211/README.md`.
+- G0/G1 (Mac sim, post-knock plant, level 3200; D, not reviewed, interpretation not approved): an in-model push-map governor deciding every cycle takes 0.5 → 1 Hz in ~8 s and holds ±1 % (12/12) even with the angle at 8/s over EPICS. It fails at 0/12 if the angle's timing is wrong by ≥ 16 ms (any route). `analysis/spin1hz_g0g1_20261211/README.md`.
+
 ### 2026-12-06/07 (local, EST) — Beam-off night at level 3200 (live, worker2, Molly's go)
 
 - Ran (worker2 drive session): the 12-04/05 command unchanged (`alt-order` bdda0a7), imaging beam off (Molly; LES_SUM 2.3 vs 11.9),

@@ -1,0 +1,4 @@
+O01->O52 dec 8 sa 0.5 K 8 Rs 1.0: map R2 0.946, trap-fit R2 0.94; mod-180 rms 2.56 deg, p95 4.80, max 7.1, >22.5: 0.00 %; raw 180-slips 0
+O01->O104 dec 8 sa 0.5 K 8 Rs 1.0: map R2 0.946, trap-fit R2 0.94; mod-180 rms 50.36 deg, p95 85.74, max 90.0, >22.5: 69.63 %; raw 180-slips 354
+O52->O104 dec 8 sa 0.5 K 8 Rs 1.0: map R2 0.966, trap-fit R2 0.94; mod-180 rms 39.50 deg, p95 81.58, max 90.0, >22.5: 44.15 %; raw 180-slips 259
+O01->O03 dec 8 sa 0.5 K 8 Rs 1.0: map R2 0.946, trap-fit R2 0.94; mod-180 rms 47.32 deg, p95 84.54, max 90.0, >22.5: 63.31 %; raw 180-slips 371

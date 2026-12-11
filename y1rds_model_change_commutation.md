@@ -4,6 +4,31 @@
 > Interpretations are Claude's. The measured facts it rests on are in
 > `lab_utils/FEEDBACK_HANDOFF.md` (branch `feedback-drive`, F1/F1b results).
 
+## Revision 2026-12-11: ≥ 1 Hz with a push-map governor in `y1rds` (decided, DECISIONS 2026-12-11)
+
+**Decided (Molly, 2026-12-11):** target ≥ 1 Hz. A C block in `y1rds` runs the push-map governor (electrode levels,
+not the DRVMTRX sin/cos below). The selector defaults to today's drive. Built and tested directly in `y1rds`.
+
+**Done today (Mac, D, not reviewed):**
+- LES as the angle sensor: works with the drive off, not while pushing (`analysis/les_angle_20261211/README.md`).
+- G0/G1 simulation: 1 Hz ±1 % with the angle at 8/s over EPICS, if its timing is known to ~±10 ms
+  (`analysis/spin1hz_g0g1_20261211/README.md`).
+
+**Steps (Molly approved 2026-12-11; each passes before the next):**
+1. Draft the C governor and its Mac tests on branch `cgov` (push map, per-direction lead, gentle rate steering, watchdog,
+   prediction from `commutate.c`), with the G1 sim running the C code.
+2. `reviewer` re-check of G0/G1 and the C code; Molly approves; Simulink edit list.
+3. Molly builds `y1rds`: the default state is unchanged and today's governor still works.
+4. Outputs off: the block runs on the live tracker angle; check its choices and timing against the tracker.
+5. Lead calibration per direction, outputs on, short pushes, Molly's go each.
+6. Spin-ups to 1 Hz (`measurement_objective.md` stage 3).
+
+**Open:** where exactly the three levels join V2/V4/V3 (from `y1rds.mdl`); the clock-offset learning at the ±10 ms the
+budget needs.
+
+The rest of this file is the 2026-11-02 draft (sin/cos law, 16 Hz assumption), kept for the parts that carry over:
+inputs, timestamp, watchdog, test plan.
+
 ## Why
 
 The feedback drive points the stator field from the camera's rotor angle. Without a model change,
