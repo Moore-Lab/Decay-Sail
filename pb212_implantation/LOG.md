@@ -21,6 +21,17 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 
 ## Entries
 
+### 2026-12-11 (UTC) — Pressure found at 30 mbar; needle valve opened fully to pump down; GUI restarted (lab PC)
+
+- Overnight 12-10 -> 11 log (`gas_gui_log_1209.csv`, scratch) ends 05:29:07 UTC at 0.554 mbar, still pumping down; GUI stopped with the previous session again. No log 05:29-20:11 UTC (M).
+- GUI restarted read-only, detached so it survives the session (`gas_gui.py --gas Ar --csv data/2026-12-11/gas_gui_log.csv`, PID 17196), 20:11:08 UTC. Chamber at 30.08 mbar, flow at zero offset (0.92 sccm), setpoint 0 V (M). Cause of the rise from 0.55 mbar not recorded.
+- Pressure fell to 26.3 mbar by 20:12:40, then rose ~0.05 mbar/s to 26.75 at 20:13:17 (unexplained). Operator opened the needle valve fully; pressure falling from 20:13:18 (21.2 mbar at 20:13:34, 9.2 mbar at 20:14:18) (M).
+- **Needle valve setting for 20 mbar at 5 sccm Ar (12-10): about 3.5 turns open** (operator; to be refined). The valve is now fully open, so this setting has to be re-found before flowing.
+- **First implantation attempt (ballpark check, operator).** MFC 5 sccm Ar (0.2626 V) from ~20:30 UTC; pressure 19.4-20.7 mbar in 2 min samples 20:33-20:44, flow 5.08-5.11 sccm Ar indicated (vs 4.87 on 12-10 at the same setpoint, unexplained) (M). Pin bias: Trek 2220 (200 V/V), 1 Hz square, 10 % positive / 90 % negative, stepped up to 10 Vpp in = +-1 kV, 1 MOhm in series; full voltage reached 15:45 EST = **20:45 UTC** (operator). No discharge or other issue seen (operator). Target: Kapton tape. Planned ~1 h load, then Geiger count for a ballpark.
+- Load stopped ~21:38 UTC (operator; setpoint 0 V by 21:38:41): **~53 min at +-1 kV**. Over 20:45-21:38: pressure 21.19 +- 0.31 mbar (range 20.35-21.48), rising slowly 20.6 -> 21.5 mbar; flow 5.10 sccm Ar indicated (M). Source in line: the **older 10 kBq Rn-220 source**, not the one intended for implantation (operator). If this is the 10 kBq (2023-01-01) Pylon TH-1025 of Wang sec. 3.6, Th-228 decay (1.91 y) puts it at ~2.4 kBq now (D; reference date assumed). Geometry (operator): lid with a 1" Kapton disk with the pin wire in it, surrounded by grounded aluminium at the same height. First Geiger count shortly after removal, on the tape: **~250 cpm** (operator); background with no tape **~20 cpm** (operator), so net ~230 cpm, ~12x background. Count time, counter model and time of count not yet recorded. No recounts (operator left); by next week Pb-212 is down to ~1 %, so this tape cannot be recounted (D).
+- Next (operator, next week): swap in the intended (stronger) source, pump down, same recipe; count at ~0, 1, 2, 4 h after removal with removal time noted. If the new source is ~20x the old one's activity, expect ~20x the loading (D; assumes the same radon transport and enough surface neutralisation at 10 % positive, else try 20 %). Open: new source activity and reference date; wire tip bare or under tape and stack thickness; counter model; required spot size (decides whether to simulate the field).
+- Left running: GUI (PID 17196) logging to `data/2026-12-11/gas_gui_log.csv`; MFC 0 V. Gas-line valve state at departure not recorded. Wang's Fig. 3.16a fit scaled to 53 min gives ~10,000 cpm with his counter and geometry (D); not directly comparable.
+
 ### 2026-12-10 (UTC, afternoon) — First 5 sccm Ar flow through the source; needle valve set for 20 mbar; 5.5 h steady (lab PC, operator's go)
 
 - Valves open (operator: needle valve, MFC-to-cylinder shutoff, cylinder). MFC setpoint 5 sccm Ar = 0.2626 V written 14:57:36 UTC from a separate nifpga session (read back 0.2626 V). Flow rose 4-5 s later (0.90 -> 4.58 sccm Ar at 14:57:42) and settled at 4.81-4.84 (M).
@@ -29,7 +40,7 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 - Steady state 16:40-22:11 UTC (5.5 h): pressure 20.19 mbar, sd 0.04 (min 20.05, max 20.25), drifting up 20.06 -> 20.24 mbar hourly means; flow 4.873 +- 0.011 sccm Ar indicated (M). Indicated flow 2.5 % below the 5 sccm setpoint, unexplained (zero offset ~0.9 sccm Ar and low-setpoint accuracy both unverified).
 - Stop: operator closed the shutoff before the MFC (~22:11:30: flow reading jumped 4.43-5.61 sccm for ~10 s), then set the MFC to 0 V in the GUI at 22:12:10; flow to zero offset in 2 s, chamber pumping down (19.74 mbar at 22:12:27) (M). Between 22:11:38 and 22:12:10, with the shutoff closed and the needle valve untouched, pressure rose linearly 20.24 -> 20.74 mbar (~16 ubar/s) while the MFC still read 4.86 sccm; unexplained.
 - Left overnight 12-10 -> 11 (operator): pumping down, MFC 0 V and shutoff before the MFC closed, needle valve at the 20 mbar setting, GUI logging. Plan (operator) for 12-11: remove the chamber bottom, load Kapton tape, start loading tests.
-- Data: scratch `gas_gui_log_1209.csv` (continuous from 12-09 16:52 UTC; not yet archived).
+- Data: `data/2026-12-10/gas_gui_log_1209-1211.csv` (continuous 12-09 16:52 to 12-11 05:29 UTC).
 
 ### 2026-12-10 (UTC) — Overnight pump-down with source open; rate of rise with source open (lab PC)
 
@@ -37,7 +48,7 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 - Rate of rise: needle valve closed 14:19:24 UTC (from the data; `plot_leak.py --after "2026-12-10 14:19" --until "2026-12-10 14:25:45"`), base 0.2248 mbar. 0.229 -> 0.451 mbar in 380 s; 100 s fits 0.668, 0.588, 0.549, then 0.535 +- 0.002 ubar/s (300-385 s) (M). About 2.4x the 100 s rate with the source closed on 12-09 (0.27) at the same point after closure; the pumped volume is larger now and not measured, so the gas-load ratio is larger than 2.4 (D). Rate still falling, more slowly than the 12-08 curve; leak vs outgassing not separated (D).
 - If all of the 0.535 ubar/s were air: air/Ar at 5 sccm (84 ubar L/s) <= ~0.6 % x V[L] (D; V unknown).
 - Judgement (operator, 2026-12-10): gas load with the source open is well below the planned flow; no volume measurement or further leak testing needed.
-- Plot: scratch `ror_1210.png` (not yet archived).
+- Plot: `data/2026-12-10/ror_1210.png`.
 
 ### 2026-12-09 (UTC) — Rate of rise after re-making connections; source opened and pumped; left pumping overnight (lab PC)
 
