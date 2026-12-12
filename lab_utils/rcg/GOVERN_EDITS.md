@@ -1,0 +1,87 @@
+# y1rds model change: Simulink edits for the push-map governor block (DRAFT for Molly, 2026-12-11)
+
+Decision: `docs/DECISIONS.md` 2026-12-11. Plan and steps: `y1rds_model_change_commutation.md` (revision 2026-12-11).
+- **C function:** `lab_utils/rcg/govern.c` (branch `cgov`); tests: `lab_utils/rcg/test_govern.py` (Mac).
+- **Model read from:** Dropbox `Microspheres/TFINER/data/models/y1rds.mdl` (the 2026-09-08 version; check it matches
+  `/opt/rtcds/userapps/mastqg/y1rds.mdl` before editing).
+- **Edit in:** MATLAB R2019a on worker2 (`/usr/local/MATLAB/R2019a/bin/matlab`), as for the 09-08 change.
+- The November commutation block (`commutate.c`, `SIMULINK_EDITS.md`) is **not** built. This replaces it.
+
+## What changes, and what doesn't
+
+Only inside the subsystem **`OUTS`**.
+- A new block computes three electrode levels.
+- They enter the existing input sums of V2, V4 and V3 as a **third input**.
+- Everything after that is unchanged: each V{n} module's OFFSET, GAIN, `V{n}_LIMIT` 12800 and the SW2 output switch.
+  So the levels are clamped and switched exactly like today's drive.
+- DRV, DRVON, DRVMTRX and the LES/MON paths are untouched.
+- The governor's levels share each sum with LES/MON (`In2`–`In4`) and the DRVMTRX row. The V{n} **INPUT** switch
+  (SW1 bit 4) gates the whole sum (`y1rds_model_change_muxmatrix.md`), so it must be on (resting `SW1R` 12, which
+  `voltage_steps.py`'s preflight already requires). LES/MON must be isolated at their own source switch (SW2R 512), and
+  DRVON off, as for today's offset drive.
+- After the restart every new channel is 0. `GOV_ENABLE` 0 and `GOV_WDOG_S` 0 mean the block outputs 0, so **the model
+  behaves exactly as today**, and the worker2 governor (V{n}_OFFSET) works as before.
+
+### Today (read from `y1rds.mdl`)
+```
+In2 (LES/MON) ─► Sum1 (in1) ┐                        Sum1 ─► V2 ─► Out2 (DAC 14)
+Demux port 2  ─► Sum1 (in2) ┘                        Sum3 ─► V4 ─► Out4 (DAC 16)
+(likewise In4 + Demux 4 ─► Sum3 ─► V4,  In3 + Demux 3 ─► Sum2 ─► V3)
+```
+
+### After
+```
+GOV_THETA … GOV_SHIFT_C (24 cdsEpicsIn) ─► GOV_MUX (24) ─► GOV (cdsFunctionCall) ─► GOV_DEMUX (7)
+   GOV_DEMUX 1 (LVL_A) ─► Sum1 in3 (V2)        GOV_DEMUX 4 ─► GOV_THP   (cdsEpicsOutput)
+   GOV_DEMUX 2 (LVL_B) ─► Sum3 in3 (V4)        GOV_DEMUX 5 ─► GOV_FMEAN (cdsEpicsOutput)
+   GOV_DEMUX 3 (LVL_C) ─► Sum2 in3 (V3)        GOV_DEMUX 6 ─► GOV_STATE (cdsEpicsOutput)
+                                               GOV_DEMUX 7 ─► GOV_GAIN  (cdsEpicsOutput)
+```
+**Mapping check:** A, B, C = V2, V4, V3 (CLAUDE.md, DECISIONS electrode map), so LVL_B goes to **Sum3** (V4) and LVL_C
+to **Sum2** (V3). This crossing is deliberate.
+
+## Steps
+
+1. **Put the C file where the build looks:** `cp lab_utils/rcg/govern.c /opt/rtcds/userapps/mastqg/src/govern.c`
+   (make `src/` if needed). `/opt/rtcds` on worker2 is cymac1's share.
+2. **Open the model:** start MATLAB, run `open_system('y1rds')`, then double-click **`OUTS`**.
+3. **Add the 24 inputs, in this order** (the order is `argin[0..23]`). Use **`cdsEpicsIn`** from CDS_PARTS, named exactly:
+   `GOV_THETA, GOV_OMEGA, GOV_ALPHA, GOV_SEQ, GOV_TFRAME, GOV_ENABLE, GOV_DIR, GOV_FTARGET, GOV_LEVEL, GOV_PBAND,
+   GOV_LEADP, GOV_LEADN, GOV_WDOG_S, GOV_FMIN, GOV_WCAP, GOV_MINPUSH, GOV_MAP_K0, GOV_MAP_C8, GOV_MAP_S8, GOV_MAP_C16,
+   GOV_MAP_S16, GOV_SHIFT_A, GOV_SHIFT_B, GOV_SHIFT_C`.
+   They become `Y1:RDS-OUTS_GOV_THETA` and so on.
+4. **Mux:** a Simulink **Mux** `GOV_MUX`, **Number of inputs = 24**. Wire the 24 inputs to ports 1–24 in the order above.
+5. **Function block:** a **`cdsFunctionCall`** named `GOV`. Right-click → Properties → **Description**:
+   `inline GOVERN /opt/rtcds/userapps/mastqg/src/govern.c` (exactly three fields). Wire `GOV_MUX` → `GOV`.
+6. **Demux:** a Simulink **Demux** `GOV_DEMUX`, **Number of outputs = 7**. Wire `GOV` → `GOV_DEMUX`.
+7. **Sums:** open `Sum1`, `Sum2`, `Sum3`. Change **List of signs** from `++` to `+++`, so each has a third input.
+   - `GOV_DEMUX` 1 → `Sum1` in3 (V2)
+   - `GOV_DEMUX` 2 → `Sum3` in3 (V4)
+   - `GOV_DEMUX` 3 → `Sum2` in3 (V3)
+
+   Leave `Sum` (V1, centre) at two inputs: the governor never drives V1.
+8. **Monitors:** four **`cdsEpicsOutput`**: `GOV_THP` ← port 4, `GOV_FMEAN` ← 5, `GOV_STATE` ← 6, `GOV_GAIN` ← 7.
+9. **DAQ (optional, recommended):** add the levels and THP to the `#DAQ Channels` list so step 4 can compare them with
+   the tracker at full rate. Check the exact channel names RCG gives the Demux outputs before adding; ask Claude.
+10. **Check:** Ctrl+D (Update Diagram) shows no unconnected ports. Save.
+11. **Build, install and restart `y1rds`** on cymac1 as for the 2026-09-08 DRVMTRX change.
+    - "wrong number of inputs/outputs" means the Mux size or the input order doesn't match.
+    - "needs three fields in Description" means check step 5.
+
+## After the restart (step 3 of the plan: nothing driven)
+- `caget` a few new channels: all 0. `GOV_STATE` should read 16|32 or 2|… (no watchdog set: refuses), `GOV_GAIN` 0.
+- V2–V4 `_OUTMON` unchanged at rest; today's worker2 governor (`brake_offsets.py`) still runs a short outputs-off check.
+
+## Settings to load before step 4 (outputs off); values from the simulation and the live map, for review
+| channel | value | note |
+|---|---|---|
+| `GOV_MAP_K0, C8, S8, C16, S16` | 0.0022, 0.085, −0.0898, −0.58, 0.0043 | g2 map (12-03), g1 normalisation (`pushmap_g2.json`) |
+| `GOV_SHIFT_A, B, C` | 0, −15, 15 | g2 shifts |
+| `GOV_LEVEL` | 3200 | as the night runs; the block caps at 6400 |
+| `GOV_PBAND` | 0.12 | sim: 0.06–0.25 pass; 0.02 oscillates |
+| `GOV_FTARGET` | 1.0 | |
+| `GOV_FMIN` | 0.4 | below this the block is off (pump-up stays with worker2) |
+| `GOV_WCAP` | 500 | deg/s; the sim peaks at ~390–420 at 1 Hz |
+| `GOV_WDOG_S` | 0.5 | |
+| `GOV_MINPUSH` | 0.15 | as live |
+| `GOV_LEADP`, `GOV_LEADN` | 0.03 to start; calibrate (plan step 5) | must be right to ~±10 ms (sim G0/G1) |
