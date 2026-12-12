@@ -73,10 +73,11 @@ to **Sum2** (V3). This crossing is deliberate.
 ## After the restart (step 3 of the plan: nothing driven)
 - `caget` a few new channels: all 0. With everything 0, `GOV_STATE` reads **48** (16 below FMIN + 32 no TFRAME yet;
   ENABLE 0 so nothing trips) and `GOV_GAIN` 0.
-- **Precision check:** `caput Y1:RDS-OUTS_GOV_TFRAME 1797000000.1234` then `caget -g 15` it back. It must return all the
-  decimals (a double record). The block compares SEQ with TFRAME exactly; if the record is single precision the values
-  round and `govern_feed.py` must send a short counter instead. Tell Claude what comes back.
-- V2–V4 `_OUTMON` unchanged at rest; today's worker2 governor (`brake_offsets.py`) still runs a short outputs-off check.
+- **Precision check:** `caput Y1:RDS-OUTS_GOV_THETA 123456.789012` then `caget -g 15` it back. It must return all the
+  decimals (a double record). `govern_feed.py` sends TFRAME as seconds since its start + 1000, and SEQ as the checksum
+  TFRAME + THETA + OMEGA + ALPHA, which the block matches to 1e-3. Single-precision records would break more than the
+  checksum: the unwrapped THETA (about 1.3 million deg per hour at 1 Hz) would lose 0.1° within about 40 min. Tell Claude
+  what comes back.
 
 ## Settings to load before step 4 (outputs off); values from the simulation and the live map, for review
 | channel | value | note |

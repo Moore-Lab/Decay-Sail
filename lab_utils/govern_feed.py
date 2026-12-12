@@ -13,8 +13,10 @@ Tracker as for brake_offsets.py (one UDP datagram per frame, "k,host_time,angle_
 
 WHAT IT SENDS. For each 2nd frame (25/s): a quadratic fit of the last 8 frames, timed by frame index x 20 ms, evaluated at the
 newest frame: THETA (unwrapped deg), OMEGA (deg/s), ALPHA (deg/s^2). Written in this order:
-    GOV_TFRAME = the frame's time on worker2's clock, then THETA, OMEGA, ALPHA, then GOV_SEQ = the same value as TFRAME.
-The block takes a sample only when SEQ == TFRAME (no channel of the next sample has overtaken it on the 8 Hz intake).
+    GOV_TFRAME = the frame's time on worker2's clock (s since this run started + 1000), then THETA, OMEGA, ALPHA, then
+    GOV_SEQ = TFRAME + THETA + OMEGA + ALPHA.
+The block takes a sample only when SEQ matches that sum of the four values it holds (a burst split by the 8 Hz intake, a late
+channel or a lost write is skipped, not mixed).
 Frame time = (earliest arrival line over the last 60 s) + 20 ms x frame index: free of host receive jitter and of the bunching
 after a tracker stall (U18 2026-11-12). The delay from exposure to that line is fixed and invisible to the block; --lead covers
 it (plan step 5 calibrates it per direction).
@@ -140,7 +142,7 @@ def cmd_run(a, ep=None, src=None):
     log.write('# M,host_t,THP,FMEAN,STATE,GAIN,V2_OFFSET,V4_OFFSET,V3_OFFSET\n')
     sw2_before = {n: int(ep.get(f'{PREFIX}_V{n}_SW2R') or 0) for n in CHANS}
     fc = FrameClock(); hist_k = []; low_ncc = 0; over_cap = 0; nfr = 0; reason = 'duration'
-    TT = bo.TurnTimer(a.dir); enabled = False; last_mon = -1.0
+    TT = bo.TurnTimer(a.dir); enabled = False; last_mon = -1.0; tf0 = None
 
     def killed(signum, frame):
         for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
@@ -181,6 +183,8 @@ def cmd_run(a, ep=None, src=None):
             ang_u = ang if not hist_k else bo.unwrap_to(hist_k[-1][1], ang)
             hist_k.append((k, ang_u)); hist_k = hist_k[-8:]
             tf = fc.add(k, ht); nfr += 1
+            if tf0 is None:
+                tf0 = tf
             r_new = TT.add(k, ang_u)
             row = f'{now:.6f},{k},{ht:.6f},{ang:.3f},{ncc:.3f}'
             if len(hist_k) >= 5:
@@ -190,11 +194,15 @@ def cmd_run(a, ep=None, src=None):
                     reason = f'speed {w:.0f} deg/s above --w-cap {a.w_cap:g} (3 frames running)'; break
                 sent = 0
                 if nfr % a.every == 0:
-                    tfv = round(tf, 4)                  # the same float goes to TFRAME and SEQ
+                    tfv = tf - tf0 + 1000.0                 # relative: small numbers keep full precision in the records
                     ep.put(G + 'TFRAME', tfv, wait=False); ep.put(G + 'THETA', th, wait=False)
                     ep.put(G + 'OMEGA', w, wait=False); ep.put(G + 'ALPHA', al, wait=False)
-                    ep.put(G + 'SEQ', tfv, wait=False); ep.flush(); sent = 1
+                    ep.put(G + 'SEQ', tfv + th + w + al, wait=False); ep.flush(); sent = 1
                     if a.enable and not enabled and now - t0 >= a.warm:
+                        bad = {k_: (v_, ep.get(G + k_)) for k_, v_ in s.items()}
+                        bad = {k_: v_ for k_, v_ in bad.items() if v_[1] is None or abs(v_[1] - v_[0]) > 1e-6 * (1 + abs(v_[0]))}
+                        if bad:
+                            reason = f'settings did not read back (wanted, read): {bad}'; break
                         ep.put(G + 'ENABLE', 1); enabled = True
                         if a.enable_outputs:
                             for n in CHANS:
@@ -249,9 +257,9 @@ def selftest():
 
     class FE:
         """Mock EPICS + front end + rotor. Host time = virtual; FE time = host x (1 + KAPPA)."""
-        def __init__(self, f0=0.55, seed=0, outputs=True, offset_at=None):
+        def __init__(self, f0=0.55, seed=0, outputs=True, offset_at=None, missing=()):
             self.rng = np.random.default_rng(seed); self.t = 1797000000.0; self.h0 = self.t
-            self.blk = T.Block(); self.pend = {}; self.pv = {}; self.last = {}
+            self.blk = T.Block(); self.pend = {}; self.pv = {}; self.last = {}; self.missing = set(missing)
             for n in (1, 2, 3, 4):
                 self.pv.update({f'{PREFIX}_V{n}_OFFSET': 0.0, f'{PREFIX}_V{n}_SW1R': 12, f'{PREFIX}_V{n}_SW2R': 1792 if outputs else 768,
                                 f'{PREFIX}_V{n}_LIMIT': vs.LIMIT})
@@ -272,14 +280,18 @@ def selftest():
         def get(self, pv):
             self.t += 0.0005
             if pv.startswith(G):
-                i = ['LVL_A', 'LVL_B', 'LVL_C', 'THP', 'FMEAN', 'STATE', 'GAIN'].index(pv[len(G):])
-                return self.out[i]
+                c = pv[len(G):]
+                if c in ('LVL_A', 'LVL_B', 'LVL_C', 'THP', 'FMEAN', 'STATE', 'GAIN'):
+                    return self.out[['LVL_A', 'LVL_B', 'LVL_C', 'THP', 'FMEAN', 'STATE', 'GAIN'].index(c)]
+                return None if c in self.missing else self.last.get(c)
             return self.pv.get(pv)
 
         def put(self, pv, val, wait=True):
             self.t += 0.0003
             if pv.endswith('_SW2S'):
                 self.pv[pv[:-1] + 'R'] = int(val); return
+            if pv.startswith(G) and pv[len(G):] in self.missing:
+                return
             if pv.startswith(G):
                 self.pend.setdefault(pv[len(G):], []).append((self.t + 0.002, float(val))); self.last[pv[len(G):]] = float(val); return
             self.pv[pv] = val
@@ -338,6 +350,8 @@ def selftest():
         FE(), lambda fe, txt, rc: rc == 0 and fe.wmax < 300 and max(fe.out[:3]) == 0 and 'ENABLE 0' in txt)
     run('offset becomes non-zero while enabled: stop, ENABLE 0', ns(duration=60.0), FE(offset_at=20.0),
         lambda fe, txt, rc: rc == 2 and 'something else is driving' in txt and fe.last.get('ENABLE') == 0)
+    run('a setting record missing (e.g. a misnamed channel): never enables', ns(duration=10.0), FE(missing=('TRAP_S3',)),
+        lambda fe, txt, rc: rc == 2 and 'did not read back' in txt and fe.last.get('ENABLE') == 0 and fe.wmax < 300)
     fe = FE(); fe.pv[f'{PREFIX}_V3_OFFSET'] = 200.0
     run('refuses to start with an offset non-zero', ns(duration=5.0), fe, lambda fe, txt, rc: rc == 1 and 'refusing' in txt)
     print('SELFTEST', 'PASSED' if ok else 'FAILED')

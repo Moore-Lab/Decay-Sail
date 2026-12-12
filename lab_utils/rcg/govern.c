@@ -14,12 +14,12 @@
 //   argin[0]  THETA    rotor angle at the camera frame, tracker deg, unwrapped by worker2
 //   argin[1]  OMEGA    rotor velocity at that frame, deg/s (worker2's quadratic fit)
 //   argin[2]  ALPHA    rotor acceleration at that frame, deg/s^2
-//   argin[3]  SEQ      written LAST by worker2, equal to TFRAME (or a counter if TFRAME is 0); a change feeds the watchdog
-//   argin[4]  TFRAME   worker2 host time (s) of that frame; written FIRST by worker2; 0 = not sent.
-//                      Consistency: a sample is taken only when SEQ == TFRAME. Each EPICS record lands on its own 8 Hz
-//                      intake as the last value written before it; since TFRAME is written first and SEQ last, equal
-//                      values mean no channel of the next sample has overwritten this one (a burst split by an intake
-//                      is skipped, not mixed).
+//   argin[3]  SEQ      written LAST by worker2: the checksum TFRAME + THETA + OMEGA + ALPHA of the sample (or a counter if
+//                      TFRAME is 0); a new consistent sample feeds the watchdog
+//   argin[4]  TFRAME   frame time (s) on worker2's clock, any origin but > 0 (govern_feed: s since its start + 1000);
+//                      written FIRST by worker2; 0 = not sent.
+//                      Consistency: a sample is taken only when SEQ matches the checksum of the four values present (to
+//                      SEQ_TOL). A burst split by an intake, a channel landing late, or a lost write is skipped, not mixed.
 //   argin[5]  ENABLE   1 = drive; a 0 -> 1 edge clears a latched trip
 //   argin[6]  DIR      +1 / -1: direction to spin (increasing tracker angle = +1, as brake_offsets --dir)
 //   argin[7]  FTARGET  Hz, target mean rate along DIR
@@ -29,7 +29,7 @@
 //   argin[11] LEADN    s added while the predicted velocity is < 0
 //   argin[12] WDOG_S   s without a new SEQ before the output ramps to 0 and latches; <= 0 = refuse to drive
 //   argin[13] FMIN     Hz: below this mean rate along DIR the block outputs 0 (not latched)
-//   argin[14] WCAP     deg/s: |predicted velocity| above this trips and latches (live --w-cap 500)
+//   argin[14] WCAP     deg/s: |predicted velocity| above this trips and latches (live --w-cap 500); <= 0 = refuse to drive
 //   argin[15] MINPUSH  fraction of the map's peak push below which no electrode is switched on (live 0.15 in g1 units)
 //   argin[16] MAP_K0   push map, g1 normalisation: F(x) = K0 + C8 cos 8x + S8 sin 8x + C16 cos 16x + S16 sin 16x,
 //   argin[17] MAP_C8     x = theta - SHIFT_q, per electrode q = A, B, C (brake_offsets.F, push)
@@ -74,6 +74,7 @@
 #define BUF_DIV 8
 #define MAXSTEP 160        /* catch-up steps of BUF_DIV/FE_RATE s on a new sample: covers 0.6 s */
 #define D2R 0.017453292519943295
+#define SEQ_TOL 1.0e-3   /* checksum match tolerance; samples differ by >= 0.02 s in TFRAME alone */
 static double gov_sqrt(double x)
 {
     double r = 1.0;
@@ -178,10 +179,11 @@ void GOVERN(double *argin, int nargin, double *argout, int nargout)
     t_now += 1.0 / (double) FE_RATE;
     ncyc++;
     if (dir >= 0.0) dir = 1.0; else dir = -1.0;
-    // a new camera update: SEQ changed, and (with timestamps) SEQ == TFRAME, so all channels are from one sample.
-    // A mixed intake (SEQ behind TFRAME) is skipped; the sample is taken at the intake where SEQ catches up.
+    // a new camera update: SEQ changed and (with timestamps) matches the checksum, so all channels are from one sample.
+    // A mixed intake is skipped; the sample is taken at the intake where all channels agree.
     accept = 0;
-    if (seq != seq_prev && (tframe <= 0.0 || seq == tframe)) accept = 1;
+    raw = seq - (tframe + theta + omega + alpha);
+    if (seq != seq_prev && (tframe <= 0.0 || (raw < SEQ_TOL && raw > -SEQ_TOL))) accept = 1;
     if (accept) {
         seq_prev = seq;
         t_upd = t_now;
@@ -269,7 +271,7 @@ void GOVERN(double *argin, int nargin, double *argout, int nargout)
         th_p = s_th + s_w * tau + 0.5 * s_al * tau * tau;
     }
     sgn = (w_p >= 0.0) ? 1.0 : -1.0;
-    if (wcap > 0.0 && (w_p > wcap || w_p < -wcap) && enable > 0.5) {
+    if ((wcap <= 0.0 || w_p > wcap || w_p < -wcap) && enable > 0.5) {      // WCAP <= 0: refuse to drive
         if (tripped == 0) trip_why = 8;
         tripped = 1;
     }

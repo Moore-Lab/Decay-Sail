@@ -12,23 +12,24 @@ govern.c tests
   speed cap: |w| 600 > 500 trips (state 2|8), output 0               PASS  (state 43)
   LEVEL 20000 clamped to 6400                                        PASS  (max 6400.0)
   0.2 Hz < FMIN 0.4: output 0, state 16                              PASS  (state 49)
-  consistency: THETA with SEQ != TFRAME ignored until SEQ catches up PASS  (THP 10.0, 10.0, 50.0)
+  consistency: mixed burst, then a late/lost THETA, ignored until all agree PASS  (THP 10.0, 10.0, 50.0, 50.0, 90.0)
+  WCAP 0: refuses to drive (trips, state 2|8)                        PASS  (state 59, gain 0.0)
     trap M4: 4-harmonic model residual rms 0.000 of 1.932 rad/s^2
     trap M12: 4-harmonic model residual rms 2.032 of 2.875 rad/s^2
   trap_coef: M4 reproduced by 4 harmonics                            PASS  (see line above)
   model: coast on the trap, exact samples 0.1 s old: p99 |error| < 1 deg (quadratic: see) PASS  (model 0.23, quadratic 0.54 deg; LEAD 0.1 = the fixed delay)
-  cost: mean cycle with a 0.25 s catch-up every 2nd call < 10 % of the 488 us period (Mac M-series, plain C) PASS  (2.5 us/cycle ())
-    {'d': 1, 'trap': 'M4', 'k': 0.7, 'seed': 0, 't_reach': 8.6003, 'ok': True, 'n_hold': 300, 'lo': 0.9944, 'hi': 1.0067, 'state': 1, 'wmax': 389.292, 'mixed': 0.0216}
-    {'d': 1, 'trap': 'M4', 'k': 0.7, 'seed': 1, 't_reach': 8.9202, 'ok': True, 'n_hold': 300, 'lo': 0.993, 'hi': 1.0079, 'state': 1, 'wmax': 390.3757, 'mixed': 0.0225}
-    {'d': 1, 'trap': 'M12', 'k': 0.5, 'seed': 0, 't_reach': 12.9001, 'ok': True, 'n_hold': 300, 'lo': 0.9944, 'hi': 1.0055, 'state': 1, 'wmax': 394.9009, 'mixed': 0.0198}
-    {'d': 1, 'trap': 'M12', 'k': 0.5, 'seed': 1, 't_reach': 10.0004, 'ok': True, 'n_hold': 300, 'lo': 0.9951, 'hi': 1.0069, 'state': 1, 'wmax': 395.7289, 'mixed': 0.0206}
-    {'d': 1, 'trap': 'M4', 'k': 1.0, 'seed': 0, 't_reach': 8.6203, 'ok': True, 'n_hold': 300, 'lo': 0.9918, 'hi': 1.0072, 'state': 1, 'wmax': 399.1993, 'mixed': 0.0212}
-    {'d': 1, 'trap': 'M4', 'k': 1.0, 'seed': 1, 't_reach': 8.5603, 'ok': False, 'n_hold': 300, 'lo': 0.989, 'hi': 1.0082, 'state': 1, 'wmax': 396.2983, 'mixed': 0.0246}
-    {'d': -1, 'trap': 'M4', 'k': 0.7, 'seed': 0, 't_reach': 8.7202, 'ok': True, 'n_hold': 300, 'lo': 0.9947, 'hi': 1.0067, 'state': 1, 'wmax': 389.1318, 'mixed': 0.0208}
-    {'d': -1, 'trap': 'M4', 'k': 0.7, 'seed': 1, 't_reach': 8.7402, 'ok': True, 'n_hold': 300, 'lo': 0.9946, 'hi': 1.0085, 'state': 1, 'wmax': 390.2359, 'mixed': 0.0206}
-    {'d': -1, 'trap': 'M12', 'k': 0.5, 'seed': 0, 't_reach': 11.46, 'ok': True, 'n_hold': 300, 'lo': 0.995, 'hi': 1.0079, 'state': 1, 'wmax': 396.5081, 'mixed': 0.0185}
-    {'d': -1, 'trap': 'M12', 'k': 0.5, 'seed': 1, 't_reach': 10.0004, 'ok': True, 'n_hold': 300, 'lo': 0.9954, 'hi': 1.0065, 'state': 1, 'wmax': 395.5336, 'mixed': 0.0191}
-    {'d': -1, 'trap': 'M4', 'k': 1.0, 'seed': 0, 't_reach': 9.8004, 'ok': True, 'n_hold': 300, 'lo': 0.991, 'hi': 1.0091, 'state': 1, 'wmax': 397.1934, 'mixed': 0.0187}
-    {'d': -1, 'trap': 'M4', 'k': 1.0, 'seed': 1, 't_reach': 9.54, 'ok': True, 'n_hold': 300, 'lo': 0.9912, 'hi': 1.0091, 'state': 1, 'wmax': 390.8285, 'mixed': 0.0202}
-  closed loop (EPICS 8 Hz, C block every cycle, MODEL_ON 1): >= 8/12 reach 1 Hz and hold +-1 % PASS  (11/12)
+  cost: mean cycle with a 0.25 s catch-up every 2nd call < 10 % of the 488 us period (Mac M-series, plain C) PASS  (2.6 us/cycle ())
+    {'d': 1, 'trap': 'M4', 'k': 0.7, 'seed': 0, 't_reach': 8.6003, 'ok': True, 'n_hold': 300, 'lo': 0.998, 'hi': 1.0047, 'state': 1, 'wmax': 388.1326, 'mixed': 0.0216}
+    {'d': 1, 'trap': 'M4', 'k': 0.7, 'seed': 1, 't_reach': 8.8802, 'ok': True, 'n_hold': 300, 'lo': 0.9974, 'hi': 1.005, 'state': 1, 'wmax': 390.4904, 'mixed': 0.0225}
+    {'d': 1, 'trap': 'M12', 'k': 0.5, 'seed': 0, 't_reach': 12.8202, 'ok': True, 'n_hold': 300, 'lo': 0.9983, 'hi': 1.0035, 'state': 1, 'wmax': 394.2254, 'mixed': 0.0198}
+    {'d': 1, 'trap': 'M12', 'k': 0.5, 'seed': 1, 't_reach': 10.0004, 'ok': True, 'n_hold': 300, 'lo': 0.9978, 'hi': 1.0046, 'state': 1, 'wmax': 394.4938, 'mixed': 0.0206}
+    {'d': 1, 'trap': 'M4', 'k': 1.0, 'seed': 0, 't_reach': 8.6203, 'ok': True, 'n_hold': 300, 'lo': 0.9965, 'hi': 1.0071, 'state': 1, 'wmax': 399.2402, 'mixed': 0.0212}
+    {'d': 1, 'trap': 'M4', 'k': 1.0, 'seed': 1, 't_reach': 8.3403, 'ok': True, 'n_hold': 300, 'lo': 0.9971, 'hi': 1.0065, 'state': 1, 'wmax': 398.2315, 'mixed': 0.0246}
+    {'d': -1, 'trap': 'M4', 'k': 0.7, 'seed': 0, 't_reach': 8.7202, 'ok': True, 'n_hold': 300, 'lo': 0.998, 'hi': 1.0045, 'state': 1, 'wmax': 387.9996, 'mixed': 0.0208}
+    {'d': -1, 'trap': 'M4', 'k': 0.7, 'seed': 1, 't_reach': 8.7602, 'ok': True, 'n_hold': 300, 'lo': 0.9972, 'hi': 1.0063, 'state': 1, 'wmax': 388.4163, 'mixed': 0.0206}
+    {'d': -1, 'trap': 'M12', 'k': 0.5, 'seed': 0, 't_reach': 11.46, 'ok': True, 'n_hold': 300, 'lo': 0.9974, 'hi': 1.0047, 'state': 1, 'wmax': 394.7728, 'mixed': 0.0185}
+    {'d': -1, 'trap': 'M12', 'k': 0.5, 'seed': 1, 't_reach': 10.0004, 'ok': True, 'n_hold': 300, 'lo': 0.9979, 'hi': 1.0044, 'state': 1, 'wmax': 394.7672, 'mixed': 0.0191}
+    {'d': -1, 'trap': 'M4', 'k': 1.0, 'seed': 0, 't_reach': 9.7005, 'ok': True, 'n_hold': 300, 'lo': 0.9949, 'hi': 1.0069, 'state': 1, 'wmax': 400.2217, 'mixed': 0.0187}
+    {'d': -1, 'trap': 'M4', 'k': 1.0, 'seed': 1, 't_reach': 9.54, 'ok': True, 'n_hold': 300, 'lo': 0.9971, 'hi': 1.0063, 'state': 1, 'wmax': 390.8386, 'mixed': 0.0202}
+  closed loop (EPICS 8 Hz, C block every cycle, MODEL_ON 1): >= 8/12 reach 1 Hz and hold +-1 % PASS  (12/12)
 ALL PASS

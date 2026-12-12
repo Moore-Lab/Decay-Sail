@@ -177,12 +177,19 @@ def units():
     for i in range(3 * FE_RATE):
         b.set(THETA=72.0 * i / FE_RATE, OMEGA=72.0, SEQ=i // 80); o = b.step(); mx = max(mx, max(o[:3]))
     check('0.2 Hz < FMIN 0.4: output 0, state 16', mx == 0 and int(o[5]) & 16, f'state {int(o[5])}')
-    # consistency rule: with TFRAME set, a sample is taken only when SEQ == TFRAME
-    b = Block(); b.set(ENABLE=0, THETA=10.0, OMEGA=0.0, TFRAME=H0 + 1.0, SEQ=H0 + 1.0); o = b.step(); th1 = o[3]
-    b.set(THETA=50.0, TFRAME=H0 + 1.04, SEQ=H0 + 1.0); o = b.step(); th2 = o[3]          # new THETA/TFRAME, old SEQ: mixed
-    b.set(SEQ=H0 + 1.04); o = b.step(); th3 = o[3]
-    check('consistency: THETA with SEQ != TFRAME ignored until SEQ catches up', abs(th1 - 10) < 1e-6 and abs(th2 - 10) < 1e-6
-          and abs(th3 - 50) < 1e-6, f'THP {th1:.1f}, {th2:.1f}, {th3:.1f}')
+    # consistency rule: with TFRAME set, a sample is taken only when SEQ = TFRAME + THETA + OMEGA + ALPHA (to 1e-3)
+    b = Block(); b.set(ENABLE=0, THETA=10.0, OMEGA=0.0, TFRAME=1001.0, SEQ=1011.0); o = b.step(); th1 = o[3]
+    b.set(THETA=50.0, TFRAME=1001.04, SEQ=1011.0); o = b.step(); th2 = o[3]          # new THETA/TFRAME, old SEQ: mixed
+    b.set(SEQ=1051.04); o = b.step(); th3 = o[3]
+    b.set(TFRAME=1001.08, SEQ=1001.08 + 90.0); o = b.step(); th4 = o[3]             # THETA (90) lost or late: still 50
+    b.set(THETA=90.0); o = b.step(); th5 = o[3]                                     # ... until it lands
+    check('consistency: mixed burst, then a late/lost THETA, ignored until all agree', abs(th1 - 10) < 1e-6 and
+          abs(th2 - 10) < 1e-6 and abs(th3 - 50) < 1e-6 and abs(th4 - 50) < 1e-6 and abs(th5 - 90) < 1e-6,
+          f'THP {th1:.1f}, {th2:.1f}, {th3:.1f}, {th4:.1f}, {th5:.1f}')
+    b = Block(); b.set(ENABLE=1, WCAP=0.0)
+    for i in range(FE_RATE // 4):
+        b.set(THETA=288.0 * i / FE_RATE, OMEGA=288.0, SEQ=i // 80); o = b.step()
+    check('WCAP 0: refuses to drive (trips, state 2|8)', int(o[5]) & 10 == 10 and o[6] == 0, f'state {int(o[5])}, gain {o[6]}')
     # trap coefficients reproduce the trap tables (M4 exactly: 4 harmonics; M12 has more)
     for m in ('M4', 'M12'):
         c = trap_coef(TRAPS[m]); r = sum(c[2 * n] * np.cos((n + 1) * np.radians(S.TH)) + c[2 * n + 1] * np.sin((n + 1) * np.radians(S.TH))
@@ -199,8 +206,8 @@ def units():
         for i in range(4 * FE_RATE):
             t = i / FE_RATE; hist.append((t, th, math.degrees(w)))
             if i % 82 == 0 and i >= 205:                 # every ~40 ms, the frame from 0.1 s ago, exact
-                tf, a0, w0 = hist[i - 205]
-                b.set(TFRAME=H0 + tf, THETA=a0, OMEGA=w0, ALPHA=math.degrees(S.look(TRAPS['M4'], a0)), SEQ=H0 + tf)
+                tf, a0, w0 = hist[i - 205]; al = math.degrees(S.look(TRAPS['M4'], a0))
+                b.set(TFRAME=1000 + tf, THETA=a0, OMEGA=w0, ALPHA=al, SEQ=1000 + tf + a0 + w0 + al)
             o = b.step()
             if i > FE_RATE: e.append((o[3] - th + 180) % 360 - 180)
             w += S.look(TRAPS['M4'], th) * (1.0 / FE_RATE); th += math.degrees(w / FE_RATE)
@@ -216,9 +223,9 @@ int main(void) { double in[%d] = {0}, out[%d]; int i; struct timespec a, b; doub
   in[5] = 1; in[6] = 1; in[7] = 1; in[8] = 3200; in[9] = 0.12; in[12] = 0.5; in[14] = 1e4; in[15] = 0.15; in[24] = 1; in[25] = 0.43;
   for (i = 0; i < 8; i++) in[26 + i] = c[i];
   for (i = 0; i < 5; i++) in[16 + i] = 0.1 * (i + 1);
-  for (i = 0; i < 4096; i++) { in[0] = 0.18 * i; in[1] = 360; in[4] = in[3] = 1e9 + i / 2048.0; GOVERN(in, %d, out, %d); }
+  for (i = 0; i < 4096; i++) { in[0] = 0.18 * i; in[1] = 360; in[4] = 1000 + i / 2048.0; in[3] = in[4] + in[0] + in[1]; GOVERN(in, %d, out, %d); }
   clock_gettime(CLOCK_MONOTONIC, &a);
-  for (i = 0; i < 20000; i++) { in[0] = 0.18 * i; in[1] = 360; in[4] = in[3] = 1e9 + (i + 4096) / 2048.0 - (i %% 2) * 0.25; GOVERN(in, %d, out, %d); }
+  for (i = 0; i < 20000; i++) { in[0] = 0.18 * i; in[1] = 360; in[4] = 1000 + (i + 4096) / 2048.0 - (i %% 2) * 0.25; in[3] = in[4] + in[0] + in[1]; GOVERN(in, %d, out, %d); }
   clock_gettime(CLOCK_MONOTONIC, &b);
   printf("%%.2f\\n", ((b.tv_sec - a.tv_sec) * 1e9 + (b.tv_nsec - a.tv_nsec)) / 20000.0 / 1000.0); return 0; }
 """ % (NIN, NOUT, ', '.join('%.6f' % x for x in trap_coef(TRAPS['M4'])), NIN, NOUT, NIN, NOUT))
@@ -259,7 +266,8 @@ def closed(cell, T=600.0):
                 tt = np.array([f[0] for f in frames]) - t; yy = np.array([f[1] for f in frames])
                 p = np.polyfit(tt, yy, 2); seq += 1
                 tw = t + 0.025
-                for j, (c, v) in enumerate(zip(chans, (H0 + t, p[2], p[1], 0.0 if cell.get('noalpha') else 2 * p[0], H0 + t))):   # SEQ = TFRAME, written last
+                al = 0.0 if cell.get('noalpha') else 2 * p[0]
+                for j, (c, v) in enumerate(zip(chans, (1000.0 + t, p[2], p[1], al, 1000.0 + t + p[2] + p[1] + al))):   # SEQ = checksum, last
                     if rng.uniform() > 1 / 400:
                         pending[c].append((tw + (0.0 if cell.get('together') else 0.0002 * j), v, seq))
         # model intake: every 125 ms of FE time; FE time = t (1 + KAPPA)
