@@ -28,6 +28,7 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   - Tracker noise measured from the December logs: 0.05° typical, 0.11° near 1 Hz, rare jumps.
   - Open: write loss at 1/40 per channel trips the watchdog (the real rate is unmeasured; the GOV_NACC monitor will show it); the gcc nested-function compile check (step 0) has not run.
   - Results: `lab_utils/rcg/test_govern_result.txt`, `scan_govern_result.txt` on `cgov`.
+- Step 2 (12-12): Molly approved the block as of `cgov` 336ea84 and the edit list `GOVERN_EDITS.md`. Step 0 passed on worker2 (12-12, `cgov` 336ea84, compile only, nothing live): `gcc -fsyntax-only -Wall` on the nested include printed no warnings and NESTED-OK with conda-forge gcc 15.3.0 and system gcc 10.2.1 (Debian). cymac1's build compiler was not checked; the build log is the real test. Next: the Simulink edits and the build (step 3).
 
 ### 2026-12-06/07 (local, EST) — Beam-off night at level 3200 (live, worker2, Molly's go)
 
