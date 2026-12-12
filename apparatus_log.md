@@ -21,6 +21,12 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 - Gate plan G0–G5 (proposal, Molly to edit): revision section at the top of `y1rds_model_change_commutation.md`.
 - G2 (LES as the angle sensor; Mac, existing 12-04/05 night data; D, not reviewed, interpretation not approved): drive off, a trap-aware Kalman filter on LES tracks the angle to 1.4–2.1° rms (map up to 13 h old, same direction). Drive on, the drive-off map fails (R² < 0), and a clock refit (±1 s) doesn't recover it. `analysis/les_angle_20261211/README.md`.
 - G0/G1 (Mac sim, post-knock plant, level 3200; D, not reviewed, interpretation not approved): an in-model push-map governor deciding every cycle takes 0.5 → 1 Hz in ~8 s and holds ±1 % (12/12) even with the angle at 8/s over EPICS. It fails at 0/12 if the angle's timing is wrong by ≥ 16 ms (any route). `analysis/spin1hz_g0g1_20261211/README.md`.
+- Step 1 (12-11/12, Mac only; branch `cgov`, pushed; D, not reviewed, not built, not run on hardware):
+  - `lab_utils/rcg/govern.c`: the governor as a `y1rds` C block, 34 inputs. A rotor model (4-harmonic trap + its own push) predicts the angle; the quadratic is the fallback. It takes a sample only if a checksum over all of its channels matches.
+  - `lab_utils/govern_feed.py`: the worker2 sender.
+  - `lab_utils/rcg/GOVERN_EDITS.md`: the Simulink edit list for Molly.
+  - Sim through the compiled C and the 8 Hz EPICS path: 12/12 reach 1 Hz and hold ±1 % (band 0.995–1.007). LEAD 20–35 ms passes 23/24 cells; a wrong trap or push scale changes nothing. Quadratic only: passes only at LEAD 25 ms.
+  - Results: `lab_utils/rcg/test_govern_result.txt`, `scan_govern_result.txt` on `cgov`.
 
 ### 2026-12-06/07 (local, EST) — Beam-off night at level 3200 (live, worker2, Molly's go)
 
