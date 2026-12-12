@@ -45,6 +45,31 @@ GOV_THETA … GOV_SHIFT_C (23 cdsEpicsIn) ─► GOV_MUX (23) ─► GOV (cdsFun
 **Mapping check:** A, B, C = V2, V4, V3 (CLAUDE.md, DECISIONS electrode map), so LVL_B goes to **Sum3** (V4) and LVL_C
 to **Sum2** (V3). This crossing is deliberate (checked against `y1rds.mdl` by the 12-12 review).
 
+## Before you edit: make going back one checkout
+
+Nothing is driving during any of this. On worker2:
+1. **Is the model under version control?** `cd /opt/rtcds/userapps/mastqg && git status` (and, if that says "not a git
+   repository", `svn info`).
+   - **If git:** `git add y1rds.mdl && git commit -m "y1rds as running before the GOV block"`. Note the hash.
+   - **If neither:** copy it into the decay_sail repo on `main` once, as the record of the running model:
+     `cp /opt/rtcds/userapps/mastqg/y1rds.mdl <decay_sail>/models/y1rds.mdl`, then `git add models/y1rds.mdl`,
+     commit and push. Later model versions are committed over it, so git holds every version.
+2. **Settings snapshot** (reads only): `python3 lab_utils/y1rds_snapshot.py find` (says which channel list it found),
+   then `python3 lab_utils/y1rds_snapshot.py save`. Keep the file name it prints. Take it again just before the restart
+   if time has passed.
+
+## If you need to go back
+
+Only needed if the new model is broken (won't start, or disturbs LES/DAQ). A failed build changes nothing on the
+running front end, and a model that builds but doesn't spin the rotor can stay in, unused (all `GOV_*` at 0 → output 0).
+1. Put the old model back: `git checkout <hash> -- y1rds.mdl` in userapps, or copy `models/y1rds.mdl` from the repo.
+2. Build, install and restart `y1rds` as before.
+3. `python3 lab_utils/y1rds_snapshot.py compare <snapshot file>`: it lists every setting that changed and prints the
+   `caput` to restore each (switches by bit). It writes nothing; run the lines you want.
+4. Check: `caget Y1:RDS-OUTS_GOV_STATE` fails (channel gone), V1–V4 `SW1R` 12 and `SW2R` 768, LES/MON `SW2R` 512.
+
+Every restart, forward or back, interrupts LES, DAQ and any drive: do it with no run going.
+
 ## Steps
 
 0. **Compile check on worker2, before touching the model** (2 min). RCG pastes the C file inside the model's cycle code,
@@ -85,6 +110,8 @@ to **Sum2** (V3). This crossing is deliberate (checked against `y1rds.mdl` by th
     - A C compile error mentioning `govern.c`: stop and send it to Claude (step 0 should have caught it).
 
 ## After the restart (step 3 of the plan: nothing driven)
+- `python3 lab_utils/y1rds_snapshot.py compare <snapshot file>`. Expected: the new `GOV_*` channels listed as new (all
+  0, so not shown), possibly TRAMP reset; anything else (e.g. SW1R 8, as on 09-08) restore from its printed line.
 - `caget` a few new channels: all 0. With everything 0, `GOV_STATE` reads **48** (16 below FMIN + 32 no TFRAME yet;
   ENABLE 0 so nothing trips), `GOV_GAIN` 0, `GOV_NACC` 0.
 - **Precision check:** `caput Y1:RDS-OUTS_GOV_THETA 123456.789012` then `caget -g 15` it back. It must return all the
