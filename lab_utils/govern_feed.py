@@ -12,9 +12,12 @@ Tracker as for brake_offsets.py (one UDP datagram per frame, "k,host_time,angle_
     python3 camera_utils/tracking/live_blob_track.py --centre 117.5,165.1 --publish 127.0.0.1:5005 --outdir DIR
 
 WHAT IT SENDS. For each 2nd frame (25/s): a quadratic fit of the last 8 frames, timed by frame index x 20 ms, evaluated at the
-newest frame: THETA (unwrapped deg), OMEGA (deg/s), ALPHA (deg/s^2). Written in this order:
-    GOV_TFRAME = the frame's time on worker2's clock (s since this run started + 1000), then THETA, OMEGA, ALPHA, then
-    GOV_SEQ = TFRAME + THETA + OMEGA + ALPHA.
+newest frame: THETA (unwrapped deg), OMEGA (deg/s). Written in this order:
+    GOV_TFRAME = the frame's time on worker2's clock (s since this run started + 1000), then THETA, OMEGA, then
+    GOV_SEQ = TFRAME + THETA + OMEGA.
+Frames with ncc < --ncc-min, or more than --jump deg from the last fit's prediction, are kept out of the fit (the tracker
+shows rare large jumps near 1 Hz: 12-07 optical075, p99 of the third difference ~19 deg at 250-450 deg/s; typical noise
+0.05-0.11 deg, measured 12-12). After 5 such frames in a row the fit restarts from the new frames.
 The block takes a sample only when SEQ matches that sum of the four values it holds (a burst split by the 8 Hz intake, a late
 channel or a lost write is skipped, not mixed).
 Frame time = (earliest arrival line over the last 60 s) + 20 ms x frame index: free of host receive jitter and of the bunching
@@ -53,18 +56,7 @@ PREFIX, CHANS = vs.PREFIX, vs.CHANS
 G = PREFIX + '_GOV_'
 G2_MAP = dict(const=0.0022, c8=0.085, s8=-0.0898, c16=-0.58, s16=0.0043)      # analysis/spinup_g2_20261203/pushmap_g2.json
 G2_SHIFT = (0.0, -15.0, 15.0)
-KPUSH_G2 = -0.3548 / -0.58          # rad/s^2 per g1 unit at 1600 counts (pushmap_g2.json coef_rad_s2_at_1600 / coef)
 FRAME_DT = 0.02                     # camera isochronous at 50 fps (brake_offsets, U18)
-
-
-def trap_coef_file(path):
-    """[C1, S1, .., C4, S4] rad/s^2 from a trap table JSON (theta_deg, acc), as analysis/spinup_g2_20261203/trap_postknock_*.json."""
-    import json
-    d = json.load(open(path)); th = np.arange(0.0, 360.0, 0.5)
-    a = np.interp(th, d['theta_deg'], d['acc'], period=360.0); a = a - a.mean(); out = []
-    for n in range(1, 5):
-        out += [2 * float(np.mean(a * np.cos(n * np.radians(th)))), 2 * float(np.mean(a * np.sin(n * np.radians(th))))]
-    return out
 
 
 def settings(a):
@@ -72,10 +64,7 @@ def settings(a):
     s = dict(DIR=a.dir, FTARGET=a.ftarget, LEVEL=a.level, PBAND=a.pband, LEADP=a.lead[0], LEADN=a.lead[1], WDOG_S=a.wdog,
              FMIN=a.fmin, WCAP=a.w_cap, MINPUSH=a.min_push, MAP_K0=G2_MAP['const'], MAP_C8=G2_MAP['c8'], MAP_S8=G2_MAP['s8'],
              MAP_C16=G2_MAP['c16'], MAP_S16=G2_MAP['s16'], SHIFT_A=G2_SHIFT[0], SHIFT_B=G2_SHIFT[1], SHIFT_C=G2_SHIFT[2],
-             MODEL_ON=1 if a.model else 0, KPUSH=a.kpush * KPUSH_G2)
-    tc = trap_coef_file(a.trap) if a.model else [0.0] * 8
-    for n in range(4):
-        s[f'TRAP_C{n + 1}'], s[f'TRAP_S{n + 1}'] = tc[2 * n], tc[2 * n + 1]
+             )
     return s
 
 
@@ -95,7 +84,7 @@ def fit(hist_k):
     """Quadratic over the frames in hist_k [(k, unwrapped angle)], timed by frame index, at the newest frame."""
     k0 = hist_k[-1][0]
     p = np.polyfit([(h[0] - k0) * FRAME_DT for h in hist_k], [h[1] for h in hist_k], 2)
-    return float(p[2]), float(p[1]), float(2 * p[0])
+    return float(p[2]), float(p[1])
 
 
 def cmd_stop(a, ep=None):
@@ -108,7 +97,7 @@ def cmd_run(a, ep=None, src=None):
     s = settings(a)
     print('=' * 72)
     print(f'  govern_feed: target {a.ftarget:g} Hz dir {a.dir:+d}, level {a.level:g}, PBAND {a.pband:g}, LEAD {a.lead[0]:g}/'
-          f'{a.lead[1]:g} s, FMIN {a.fmin:g} Hz, WCAP {a.w_cap:g} deg/s, model {"ON (" + os.path.basename(a.trap) + ")" if a.model else "OFF"}; '
+          f'{a.lead[1]:g} s, FMIN {a.fmin:g} Hz, WCAP {a.w_cap:g} deg/s, jump {a.jump:g} deg; '
           f'{"ENABLE" if a.enable else "NOT enabled (block computes, outputs 0)"}; outputs '
           f'{"ON" if a.enable_outputs else "OFF"}; {"LIVE" if a.live else "DRY"}; up to {a.duration:g} s')
     print('=' * 72)
@@ -138,10 +127,10 @@ def cmd_run(a, ep=None, src=None):
     fn = os.path.join(a.outdir, f'govern_{int(ep.now())}.csv')
     log = open(fn, 'w', buffering=1)
     log.write('# govern_feed.py ' + ' '.join(sys.argv[1:]) + '\n# settings ' + repr(s) + '\n')
-    log.write('host_t,frame,frame_t,angle,ncc,theta,omega,alpha,tframe,sent\n')
-    log.write('# M,host_t,THP,FMEAN,STATE,GAIN,V2_OFFSET,V4_OFFSET,V3_OFFSET\n')
+    log.write('host_t,frame,frame_t,angle,ncc,theta,omega,tframe,sent,note\n')
+    log.write('# M,host_t,THP,FMEAN,STATE,GAIN,NACC,AGE,V2_OFFSET,V4_OFFSET,V3_OFFSET\n')
     sw2_before = {n: int(ep.get(f'{PREFIX}_V{n}_SW2R') or 0) for n in CHANS}
-    fc = FrameClock(); hist_k = []; low_ncc = 0; over_cap = 0; nfr = 0; reason = 'duration'
+    fc = FrameClock(); hist_k = []; nrej = 0; last_fit = None; low_ncc = 0; over_cap = 0; nfr = 0; reason = 'duration'
     TT = bo.TurnTimer(a.dir); enabled = False; last_mon = -1.0; tf0 = None
 
     def killed(signum, frame):
@@ -180,15 +169,23 @@ def cmd_run(a, ep=None, src=None):
             low_ncc = low_ncc + 1 if ncc < a.ncc_min else 0
             if low_ncc >= 5:
                 reason = f'ncc < {a.ncc_min} for 5 frames'; break
-            ang_u = ang if not hist_k else bo.unwrap_to(hist_k[-1][1], ang)
-            hist_k.append((k, ang_u)); hist_k = hist_k[-8:]
             tf = fc.add(k, ht); nfr += 1
+            row = f'{now:.6f},{k},{ht:.6f},{ang:.3f},{ncc:.3f}'
+            pred = last_fit[1] + last_fit[2] * (k - last_fit[0]) * FRAME_DT if last_fit else (hist_k[-1][1] if hist_k else ang)
+            ang_u = bo.unwrap_to(pred, ang)
+            if ncc < a.ncc_min or (last_fit and abs(ang_u - pred) > a.jump and nrej < 5):
+                nrej += 1
+                log.write(row + ',,,,0,rejected\n')
+                continue
+            if nrej >= 5 and last_fit and abs(ang_u - pred) > a.jump:
+                hist_k = []                                 # a real jump: restart the fit
+            nrej = 0
+            hist_k.append((k, ang_u)); hist_k = hist_k[-8:]
             if tf0 is None:
                 tf0 = tf
             r_new = TT.add(k, ang_u)
-            row = f'{now:.6f},{k},{ht:.6f},{ang:.3f},{ncc:.3f}'
             if len(hist_k) >= 5:
-                th, w, al = fit(hist_k)
+                th, w = fit(hist_k); last_fit = (k, th, w)
                 over_cap = over_cap + 1 if abs(w) > a.w_cap else 0
                 if over_cap >= 3:
                     reason = f'speed {w:.0f} deg/s above --w-cap {a.w_cap:g} (3 frames running)'; break
@@ -196,8 +193,8 @@ def cmd_run(a, ep=None, src=None):
                 if nfr % a.every == 0:
                     tfv = tf - tf0 + 1000.0                 # relative: small numbers keep full precision in the records
                     ep.put(G + 'TFRAME', tfv, wait=False); ep.put(G + 'THETA', th, wait=False)
-                    ep.put(G + 'OMEGA', w, wait=False); ep.put(G + 'ALPHA', al, wait=False)
-                    ep.put(G + 'SEQ', tfv + th + w + al, wait=False); ep.flush(); sent = 1
+                    ep.put(G + 'OMEGA', w, wait=False)
+                    ep.put(G + 'SEQ', tfv + th + w, wait=False); ep.flush(); sent = 1
                     if a.enable and not enabled and now - t0 >= a.warm:
                         bad = {k_: (v_, ep.get(G + k_)) for k_, v_ in s.items()}
                         bad = {k_: v_ for k_, v_ in bad.items() if v_[1] is None or abs(v_[1] - v_[0]) > 1e-6 * (1 + abs(v_[0]))}
@@ -209,19 +206,19 @@ def cmd_run(a, ep=None, src=None):
                                 if not sw2_before[n] & vs.SW2_OUTPUT_ON:
                                     ep.put(f'{PREFIX}_V{n}_SW2S', sw2_before[n] | vs.SW2_OUTPUT_ON)
                         print(f'  enabled at {now - t0:.1f} s' + (' (outputs on)' if a.enable_outputs else ' (outputs off)'))
-                row += f',{th:.3f},{w:.2f},{al:.1f},{tf:.4f},{sent}'
+                row += f',{th:.3f},{w:.2f},{tf:.4f},{sent},'
             else:
-                row += ',,,,,0'
+                row += ',,,,0,'
             log.write(row + (f',turn_rate={r_new:.4f}' if r_new else '') + '\n')
             if now - last_mon >= 0.25:
                 last_mon = now
-                mon = [ep.get(G + c) for c in ('THP', 'FMEAN', 'STATE', 'GAIN')] + [ep.get(f'{PREFIX}_V{n}_OFFSET') for n in CHANS]
+                mon = [ep.get(G + c) for c in ('THP', 'FMEAN', 'STATE', 'GAIN', 'NACC', 'AGE')] + [ep.get(f'{PREFIX}_V{n}_OFFSET') for n in CHANS]
                 log.write('M,%.6f,' % now + ','.join('' if v is None else f'{v:.4f}' for v in mon) + '\n')
                 stt = int(mon[2] or 0)
                 if enabled and stt & 2:
                     reason = f'block tripped (STATE {stt}: 4 watchdog, 8 speed cap)'; break
-                if enabled and any(v is None or abs(v) > 1 for v in mon[4:]):
-                    reason = f'an offset is non-zero ({mon[4:]}): something else is driving'; break
+                if enabled and any(v is None or abs(v) > 1 for v in mon[6:]):
+                    reason = f'an offset is non-zero ({mon[6:]}): something else is driving'; break
     except KeyboardInterrupt as e:
         reason = f'killed ({e})' if str(e) else 'Ctrl-C'
     except Exception as e:
@@ -281,8 +278,9 @@ def selftest():
             self.t += 0.0005
             if pv.startswith(G):
                 c = pv[len(G):]
-                if c in ('LVL_A', 'LVL_B', 'LVL_C', 'THP', 'FMEAN', 'STATE', 'GAIN'):
-                    return self.out[['LVL_A', 'LVL_B', 'LVL_C', 'THP', 'FMEAN', 'STATE', 'GAIN'].index(c)]
+                outs = ['LVL_A', 'LVL_B', 'LVL_C', 'THP', 'FMEAN', 'STATE', 'GAIN', 'NACC', 'AGE']
+                if c in outs:
+                    return self.out[outs.index(c)]
                 return None if c in self.missing else self.last.get(c)
             return self.pv.get(pv)
 
@@ -322,13 +320,13 @@ def selftest():
             if self.k % 500 == 0:                        # an occasional tracker stall: frames arrive bunched
                 ht += 0.1
             self.t = max(self.t, ht)
-            return self.k, ht, (self.th + self.rng.normal(0, 0.3)) % 360.0, 0.95
+            jump = 25.0 if self.k % 997 == 0 else 0.0              # rare wrong-blob frame, as seen near 1 Hz
+            return self.k, ht, (self.th + self.rng.normal(0, 0.1) + jump) % 360.0, 0.95
 
     def ns(**kw):
         d = dict(enable=True, enable_outputs=True, ftarget=1.0, dir=1, level=3200.0, pband=0.12, lead=(0.03, 0.03), wdog=0.5,
-                 fmin=0.4, w_cap=500.0, min_push=0.15, model=True, kpush=0.7, every=2, warm=1.0, duration=120.0, stale=0.5,
-                 ncc_min=0.8, port=0, outdir='/tmp/govern_selftest', live=True,
-                 trap=os.path.join(T.G2D, 'trap_postknock_M4.json'))
+                 fmin=0.4, w_cap=500.0, min_push=0.15, jump=5.0, every=2, warm=1.0, duration=120.0, stale=0.5,
+                 ncc_min=0.8, port=0, outdir='/tmp/govern_selftest', live=True)
         d.update(kw); return types.SimpleNamespace(**d)
 
     def run(label, a, fe, want):
@@ -338,8 +336,11 @@ def selftest():
             rc = cmd_run(a, ep=fe, src=fe)
         txt = buf.getvalue(); stop = [l for l in txt.splitlines() if 'stop:' in l]
         good = want(fe, txt, rc)
+        lf = txt.split('log -> ')[1].split()[0] if 'log -> ' in txt else None
+        nrej = open(lf).read().count('rejected') if lf and os.path.exists(lf) else 0
+        njump = fe.k // 997
         print(f'  {label}: {"PASS" if good else "FAIL"}  ({stop[0].strip() if stop else txt.strip()[-300:]}; wmax {fe.wmax:.0f} deg/s; '
-              f'ENABLE {fe.last.get("ENABLE")}; SW2 {[fe.pv[f"{PREFIX}_V{n}_SW2R"] for n in CHANS]})')
+              f'frames rejected {nrej} (injected jumps {njump}); ENABLE {fe.last.get("ENABLE")}; SW2 {[fe.pv[f"{PREFIX}_V{n}_SW2R"] for n in CHANS]})')
         ok &= bool(good)
 
     def rates_ok(fe, txt, rc):
@@ -350,7 +351,7 @@ def selftest():
         FE(), lambda fe, txt, rc: rc == 0 and fe.wmax < 300 and max(fe.out[:3]) == 0 and 'ENABLE 0' in txt)
     run('offset becomes non-zero while enabled: stop, ENABLE 0', ns(duration=60.0), FE(offset_at=20.0),
         lambda fe, txt, rc: rc == 2 and 'something else is driving' in txt and fe.last.get('ENABLE') == 0)
-    run('a setting record missing (e.g. a misnamed channel): never enables', ns(duration=10.0), FE(missing=('TRAP_S3',)),
+    run('a setting record missing (e.g. a misnamed channel): never enables', ns(duration=10.0), FE(missing=('SHIFT_C',)),
         lambda fe, txt, rc: rc == 2 and 'did not read back' in txt and fe.last.get('ENABLE') == 0 and fe.wmax < 300)
     fe = FE(); fe.pv[f'{PREFIX}_V3_OFFSET'] = 200.0
     run('refuses to start with an offset non-zero', ns(duration=5.0), fe, lambda fe, txt, rc: rc == 1 and 'refusing' in txt)
@@ -380,10 +381,7 @@ def main():
     r.add_argument('--fmin', type=float, default=0.4)
     r.add_argument('--w-cap', type=float, default=500.0)
     r.add_argument('--min-push', type=float, default=0.15)
-    r.add_argument('--no-model', dest='model', action='store_false', help='MODEL_ON 0: quadratic prediction only')
-    r.add_argument('--trap', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis',
-                                                  'spinup_g2_20261203', 'trap_postknock_M4.json'))
-    r.add_argument('--kpush', type=float, default=0.7, help='the block model\'s push scale k (sim nominal 0.7)')
+    r.add_argument('--jump', type=float, default=5.0, help='deg: frames further than this from the fit\'s prediction stay out of it')
     r.add_argument('--every', type=int, default=2, help='send every Nth frame (2 = 25/s, as tested)')
     r.add_argument('--warm', type=float, default=2.0, help='s of feeding before ENABLE (clock-offset learning)')
     r.add_argument('--duration', type=float, default=600.0)

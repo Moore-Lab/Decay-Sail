@@ -5,14 +5,15 @@
     python3 test_govern.py quick      # unit checks + 2 closed-loop cells
     python3 test_govern.py units      # unit checks only
 
-1. RCG build check, emulated (FunctionCall.pm's parse): 24 inputs, 7 outputs, literal indices, all used.
+1. RCG build check, emulated (FunctionCall.pm's parse): 23 inputs (RCG counts only up to 25), 9 outputs, literal indices,
+   all used; no helper functions (RCG includes the file inside a block: they would be nested functions).
 2. Compile as plain C (-Wall -Wextra, FE_RATE 2048, sincos via a libm shim).
 3. Unit checks: outputs 0 unless enabled; electrode choice equals brake_offsets.push (g2 map) at the same angle;
    watchdog trips, latches, re-arms only on an ENABLE edge; speed cap trips; LEVEL clamp; 0 below FMIN.
 4. Closed loop (the compiled C every model cycle): plant = analysis/spinup_g2_20261203/sim_g2.py (post-knock trap M4/M12,
    g2 push x k x (level/1600)^2, per-electrode x(1 + 0.1 N), damping 3.5e-4); level 3200; start: free coast along DIR at
    0.5 Hz. Sensing as live: 50 fps tracker (0.3 deg noise, 25 ms processing, quadratic over 8 frames); worker2 writes
-   TFRAME first, then THETA/OMEGA/ALPHA/SEQ at 25 updates/s, ~0.2 ms apart; each channel lands on the model's 8 Hz
+   TFRAME first, then THETA/OMEGA/SEQ (SEQ = their checksum) at 25 updates/s, ~0.2 ms apart; each channel lands on the model's 8 Hz
    intake (its own, so a burst can split); the front-end clock runs 1.23 ms/s fast of worker2's; 1/400 writes lost.
    Pass (plan G1): 1 Hz reached (3 turns within 1 %) by 300 s, then every turn of the next 300 s within 1 %.
 """
@@ -24,7 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(HERE, 'govern.c')
 FE_RATE = 2048
-NIN, NOUT = 34, 7
+NIN, NOUT = 23, 9
+RCG_MAXCNT = 25                         # FunctionCall.pm checkInputConnect: $maxCnt
 KAPPA = 1.23e-3
 H0 = 1797000000.0
 G2D = os.path.join(REPO, 'analysis', 'spinup_g2_20261203')
@@ -38,21 +40,6 @@ G2 = json.load(open(os.path.join(G2D, 'pushmap_g2.json')))
 MAP = [G2['coef'][k] for k in ('const', 'c8', 's8', 'c16', 's16')] + list(G2['shift'])
 TRAPS = {m: (lambda TR: (lambda a: a - a.mean())(np.interp(S.TH, TR['theta_deg'], TR['acc'], period=360.0)))(
     json.load(open(os.path.join(G2D, f'trap_postknock_{m}.json')))) for m in ('M4', 'M12')}
-KPUSH_G2 = G2['coef_rad_s2_at_1600']['c16'] / G2['coef']['c16']      # rad/s^2 per g1 unit at 1600 (0.612)
-
-
-def trap_coef(a, shift=0.0, scale=1.0):
-    """[C1, S1, .., C4, S4] (rad/s^2) of a trap table on S.TH, optionally rotated by shift deg and scaled."""
-    out = []
-    for n in range(1, 5):
-        out += [scale * 2 * np.mean(a * np.cos(n * np.radians(S.TH))), scale * 2 * np.mean(a * np.sin(n * np.radians(S.TH)))]
-    c = np.array(out).reshape(4, 2); r = []
-    for n in range(1, 5):                       # a(theta - shift): rotate each harmonic
-        cn, sn = c[n - 1]; ph = n * math.radians(shift)
-        r += [cn * math.cos(ph) - sn * math.sin(ph), sn * math.cos(ph) + cn * math.sin(ph)]
-    return r
-
-
 ok_all = True
 tmp = os.environ.get('GOVERN_TMP') or tempfile.mkdtemp()
 os.environ['GOVERN_TMP'] = tmp          # worker processes (spawn) reuse the built library
@@ -99,16 +86,12 @@ class Block:
         self.L = ctypes.CDLL(p)
         self.L.GOVERN.argtypes = [ctypes.POINTER(ctypes.c_double), ctypes.c_int, ctypes.POINTER(ctypes.c_double), ctypes.c_int]
         self.inp = (ctypes.c_double * NIN)(); self.out = (ctypes.c_double * NOUT)()
-        self.set(THETA=0, OMEGA=0, ALPHA=0, SEQ=0, TFRAME=0, ENABLE=0, DIR=1, FTARGET=1.0, LEVEL=3200, PBAND=0.12, LEADP=0.0,
+        self.set(THETA=0, OMEGA=0, SEQ=0, TFRAME=0, ENABLE=0, DIR=1, FTARGET=1.0, LEVEL=3200, PBAND=0.12, LEADP=0.0,
                  LEADN=0.0, WDOG_S=0.5, FMIN=0.4, WCAP=500.0, MINPUSH=0.15)
         for k, v in enumerate(MAP):
-            self.inp[16 + k] = v
-    NAMES = ['THETA', 'OMEGA', 'ALPHA', 'SEQ', 'TFRAME', 'ENABLE', 'DIR', 'FTARGET', 'LEVEL', 'PBAND', 'LEADP', 'LEADN', 'WDOG_S',
-             'FMIN', 'WCAP', 'MINPUSH', 'MAP_K0', 'MAP_C8', 'MAP_S8', 'MAP_C16', 'MAP_S16', 'SHIFT_A', 'SHIFT_B', 'SHIFT_C',
-             'MODEL_ON', 'KPUSH', 'TRAP_C1', 'TRAP_S1', 'TRAP_C2', 'TRAP_S2', 'TRAP_C3', 'TRAP_S3', 'TRAP_C4', 'TRAP_S4']
-    def set_trap(self, coef):
-        for k, v in enumerate(coef):
-            self.inp[26 + k] = float(v)
+            self.inp[15 + k] = v
+    NAMES = ['THETA', 'OMEGA', 'SEQ', 'TFRAME', 'ENABLE', 'DIR', 'FTARGET', 'LEVEL', 'PBAND', 'LEADP', 'LEADN', 'WDOG_S',
+             'FMIN', 'WCAP', 'MINPUSH', 'MAP_K0', 'MAP_C8', 'MAP_S8', 'MAP_C16', 'MAP_S16', 'SHIFT_A', 'SHIFT_B', 'SHIFT_C']
     def set(self, **kw):
         for k, v in kw.items():
             self.inp[self.NAMES.index(k)] = float(v)
@@ -177,7 +160,7 @@ def units():
     for i in range(3 * FE_RATE):
         b.set(THETA=72.0 * i / FE_RATE, OMEGA=72.0, SEQ=i // 80); o = b.step(); mx = max(mx, max(o[:3]))
     check('0.2 Hz < FMIN 0.4: output 0, state 16', mx == 0 and int(o[5]) & 16, f'state {int(o[5])}')
-    # consistency rule: with TFRAME set, a sample is taken only when SEQ = TFRAME + THETA + OMEGA + ALPHA (to 1e-3)
+    # consistency rule: with TFRAME set, a sample is taken only when SEQ = TFRAME + THETA + OMEGA (to 1e-3)
     b = Block(); b.set(ENABLE=0, THETA=10.0, OMEGA=0.0, TFRAME=1001.0, SEQ=1011.0); o = b.step(); th1 = o[3]
     b.set(THETA=50.0, TFRAME=1001.04, SEQ=1011.0); o = b.step(); th2 = o[3]          # new THETA/TFRAME, old SEQ: mixed
     b.set(SEQ=1051.04); o = b.step(); th3 = o[3]
@@ -190,50 +173,53 @@ def units():
     for i in range(FE_RATE // 4):
         b.set(THETA=288.0 * i / FE_RATE, OMEGA=288.0, SEQ=i // 80); o = b.step()
     check('WCAP 0: refuses to drive (trips, state 2|8)', int(o[5]) & 10 == 10 and o[6] == 0, f'state {int(o[5])}, gain {o[6]}')
-    # trap coefficients reproduce the trap tables (M4 exactly: 4 harmonics; M12 has more)
-    for m in ('M4', 'M12'):
-        c = trap_coef(TRAPS[m]); r = sum(c[2 * n] * np.cos((n + 1) * np.radians(S.TH)) + c[2 * n + 1] * np.sin((n + 1) * np.radians(S.TH))
-                                         for n in range(4))
-        print('    trap %s: 4-harmonic model residual rms %.3f of %.3f rad/s^2' % (m, np.std(TRAPS[m] - r), np.std(TRAPS[m])))
-    check('trap_coef: M4 reproduced by 4 harmonics', np.std(TRAPS['M4'] - sum(
-        trap_coef(TRAPS['M4'])[2 * n] * np.cos((n + 1) * np.radians(S.TH)) + trap_coef(TRAPS['M4'])[2 * n + 1] *
-        np.sin((n + 1) * np.radians(S.TH)) for n in range(4))) < 0.01, 'see line above')
-    # model on, free coast on trap M4, no push: samples 0.1 s old -> model prediction vs the quadratic
-    errs = {}
-    for mo in (0, 1):
-        b = Block(); b.set(ENABLE=0, MODEL_ON=mo, KPUSH=0.7 * KPUSH_G2, LEADP=0.1, LEADN=0.1); b.set_trap(trap_coef(TRAPS['M4']))
-        th, w = S.coast_start(0.8, 1, 0.3, sg=1); hist = []; e = []
-        for i in range(4 * FE_RATE):
-            t = i / FE_RATE; hist.append((t, th, math.degrees(w)))
-            if i % 82 == 0 and i >= 205:                 # every ~40 ms, the frame from 0.1 s ago, exact
-                tf, a0, w0 = hist[i - 205]; al = math.degrees(S.look(TRAPS['M4'], a0))
-                b.set(TFRAME=1000 + tf, THETA=a0, OMEGA=w0, ALPHA=al, SEQ=1000 + tf + a0 + w0 + al)
-            o = b.step()
-            if i > FE_RATE: e.append((o[3] - th + 180) % 360 - 180)
-            w += S.look(TRAPS['M4'], th) * (1.0 / FE_RATE); th += math.degrees(w / FE_RATE)
-        errs[mo] = np.percentile(np.abs(e), 99)
-    check('model: coast on the trap, exact samples 0.1 s old: p99 |error| < 1 deg (quadratic: see)', errs[1] < 1.0,
-          f'model {errs[1]:.2f}, quadratic {errs[0]:.2f} deg; LEAD 0.1 = the fixed delay')
-    # cost: cycles that take a new sample 0.25 s old (the longest catch-up), timed in C (no Python overhead)
+    # NaN settings fail safe (review F1): no output, never NaN
+    for name, val in (('WDOG_S', float('nan')), ('WCAP', float('nan')), ('FTARGET', float('nan')), ('PBAND', float('nan')),
+                      ('FTARGET', float('inf')), ('LEVEL', float('nan')), ('FMIN', float('nan')), ('MAP_C16', float('nan'))):
+        b = Block(); b.set(ENABLE=1, **{name: val}); bad = 0; mx = 0.0
+        for i in range(2 * FE_RATE):
+            b.set(THETA=288.0 * i / FE_RATE, OMEGA=288.0, SEQ=i // 80); o = b.step()
+            bad += any(x != x for x in o[:3]); mx = max(mx, max(o[:3]))
+        check(f'{name} = {val}: no output, no NaN', bad == 0 and mx == 0, f'max {mx}, NaN cycles {bad}, state {int(o[5])}')
+    # sender stops, then ENABLE is toggled with no new sample: output stays 0 (review F2)
+    b = Block(); b.set(ENABLE=1)
+    for i in range(2 * FE_RATE):
+        b.set(THETA=288.0 * i / FE_RATE, OMEGA=288.0, SEQ=i // 80); o = b.step()
+    on_before = max(o[:3]) > 0
+    for i in range(2 * FE_RATE):
+        o = b.step()
+    b.set(ENABLE=0); b.step(); b.set(ENABLE=1); mx = 0.0
+    for i in range(2 * FE_RATE):
+        o = b.step(); mx = max(mx, max(o[:3]))
+    st = int(o[5])
+    check('ENABLE edge with no fresh sample: output stays 0 (state 64 while waiting)', on_before and mx == 0, f'max {mx}, state {st}')
+    # monitors: NACC counts accepted samples; AGE = arrival delay above the floor
+    b = Block(); ages = []
+    for i in range(FE_RATE):
+        if i % 82 == 0:
+            tf = 1000 + i / FE_RATE - (0.05 if (i // 82) % 2 else 0.0)     # every 2nd sample arrives 50 ms later
+            b.set(TFRAME=tf, THETA=1.0 * i, OMEGA=1.0, SEQ=tf + 1.0 * i + 1.0)
+        o = b.step()
+        if i % 82 == 0: ages.append(o[8])
+    check('monitors: NACC = accepted samples (25); AGE 0 / 0.05 s for on-time / late samples', o[7] == 25 and
+          max(abs(x) for x in ages[::2]) < 2e-3 and max(abs(x - 0.05) for x in ages[1::2]) < 2e-3,
+          f'NACC {o[7]:.0f}, AGE {ages[:4]}')
+    # cost, timed in C (no Python overhead)
     drv = os.path.join(tmp, 'bench.c'); exe = os.path.join(tmp, 'bench')
     open(drv, 'w').write("""#include <stdio.h>
 #include <time.h>
 void GOVERN(double *argin, int nargin, double *argout, int nargout);
-int main(void) { double in[%d] = {0}, out[%d]; int i; struct timespec a, b; double c[8] = {%s};
-  in[5] = 1; in[6] = 1; in[7] = 1; in[8] = 3200; in[9] = 0.12; in[12] = 0.5; in[14] = 1e4; in[15] = 0.15; in[24] = 1; in[25] = 0.43;
-  for (i = 0; i < 8; i++) in[26 + i] = c[i];
-  for (i = 0; i < 5; i++) in[16 + i] = 0.1 * (i + 1);
-  for (i = 0; i < 4096; i++) { in[0] = 0.18 * i; in[1] = 360; in[4] = 1000 + i / 2048.0; in[3] = in[4] + in[0] + in[1]; GOVERN(in, %d, out, %d); }
+int main(void) { double in[%d] = {0}, out[%d]; int i; struct timespec a, b;
+  in[4] = 1; in[5] = 1; in[6] = 1; in[7] = 3200; in[8] = 0.12; in[11] = 0.5; in[12] = 0.4; in[13] = 1e4; in[14] = 0.15;
+  for (i = 0; i < 5; i++) in[15 + i] = 0.1 * (i + 1);
   clock_gettime(CLOCK_MONOTONIC, &a);
-  for (i = 0; i < 20000; i++) { in[0] = 0.18 * i; in[1] = 360; in[4] = 1000 + (i + 4096) / 2048.0 - (i %% 2) * 0.25; in[3] = in[4] + in[0] + in[1]; GOVERN(in, %d, out, %d); }
+  for (i = 0; i < 100000; i++) { in[0] = 0.18 * i; in[1] = 360; if (i %% 82 == 0) { in[3] = 1000 + i / 2048.0; in[2] = in[3] + in[0] + in[1]; } GOVERN(in, %d, out, %d); }
   clock_gettime(CLOCK_MONOTONIC, &b);
-  printf("%%.2f\\n", ((b.tv_sec - a.tv_sec) * 1e9 + (b.tv_nsec - a.tv_nsec)) / 20000.0 / 1000.0); return 0; }
-""" % (NIN, NOUT, ', '.join('%.6f' % x for x in trap_coef(TRAPS['M4'])), NIN, NOUT, NIN, NOUT))
+  printf("%%.2f\\n", ((b.tv_sec - a.tv_sec) * 1e9 + (b.tv_nsec - a.tv_nsec)) / 100000.0 / 1000.0); return 0; }
+""" % (NIN, NOUT, NIN, NOUT))
     r = subprocess.run(['cc', '-O2', '-include', os.path.join(tmp, 'shim.h'), SRC, drv, '-o', exe], capture_output=True, text=True)
     us = float(subprocess.run([exe], capture_output=True, text=True).stdout) if r.returncode == 0 else 1e9
-    check('cost: mean cycle with a 0.25 s catch-up every 2nd call < 10 % of the 488 us period (Mac M-series, plain C)', us < 48.8,
-          f'{us:.1f} us/cycle ({r.stderr.strip()[:200]})')
-
+    check('cost: mean cycle < 10 % of the 488 us period (Mac, plain C)', us < 48.8, f'{us:.2f} us/cycle {r.stderr.strip()[:200]}')
 
 def closed(cell, T=600.0):
     d, trap, k, seed = cell['d'], cell['trap'], cell['k'], cell['seed']
@@ -241,15 +227,13 @@ def closed(cell, T=600.0):
     B.set_map('g2'); S.TRAP = TRAPS[trap]; TRAP = TRAPS[trap]
     FP = S.tables(k * (3200.0 / 1600.0) ** 2 * (1 + 0.1 * rng.standard_normal(3)))
     th, w = S.coast_start(0.5, d, rng.uniform(), sg=d)
-    blk = Block(); blk.set(ENABLE=1, DIR=d, FTARGET=1.0, LEVEL=3200, PBAND=0.12, FMIN=0.4, WDOG_S=0.5, WCAP=600.0,
-                           LEADP=cell.get('lead', 0.03), LEADN=cell.get('lead', 0.03),
-                           MODEL_ON=cell.get('model', 1), KPUSH=0.7 * KPUSH_G2 * cell.get('kpush', 1.0))              # the block's model: push k 0.7
-    blk.set_trap(trap_coef(TRAPS[cell.get('mtrap', 'M4')], cell.get('mshift', 0.0), cell.get('mscale', 1.0)))   # LEAD covers the fixed delay the clock-offset
-                                                                    # learning cannot see: 25 ms processing + the fastest transport
+    blk = Block(); blk.set(ENABLE=1, DIR=d, FTARGET=1.0, LEVEL=3200, PBAND=0.12, FMIN=0.4, WDOG_S=0.5, WCAP=500.0,
+                           LEADP=cell.get('lead', 0.03), LEADN=cell.get('lead', 0.03))   # LEAD: the fixed delay the clock-offset
+                                                                    # learning cannot see (25 ms processing + the fastest transport)
     dt_true = 1.0 / FE_RATE / (1 + KAPPA)          # one model cycle in worker2 (true) time
     tick0 = rng.uniform(0, 0.125); nxt_frame = 0.0; frames = []; writes = []   # writes: (t_true, channel, value)
     seq = 0; last_send = -1.0; TT = B.TurnTimer(d); kfr = 0; t_reach = None; nreach = 0
-    chans = ['TFRAME', 'THETA', 'OMEGA', 'ALPHA', 'SEQ']
+    chans = ['TFRAME', 'THETA', 'OMEGA', 'SEQ']
     pending = {c: [] for c in chans}; landed = {c: 0 for c in chans}; nmixed = 0; nint = 0
     t = 0.0; ncyc = 0; levels = [0.0, 0.0, 0.0]; wmax = 0.0
     n = int(T / dt_true)
@@ -266,9 +250,8 @@ def closed(cell, T=600.0):
                 tt = np.array([f[0] for f in frames]) - t; yy = np.array([f[1] for f in frames])
                 p = np.polyfit(tt, yy, 2); seq += 1
                 tw = t + 0.025
-                al = 0.0 if cell.get('noalpha') else 2 * p[0]
-                for j, (c, v) in enumerate(zip(chans, (1000.0 + t, p[2], p[1], al, 1000.0 + t + p[2] + p[1] + al))):   # SEQ = checksum, last
-                    if rng.uniform() > 1 / 400:
+                for j, (c, v) in enumerate(zip(chans, (1000.0 + t, p[2], p[1], 1000.0 + t + p[2] + p[1]))):   # SEQ = checksum, last
+                    if rng.uniform() > cell.get('loss', 1 / 400):
                         pending[c].append((tw + (0.0 if cell.get('together') else 0.0002 * j), v, seq))
         # model intake: every 125 ms of FE time; FE time = t (1 + KAPPA)
         t_fe = t * (1 + KAPPA)
@@ -293,7 +276,7 @@ def closed(cell, T=600.0):
     ok = hold.size > 250 and bool(np.all(abs(hold - 1) < 0.01))
     el = cell.pop('errlog', None)
     if el is not None and len(el):
-        e = np.array(el); e = e[e[:, 1] > 15.0, 0]; m = np.median(e)
+        e = np.array(el); e = e[e[:, 1] > 15.0, 0] if len(el) and np.any(np.array(el)[:, 1] > 15.0) else np.array([np.nan]); m = np.median(e)
         cell['err_med'] = float(m); cell['err_rsd'] = float(1.4826 * np.median(abs(e - m))); cell['err_p99'] = float(np.percentile(abs(e - m), 99))
     return dict(cell, t_reach=t_reach, ok=ok, n_hold=int(hold.size), lo=float(hold.min()) if hold.size else 0,
                 hi=float(hold.max()) if hold.size else 0, state=int(o[5]), wmax=wmax, mixed=nmixed / max(nint, 1))
@@ -303,8 +286,13 @@ if __name__ == '__main__':
     quick = len(sys.argv) > 1 and sys.argv[1] == 'quick'
     print('govern.c tests')
     ins, outs, bad = rcg_parse(SRC, 'GOVERN')
-    check('RCG parse: 34 inputs used, literal indices 0..33', ins == set(range(NIN)), f'{sorted(ins)}')
-    check('RCG parse: 7 outputs used, literal indices 0..6', outs == set(range(NOUT)), f'{sorted(outs)}')
+    check(f'RCG parse: {NIN} inputs used, literal indices 0..{NIN - 1}', ins == set(range(NIN)), f'{sorted(ins)}')
+    check(f'RCG input count {NIN} <= {RCG_MAXCNT} (FunctionCall.pm checks only up to {RCG_MAXCNT})', NIN <= RCG_MAXCNT, f'{NIN}')
+    check(f'RCG parse: {NOUT} outputs used, literal indices 0..{NOUT - 1}', outs == set(range(NOUT)), f'{sorted(outs)}')
+    src = open(SRC).read()
+    check('no helper functions besides GOVERN (nested under RCG); every #define GOV_ and #undef', len(re.findall(r'^\w[\w\s\*]*\(', src, re.M)) == 1
+          and all(m.startswith('GOV_') for m in re.findall(r'#define (\w+)', src))
+          and set(re.findall(r'#define (\w+)', src)) == set(re.findall(r'#undef (\w+)', src)), 'see govern.c')
     check("RCG parse: no 'void ' inside the function body", not bad, f'{len(bad)} lines')
     r = build()
     check('compiles as plain C with -Wall -Wextra, no warnings', r.returncode == 0 and not r.stderr.strip(),
@@ -323,7 +311,7 @@ if __name__ == '__main__':
     for x in res:
         print('   ', {k: (round(v, 4) if isinstance(v, float) else v) for k, v in x.items()}, flush=True)
     npass = sum(x['ok'] for x in res)
-    check(f'closed loop (EPICS 8 Hz, C block every cycle, MODEL_ON 1): >= 8/12 reach 1 Hz and hold +-1 %' if not quick else 'closed loop quick: all pass',
+    check(f'closed loop (EPICS 8 Hz, C block every cycle): >= 8/12 reach 1 Hz and hold +-1 %' if not quick else 'closed loop quick: all pass',
           npass >= (8 if not quick else len(res)), f'{npass}/{len(res)}')
     print('ALL PASS' if ok_all else 'SOME FAIL')
     sys.exit(0 if ok_all else 1)
