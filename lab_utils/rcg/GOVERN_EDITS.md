@@ -1,7 +1,8 @@
-# y1rds model change: Simulink edits for the push-map governor block (DRAFT for Molly, 2026-12-11)
+# y1rds model change: Simulink edits for the push-map governor block (DRAFT for Molly, 2026-12-11; 34 inputs since 12-12)
 
 Decision: `docs/DECISIONS.md` 2026-12-11. Plan and steps: `y1rds_model_change_commutation.md` (revision 2026-12-11).
-- **C function:** `lab_utils/rcg/govern.c` (branch `cgov`); tests: `lab_utils/rcg/test_govern.py` (Mac).
+- **C function:** `lab_utils/rcg/govern.c` (branch `cgov`); tests: `lab_utils/rcg/test_govern.py`, `scan_govern.py`
+  (Mac). Worker2 side: `lab_utils/govern_feed.py` (writes the GOV_ channels; `selftest` drives the compiled block).
 - **Model read from:** Dropbox `Microspheres/TFINER/data/models/y1rds.mdl` (the 2026-09-08 version; check it matches
   `/opt/rtcds/userapps/mastqg/y1rds.mdl` before editing).
 - **Edit in:** MATLAB R2019a on worker2 (`/usr/local/MATLAB/R2019a/bin/matlab`), as for the 09-08 change.
@@ -31,7 +32,7 @@ Demux port 2  ─► Sum1 (in2) ┘                        Sum3 ─► V4 ─►
 
 ### After
 ```
-GOV_THETA … GOV_SHIFT_C (24 cdsEpicsIn) ─► GOV_MUX (24) ─► GOV (cdsFunctionCall) ─► GOV_DEMUX (7)
+GOV_THETA … GOV_TRAP_S4 (34 cdsEpicsIn) ─► GOV_MUX (34) ─► GOV (cdsFunctionCall) ─► GOV_DEMUX (7)
    GOV_DEMUX 1 (LVL_A) ─► Sum1 in3 (V2)        GOV_DEMUX 4 ─► GOV_THP   (cdsEpicsOutput)
    GOV_DEMUX 2 (LVL_B) ─► Sum3 in3 (V4)        GOV_DEMUX 5 ─► GOV_FMEAN (cdsEpicsOutput)
    GOV_DEMUX 3 (LVL_C) ─► Sum2 in3 (V3)        GOV_DEMUX 6 ─► GOV_STATE (cdsEpicsOutput)
@@ -45,12 +46,13 @@ to **Sum2** (V3). This crossing is deliberate.
 1. **Put the C file where the build looks:** `cp lab_utils/rcg/govern.c /opt/rtcds/userapps/mastqg/src/govern.c`
    (make `src/` if needed). `/opt/rtcds` on worker2 is cymac1's share.
 2. **Open the model:** start MATLAB, run `open_system('y1rds')`, then double-click **`OUTS`**.
-3. **Add the 24 inputs, in this order** (the order is `argin[0..23]`). Use **`cdsEpicsIn`** from CDS_PARTS, named exactly:
+3. **Add the 34 inputs, in this order** (the order is `argin[0..33]`). Use **`cdsEpicsIn`** from CDS_PARTS, named exactly:
    `GOV_THETA, GOV_OMEGA, GOV_ALPHA, GOV_SEQ, GOV_TFRAME, GOV_ENABLE, GOV_DIR, GOV_FTARGET, GOV_LEVEL, GOV_PBAND,
    GOV_LEADP, GOV_LEADN, GOV_WDOG_S, GOV_FMIN, GOV_WCAP, GOV_MINPUSH, GOV_MAP_K0, GOV_MAP_C8, GOV_MAP_S8, GOV_MAP_C16,
-   GOV_MAP_S16, GOV_SHIFT_A, GOV_SHIFT_B, GOV_SHIFT_C`.
+   GOV_MAP_S16, GOV_SHIFT_A, GOV_SHIFT_B, GOV_SHIFT_C, GOV_MODEL_ON, GOV_KPUSH, GOV_TRAP_C1, GOV_TRAP_S1, GOV_TRAP_C2,
+   GOV_TRAP_S2, GOV_TRAP_C3, GOV_TRAP_S3, GOV_TRAP_C4, GOV_TRAP_S4`.
    They become `Y1:RDS-OUTS_GOV_THETA` and so on.
-4. **Mux:** a Simulink **Mux** `GOV_MUX`, **Number of inputs = 24**. Wire the 24 inputs to ports 1–24 in the order above.
+4. **Mux:** a Simulink **Mux** `GOV_MUX`, **Number of inputs = 34**. Wire the 34 inputs to ports 1–34 in the order above.
 5. **Function block:** a **`cdsFunctionCall`** named `GOV`. Right-click → Properties → **Description**:
    `inline GOVERN /opt/rtcds/userapps/mastqg/src/govern.c` (exactly three fields). Wire `GOV_MUX` → `GOV`.
 6. **Demux:** a Simulink **Demux** `GOV_DEMUX`, **Number of outputs = 7**. Wire `GOV` → `GOV_DEMUX`.
@@ -69,7 +71,11 @@ to **Sum2** (V3). This crossing is deliberate.
     - "needs three fields in Description" means check step 5.
 
 ## After the restart (step 3 of the plan: nothing driven)
-- `caget` a few new channels: all 0. `GOV_STATE` should read 16|32 or 2|… (no watchdog set: refuses), `GOV_GAIN` 0.
+- `caget` a few new channels: all 0. With everything 0, `GOV_STATE` reads **48** (16 below FMIN + 32 no TFRAME yet;
+  ENABLE 0 so nothing trips) and `GOV_GAIN` 0.
+- **Precision check:** `caput Y1:RDS-OUTS_GOV_TFRAME 1797000000.1234` then `caget -g 15` it back. It must return all the
+  decimals (a double record). The block compares SEQ with TFRAME exactly; if the record is single precision the values
+  round and `govern_feed.py` must send a short counter instead. Tell Claude what comes back.
 - V2–V4 `_OUTMON` unchanged at rest; today's worker2 governor (`brake_offsets.py`) still runs a short outputs-off check.
 
 ## Settings to load before step 4 (outputs off); values from the simulation and the live map, for review
@@ -85,3 +91,8 @@ to **Sum2** (V3). This crossing is deliberate.
 | `GOV_WDOG_S` | 0.5 | |
 | `GOV_MINPUSH` | 0.15 | as live |
 | `GOV_LEADP`, `GOV_LEADN` | 0.03 to start; calibrate (plan step 5) | must be right to ~±10 ms (sim G0/G1) |
+| `GOV_MODEL_ON` | 1 | 0 = quadratic only (fallback; sim: about twice the angle error) |
+| `GOV_KPUSH` | 0.43 | 0.612 (g2 map in rad/s² per g1 unit at 1600 counts) × k 0.7 |
+| `GOV_TRAP_C1 … S4` | from `trap_postknock_M4.json` | 4-harmonic trap, rad/s²; `govern_feed.py` computes and writes them |
+
+`govern_feed.py run` writes all of these itself at start (prints them without `--live`).

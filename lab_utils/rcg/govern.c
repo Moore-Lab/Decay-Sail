@@ -14,8 +14,12 @@
 //   argin[0]  THETA    rotor angle at the camera frame, tracker deg, unwrapped by worker2
 //   argin[1]  OMEGA    rotor velocity at that frame, deg/s (worker2's quadratic fit)
 //   argin[2]  ALPHA    rotor acceleration at that frame, deg/s^2
-//   argin[3]  SEQ      frame counter, changes with each update (watchdog)
-//   argin[4]  TFRAME   worker2 host time (s) of that frame; written FIRST by worker2; 0 = not sent
+//   argin[3]  SEQ      written LAST by worker2, equal to TFRAME (or a counter if TFRAME is 0); a change feeds the watchdog
+//   argin[4]  TFRAME   worker2 host time (s) of that frame; written FIRST by worker2; 0 = not sent.
+//                      Consistency: a sample is taken only when SEQ == TFRAME. Each EPICS record lands on its own 8 Hz
+//                      intake as the last value written before it; since TFRAME is written first and SEQ last, equal
+//                      values mean no channel of the next sample has overwritten this one (a burst split by an intake
+//                      is skipped, not mixed).
 //   argin[5]  ENABLE   1 = drive; a 0 -> 1 edge clears a latched trip
 //   argin[6]  DIR      +1 / -1: direction to spin (increasing tracker angle = +1, as brake_offsets --dir)
 //   argin[7]  FTARGET  Hz, target mean rate along DIR
@@ -35,6 +39,16 @@
 //   argin[21] SHIFT_A  deg
 //   argin[22] SHIFT_B  deg
 //   argin[23] SHIFT_C  deg
+//   argin[24] MODEL_ON 1 = predict with the rotor model below; 0 = quadratic THETA + OMEGA t + ALPHA t^2/2 (fallback)
+//   argin[25] KPUSH    rad/s^2 per g1 map unit at level 1600 (the block's own push, scaled (level/1600)^2); g2: 0.612 x k
+//   argin[26] TRAP_C1  trap (angular acceleration of the coasting rotor), rad/s^2:
+//   argin[27] TRAP_S1    a(theta) = sum_n TRAP_Cn cos(n theta) + TRAP_Sn sin(n theta), n = 1..4, theta = tracker deg
+//   argin[28] TRAP_C2
+//   argin[29] TRAP_S2
+//   argin[30] TRAP_C3
+//   argin[31] TRAP_S3
+//   argin[32] TRAP_C4
+//   argin[33] TRAP_S4
 // Outputs (DEMUX order):
 //   argout[0] LVL_A    counts -> third input of the V2 sum (Sum1), before the V2 module (OFFSET, GAIN, LIMIT, SW2)
 //   argout[1] LVL_B    counts -> V4 sum (Sum3)
@@ -43,7 +57,10 @@
 //   argout[4] FMEAN    mean rate over the last turn along DIR, Hz (monitor)
 //   argout[5] STATE    bits: 1 enabled, 2 tripped (latched), 4 watchdog, 8 speed cap, 16 below FMIN, 32 timing init (monitor)
 //   argout[6] GAIN     0..1 output gain after the enable/trip ramps (monitor)
-// Prediction: theta_pred = THETA + OMEGA*tau + ALPHA*tau^2/2, tau = frame age + LEAD (per sign of motion).
+// Prediction, MODEL_ON 0: theta_pred = THETA + OMEGA*tau + ALPHA*tau^2/2, tau = frame age + LEAD (per sign of motion).
+// MODEL_ON 1: on each accepted sample the model restarts at (THETA, OMEGA) at the frame time and is integrated to now
+// (steps of 1/256 s, at most MAXSTEP) with a = trap(theta) + the block's own applied push (from its history buffer);
+// then it advances one step per cycle; theta_pred = model + w*LEAD + a*LEAD^2/2. ALPHA is not used (it is the noisiest).
 // Frame age from TFRAME and a learned worker2->model clock offset: the minimum of (t_now - TFRAME) over arrivals,
 // leaking upward TF_LEAK s/s so it follows the front-end clock gaining ~1.23 ms/s (commutate.c, 2026-11-03).
 // EPICS values land on 8 Hz intakes (DECISIONS 2026-11-10), so arrivals are late by 0..125 ms above the floor.
@@ -55,6 +72,8 @@
 #define TF_MAXAGE 0.25    /* s: two 8 Hz intakes; an arrival later than this above the floor restarts the offset */
 #define NBUF 1024         /* ring buffer: 4 s of predicted angle at FE_RATE/8 (256 Hz) for the turn timer */
 #define BUF_DIV 8
+#define MAXSTEP 160        /* catch-up steps of BUF_DIV/FE_RATE s on a new sample: covers 0.6 s */
+#define D2R 0.017453292519943295
 static double gov_sqrt(double x)
 {
     double r = 1.0;
@@ -72,11 +91,29 @@ static double gov_push(double th_deg, double k0, double c8, double s8, double c1
     c2 = c1 * c1 - s1 * s1;
     return k0 + c8 * c1 + s8 * s1 + c16 * c2 + s16 * s2;
 }
+static double gov_trap(double th_deg, double *tr)
+{
+    double s1, c1, sn, cn, t, a;
+    int n;
+    sincos(th_deg * D2R, &s1, &c1);
+    sn = s1;
+    cn = c1;
+    a = 0.0;
+    for (n = 0; n < 4; n++) {
+        a += tr[2 * n] * cn + tr[2 * n + 1] * sn;
+        t = cn * c1 - sn * s1;
+        sn = sn * c1 + cn * s1;
+        cn = t;
+    }
+    return a;
+}
 void GOVERN(double *argin, int nargin, double *argout, int nargout)
 {
     static double t_now = 0.0;
     static double seq_prev = -1.0e300;
-    static double theta_prev = -1.0e300;
+    static double s_th = 0.0;
+    static double s_w = 0.0;
+    static double s_al = 0.0;
     static double t_upd = 0.0;
     static double t_seq = 0.0;
     static double en_prev = 0.0;
@@ -91,6 +128,14 @@ void GOVERN(double *argin, int nargin, double *argout, int nargout)
     static int nbuf = 0;
     static int ibuf = 0;
     static long ncyc = 0;
+    static int buf_q[NBUF];
+    static double buf_l[NBUF];
+    static double mx = 0.0;
+    static double mv = 0.0;
+    static double ma = 0.0;
+    static int have_m = 0;
+    static int q_out = -1;
+    static double l_out = 0.0;
     double theta = argin[0];
     double omega = argin[1];
     double alpha = argin[2];
@@ -115,16 +160,36 @@ void GOVERN(double *argin, int nargin, double *argout, int nargout)
     double sh0 = argin[21];
     double sh1 = argin[22];
     double sh2 = argin[23];
+    double model_on = argin[24];
+    double kpush = argin[25];
+    double tr[8];
     double raw, dt, tau, w_p, th_p, fmean, e, frac, lvl, sgn, target, step, turns, pmax, v[3], x1, x2, tc, best;
-    int state, j, k, n, q, bq;
+    double h, tfe, pa, mvd;
+    int state, j, k, n, q, bq, accept, ns;
+    tr[0] = argin[26];
+    tr[1] = argin[27];
+    tr[2] = argin[28];
+    tr[3] = argin[29];
+    tr[4] = argin[30];
+    tr[5] = argin[31];
+    tr[6] = argin[32];
+    tr[7] = argin[33];
 
     t_now += 1.0 / (double) FE_RATE;
     ncyc++;
     if (dir >= 0.0) dir = 1.0; else dir = -1.0;
-    // a new camera update: THETA or SEQ changed (separate EPICS records may land on different intakes)
-    if (seq != seq_prev || theta != theta_prev) {
+    // a new camera update: SEQ changed, and (with timestamps) SEQ == TFRAME, so all channels are from one sample.
+    // A mixed intake (SEQ behind TFRAME) is skipped; the sample is taken at the intake where SEQ catches up.
+    accept = 0;
+    if (seq != seq_prev && (tframe <= 0.0 || seq == tframe)) accept = 1;
+    if (accept) {
+        seq_prev = seq;
         t_upd = t_now;
+        t_seq = t_now;
         tf_last = tframe;
+        s_th = theta;
+        s_w = omega;
+        s_al = alpha;
         if (tframe > 0.0) {
             raw = t_now - tframe;
             if (tf_init == 0 || raw < tf_off || raw - tf_off > TF_MAXAGE) {
@@ -134,9 +199,6 @@ void GOVERN(double *argin, int nargin, double *argout, int nargout)
         }
     }
     tf_off += TF_LEAK / (double) FE_RATE;
-    if (seq != seq_prev) t_seq = t_now;
-    seq_prev = seq;
-    theta_prev = theta;
     if (enable > 0.5 && en_prev <= 0.5) {
         tripped = 0;
         trip_why = 0;
@@ -148,7 +210,7 @@ void GOVERN(double *argin, int nargin, double *argout, int nargout)
         if (enable > 0.5 && tripped == 0) trip_why = 4;
         if (enable > 0.5) tripped = 1;
     }
-    // prediction horizon: frame age (from TFRAME) + time since arrival, or time since arrival only
+    // age of the sample: frame age at arrival (from TFRAME) + time since arrival, or time since arrival only
     dt = t_now - t_upd;
     if (wdog > 0.0 && dt > wdog) dt = wdog;
     tau = dt;
@@ -160,10 +222,52 @@ void GOVERN(double *argin, int nargin, double *argout, int nargout)
     } else {
         state |= 32;
     }
-    w_p = omega + alpha * tau;
-    if (w_p >= 0.0) tau += leadp; else tau += leadn;
-    w_p = omega + alpha * tau;
-    th_p = theta + omega * tau + 0.5 * alpha * tau * tau;
+    // rotor model: restart at the sample's frame time and catch up to now; else one step per cycle
+    if (model_on > 0.5 && accept) {
+        mx = s_th;
+        mv = s_w;
+        ns = (int) (tau * (double) FE_RATE / (double) BUF_DIV) + 1;
+        if (ns > MAXSTEP) ns = MAXSTEP;
+        h = tau / (double) ns;
+        tfe = t_now - tau;
+        j = (ibuf - 1 + NBUF) % NBUF;
+        k = j;
+        for (n = 1; n < nbuf && buf_t[k] > tfe; n++) k = (j - n + NBUF) % NBUF;
+        for (n = 0; n < ns; n++) {
+            while (k != j && buf_t[(k + 1) % NBUF] <= tfe) k = (k + 1) % NBUF;
+            pa = 0.0;
+            if (nbuf > 0 && buf_l[k] > 0.0 && buf_q[k] >= 0) {
+                pa = buf_l[k] / 1600.0;
+                pa = kpush * pa * pa * gov_push(mx - (buf_q[k] == 0 ? sh0 : (buf_q[k] == 1 ? sh1 : sh2)), k0, c8, s8, c16, s16);
+            }
+            ma = (gov_trap(mx, tr) + pa) / D2R;
+            mv += ma * h;
+            mx += mv * h;
+            tfe += h;
+        }
+        have_m = 1;
+    } else if (model_on > 0.5 && have_m) {
+        h = 1.0 / (double) FE_RATE;
+        pa = 0.0;
+        if (l_out > 0.0 && q_out >= 0) {
+            pa = l_out / 1600.0;
+            pa = kpush * pa * pa * gov_push(mx - (q_out == 0 ? sh0 : (q_out == 1 ? sh1 : sh2)), k0, c8, s8, c16, s16);
+        }
+        ma = (gov_trap(mx, tr) + pa) / D2R;
+        mv += ma * h;
+        mx += mv * h;
+    }
+    if (model_on <= 0.5) have_m = 0;
+    if (have_m) {
+        mvd = (mv >= 0.0) ? leadp : leadn;
+        w_p = mv + ma * mvd;
+        th_p = mx + mv * mvd + 0.5 * ma * mvd * mvd;
+    } else {
+        w_p = s_w + s_al * tau;
+        if (w_p >= 0.0) tau += leadp; else tau += leadn;
+        w_p = s_w + s_al * tau;
+        th_p = s_th + s_w * tau + 0.5 * s_al * tau * tau;
+    }
     sgn = (w_p >= 0.0) ? 1.0 : -1.0;
     if (wcap > 0.0 && (w_p > wcap || w_p < -wcap) && enable > 0.5) {
         if (tripped == 0) trip_why = 8;
@@ -225,6 +329,13 @@ void GOVERN(double *argin, int nargin, double *argout, int nargout)
     turns = th_p / 360.0;
     turns = turns - (double) ((long) turns);
     if (turns < 0.0) turns += 1.0;
+    // own-command history for the model (the level actually applied)
+    q_out = (gain * lvl > 0.0) ? bq : -1;
+    l_out = (q_out >= 0) ? gain * lvl : 0.0;
+    if (ncyc % BUF_DIV == 0) {
+        buf_q[(ibuf - 1 + NBUF) % NBUF] = q_out;
+        buf_l[(ibuf - 1 + NBUF) % NBUF] = l_out;
+    }
     argout[0] = (bq == 0) ? gain * lvl : 0.0;
     argout[1] = (bq == 1) ? gain * lvl : 0.0;
     argout[2] = (bq == 2) ? gain * lvl : 0.0;
