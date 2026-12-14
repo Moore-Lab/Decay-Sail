@@ -33,6 +33,9 @@ Demux port 2  ─► Sum1 (in2) ┘                        Sum3 ─► V4 ─►
 ```
 
 ### After
+
+Picture of the edit, drawn from the running model (grey) with what you add (blue): `lab_utils/rcg/govern_simulink_edit.png`.
+
 ```
 GOV_THETA … GOV_SHIFT_C (23 cdsEpicsIn) ─► GOV_MUX (23) ─► GOV (cdsFunctionCall) ─► GOV_DEMUX (9)
    GOV_DEMUX 1 (LVL_A) ─► Sum1 in3 (V2)        GOV_DEMUX 4 ─► GOV_THP   (cdsEpicsOutput)
