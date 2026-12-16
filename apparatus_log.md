@@ -38,6 +38,7 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   - Open: write loss at 1/40 per channel trips the watchdog (the real rate is unmeasured; the GOV_NACC monitor will show it); the gcc nested-function compile check (step 0) has not run.
   - Results: `lab_utils/rcg/test_govern_result.txt`, `scan_govern_result.txt` on `cgov`.
 - Step 2 (12-12): Molly approved the block as of `cgov` 336ea84 and the edit list `GOVERN_EDITS.md`. Step 0 passed on worker2 (12-12, `cgov` 336ea84, compile only, nothing live): `gcc -fsyntax-only -Wall` on the nested include printed no warnings and NESTED-OK with conda-forge gcc 15.3.0 and system gcc 10.2.1 (Debian). cymac1's build compiler was not checked; the build log is the real test. Next: the Simulink edits and the build (step 3).
+- Rollback prep (12-14, worker2, Molly; read-only, nothing driven): running `y1rds.mdl` committed to `main` as `models/y1rds.mdl` (bca687a; byte-identical to the Dropbox 09-08 copy; `/opt/rtcds/userapps/mastqg` is not under git/svn). Settings snapshot `python3 ~/y1rds_snapshot.py save` -> worker2 `~/y1rds_snapshots/y1rds_20261212_185521.json`, 946/970 channels from autoBurt.req; V1-V4 SW1R 12, SW2R 768, OFFSET 0, LIMIT 12800 (M). Picture of the edit on `cgov` (bf75e09). Discussed (not decided): speed above 1 Hz and a direct USB DAC route. Handoff: `lab_utils/GOVERN_HANDOFF.md`.
 
 ### 2026-12-07 (local, EST) — Two long free coasts to rest: hs060 (electrostatic start), optical075 (laser start) (live, worker2, Molly's go)
 

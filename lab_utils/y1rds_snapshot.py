@@ -31,7 +31,7 @@ CORE = []
 for n in (1, 2, 3, 4):
     CORE += [f'{PREFIX}OUTS_V{n}_{f}' for f in ('SW1R', 'SW2R', 'OFFSET', 'GAIN', 'LIMIT', 'TRAMP')]
 for m in ('LES_PIT', 'LES_YAW', 'LES_SUM', 'MON'):
-    CORE += [f'{PREFIX}OUTS_{m}_{f}' for f in ('SW1R', 'SW2R', 'GAIN', 'OFFSET', 'LIMIT', 'TRAMP')]
+    CORE += [f'{PREFIX}{m}_{f}' for f in ('SW1R', 'SW2R', 'GAIN', 'OFFSET', 'LIMIT', 'TRAMP')]
 CORE += [f'{PREFIX}OUTS_DRVON', f'{PREFIX}OUTS_DRV_FREQ', f'{PREFIX}OUTS_DRV_SINGAIN', f'{PREFIX}OUTS_DRV_COSGAIN']
 
 
