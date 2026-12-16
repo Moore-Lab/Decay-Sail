@@ -10,11 +10,11 @@ The goal these serve is in `measurement_objective.md`.
   ~33.5 Hz in the side-cam plate edge and in LES (`analysis/t0_fz_20261204/README.md`); Q and the charge reading are not measured.
   1. **LES survey (no hardware):** look through all LES data we have (Dropbox `spinup/<run>/fe/` LES h5 on the beam-on nights,
      plus earlier NDS) for z-resonance candidates: lines in PIT, YAW and SUM, their frequency over time and with rotor speed and state.
-  2. **CTR drive sweep (hardware; awaits Molly's yes):** proposed changes to `ctr_probe.py sweep` (untracked, worktree
-     `decay_sail_wt_ctr`, branch `ctr-probe`; default 32.5–34.5 Hz, 0.05 Hz steps, 15 s each, V_dc 2400, 40 counts):
-     sweep at V_dc 1200 and 4000 instead of 2400 (response ∝ V_dc − V_r; a phase flip between them brackets V_r); sweep up then
-     down (~40 min AC total; the line wanders ~0.1 Hz/min); a read-only lock-in readout of LES PIT at the drive frequency;
-     rotor at rest if possible (brake is Molly's call). Check overlap with the cgov charge-control work first (log 2026-12-09/11).
+  2. **CTR drive sweep (hardware, not run):** changes approved by Molly 2026-12-16 and made on branch `ctr-probe` (94a5382):
+     `ctr_probe.py sweep` now sweeps 32.5–34.5 Hz (0.05 Hz steps, 15 s, 40 counts) at V_dc 1200 then 4000, each up then down
+     (~41 min AC), and writes a schedule CSV; `ctr_lockin.py` (read-only) locks LES PIT to V1_OUT_DQ per segment and reports the
+     phase flip between V_dc blocks. Dry run and synthetic selftest on the Mac only. Next: dry run on worker2, then `--live`
+     without outputs, then Molly's go. Rotor at rest if possible (Molly's call). Check overlap with the cgov work (log 2026-12-09/11).
 
 - **Tracker centre since 2026-11-12 15:00 local: (131.03, 178.79)** after Molly moved the camera (twice; final view vs 11-11: +10, +16 px, rotation -1.2 deg, scale -1.1 %). Molly confirmed it on a still; the tracker locks (median ncc 0.945). Rest angle checked 2026-11-12 22:02 local on the still rotor: median 208.48 deg (sd 0.23, 6001 frames), matching 208.5 before the move, so no angle offset at rest (log 2026-11-12 night). Data before 14:19 local 11-12 used (117.5, 165.1). Files: Dropbox `camera_check/2026-11-12b/`. Earlier entry:
 - **Tracker centre re-derived 2026-11-10:** (117.5, 165.1), the 11-06 clicked centre, passes the replay check on the S1 video (median ncc 0.965; checked over a ~63° arc only) and Molly confirmed it on a still. Rest angle 208.6° (F3 had 229.8°; cause unknown). Source: `analysis/voltage_steps_20261110_s1/README.md`, "Rotor".
