@@ -24,6 +24,7 @@ from NDS, read-only. Defaults: 2 x 2 x 41 x 15 s, about 41 min. Rotor at rest if
 """
 import argparse
 import math
+import signal
 import threading
 import time
 
@@ -118,7 +119,11 @@ def preflight(a):
 
 
 def log(f, event, live):
-    line = f'{time.time():.3f},{fe_gps() if live else 0:.3f},{event}'
+    try:
+        g = fe_gps() if live else 0
+    except Exception:
+        g = float('nan')
+    line = f'{time.time():.3f},{g:.3f},{event}'
     print(line)
     if f:
         f.write(line + '\n'); f.flush()
@@ -175,6 +180,24 @@ def run_sweep(a, live, f, sf, st):
     wait_until(start + end + 1, live)
 
 
+def stop_signal(sig, frame):
+    raise KeyboardInterrupt
+
+
+def safe(step):
+    try:
+        step()
+    except BaseException as err:
+        print(f'! teardown step failed: {err}')
+
+
+def readback():
+    off, sw2, exc = caget(V1 + '_OFFSET'), caget(V1 + '_SW2R'), caget(V1 + '_EXCMON')
+    print(f'readback: V1_OFFSET {off}, SW2R {sw2}, EXCMON {exc}')
+    if off != 0 or sw2 is None or int(sw2) & 1024 or exc is None or abs(exc) >= 1:
+        print('!!! V1 NOT SAFE. By hand: caput Y1:RDS-OUTS_V1_SW2S 768, then caput Y1:RDS-OUTS_V1_OFFSET 0')
+
+
 def stop_ac(e):
     """AC off first; True once V1_EXCMON has read 0 for 3 s. A hung stop is abandoned after 10 s."""
     if e is None:
@@ -190,7 +213,7 @@ def stop_ac(e):
         else:
             quiet = None
         time.sleep(0.1)
-    print('! V1_EXCMON still not 0. V_dc left up (it must outlive the AC). Run awg_reclaim.py, then V1_OFFSET 0 by hand.')
+    print('! V1_EXCMON still not 0. V_dc left up (it must outlive the AC); output is switched off next. Run awg_reclaim.py, then V1_OFFSET 0 by hand.')
     return False
 
 
@@ -237,6 +260,10 @@ def main():
     sf = open(f.name.replace('.csv', '_schedule.csv'), 'w') if f and a.mode != 'steps' else None
     if sf:
         sf.write(f'# {vars(a)}\n{SCHED_COLS}\n')
+    if a.live:
+        import awg      # fail here, before anything is switched on
+        signal.signal(signal.SIGTERM, stop_signal)
+        signal.signal(signal.SIGHUP, stop_signal)
     tramp0 = caget(V1 + '_TRAMP') if a.live else 1.0
     e, ac_ok, ac_started = None, True, False
     st = {'e': None}
@@ -270,17 +297,26 @@ def main():
                 write_schedule(sf, [dict(block=i, vdc=vdc, direction='step', freq=a.freq, fe_gps_start=t0,
                                          duration=round(fe_gps() - t0, 3))])
     finally:
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(sig, signal.SIG_IGN)      # nothing may cut the teardown short
         if e is not None:
-            ac_ok = stop_ac(e)
+            try:
+                ac_ok = stop_ac(e)
+            except BaseException as err:
+                print(f'! stop_ac failed: {err}')
+                ac_ok = False
             log(f, 'ac_off' if ac_ok else 'ac_stop_failed', a.live)
         if ac_ok:
-            put(V1 + '_OFFSET', 0, a.live)
+            safe(lambda: put(V1 + '_OFFSET', 0, a.live))
             time.sleep(TRAMP + 1 if a.live else 0)
             log(f, 'vdc 0', a.live)
-            if a.enable_outputs:
-                put(V1 + '_SW2S', (int(caget(V1 + '_SW2R')) if a.live else 1792) & ~1024, a.live)
-                log(f, 'output_off', a.live)
-            put(V1 + '_TRAMP', tramp0, a.live)
+        if a.enable_outputs:
+            safe(lambda: put(V1 + '_SW2S', (int(caget(V1 + '_SW2R')) if a.live else 1792) & ~1024, a.live))
+            log(f, 'output_off', a.live)
+        if tramp0 is not None:
+            safe(lambda: put(V1 + '_TRAMP', tramp0, a.live))
+        if a.live:
+            readback()
         for h in (f, sf):
             if h:
                 h.close()
