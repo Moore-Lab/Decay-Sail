@@ -30,6 +30,12 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 - If the collection efficiency equals 12-14 (D, Pb-212 ingrowth 4.17 vs 3.49 h-equivalent, ×1.20): 2 mm square ~13k cpm at +15 min, ~14k at +75 min.
 - Count 2 mm square, reported 14:43 EST (≤ +20 min after stop): **~400 cpm** gross (operator, M), ~380 net of 20 cpm background. That is **~3 %** of the ~13k expected at equal efficiency (D): ~30× lower. Cause not established.
 - Operator reports a probable **open in the wiring** to the pin (M, how it was found not recorded). If that holds, this load is **not** a ±500 V test. It is roughly an unbiased (floating pin) baseline: ~3 % of the 12-14 biased collection, i.e. bias gives ≥ ~30× (D). Compare Wang 0 % vs 10 % positive: ~150 vs ~2,550 cpm (~6 %). The ±500 V black-spot test still needs to be repeated once the wiring is fixed.
+- Vent ~14:29–14:51 EST (Baratron over range), presumably for the wiring fix (A); pump-down 14:52; 5 sccm Ar from ~14:53; pressure 5.8 mbar until ~15:00, then rising (needle valve adjusted, A): 15.5 mbar at 15:02.
+- Implantation 4 started ~15:02 EST (20:02 UTC, time of the operator's report). Settings assumed unchanged (5 Vpp, 1 Hz, 10 % positive) and wiring fixed (A, not confirmed). Pressure still settling toward 20 mbar at start.
+- Pressure settled at **18.55 mbar** by ~15:15 EST (17.5 mbar at 15:06), flow 5.10 ± ~0.02 sccm (M). That is 7 % below the 12-14 load (20.27 mbar).
+- Stopped ~17:10 EST (22:10 UTC, time of the operator's report): voltage off, source closed. Load **~128 min**. Over the load (incl. the rise from 15.5 mbar) 18.48 ± 0.32 mbar, 5.113 ± 0.011 sccm (mean ± sd, n = 15,015, M). Drift watch raised no alert.
+- If the collection efficiency equals 12-14 (D, Bateman with the 12-14 counter weight 3.6): 2 mm square ~5.0k cpm at +15 min, ~6.1k at +75 min.
+- **No black spot** at the tip (operator, M). Count reported 17:21 EST (≤ +11 min after stop): **~15,000 cpm** (M; whole tape vs 2 mm square not stated). Against 12-14 at equal efficiency: ~3.0× the 5.0k expected for the 2 mm square, or ~2.4× the ~6.2k expected for the whole tape (12-14 whole/square ratio 1.24) (D). Collection at ±500 V appears **2.4–3× higher** than at ±1 kV, i.e. ~11–14 % of the source vs ~4.5 % (D, same counter-weight assumptions). Fits the 1 kV load having lost ions to discharge (the spot), but not shown.
 
 ### 2026-12-14 (UTC) — Source swapped to the intended source; pump-down; rate of rise (lab PC)
 
