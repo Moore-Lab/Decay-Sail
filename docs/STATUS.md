@@ -6,15 +6,16 @@ The goal these serve is in `measurement_objective.md`.
 
 ## Open
 
-- **Vertical (z) resonance: sweep and LES survey, both open (Molly, 2026-12-16).** Known so far: T0 found one line at
-  ~33.5 Hz in the side-cam plate edge and in LES (`analysis/t0_fz_20261204/README.md`); Q and the charge reading are not measured.
-  1. **LES survey (no hardware):** look through all LES data we have (Dropbox `spinup/<run>/fe/` LES h5 on the beam-on nights,
-     plus earlier NDS) for z-resonance candidates: lines in PIT, YAW and SUM, their frequency over time and with rotor speed and state.
-  2. **CTR drive sweep (hardware, not run):** changes approved by Molly 2026-12-16 and made on branch `ctr-probe` (94a5382):
-     `ctr_probe.py sweep` now sweeps 32.5–34.5 Hz (0.05 Hz steps, 15 s, 40 counts) at V_dc 1200 then 4000, each up then down
-     (~41 min AC), and writes a schedule CSV; `ctr_lockin.py` (read-only) locks LES PIT to V1_OUT_DQ per segment and reports the
-     phase flip between V_dc blocks. Dry run and synthetic selftest on the Mac only. Next: dry run on worker2, then `--live`
-     without outputs, then Molly's go. Rotor at rest if possible (Molly's call). Check overlap with the cgov work (log 2026-12-09/11).
+- **Vertical (z) resonance and rotor charge (Molly, 2026-12-16).** Sweep run 12-16 (log 2026-12-16). Not reviewed; review running.
+  - LES survey of old data: one candidate, ~33.6 Hz, at rest and rotating, not in the drive (`analysis/les_zres_survey_20261216/README.md`).
+  - CTR sweep 32–35 Hz, 40 counts AC, V_dc 1200 then 4000 (`analysis/ctr_sweep_20261216/README.md`):
+    G0 timing pass (LES − OUT_DQ ≈ −0.2 ± 0.3 s; the 3–4 s STATUS offset not seen). G1 pass: driven peak in LES_PIT at
+    f0 = 34.09–34.31 Hz in all 4 legs (3 of 4 ≥ 5× baseline), not at 33.6; Q not constrained. G2 unresolved: block phase
+    difference −133 ± 26° (up), −96 ± 25° (down); amplitudes ~equal between blocks (D: hints V_r between 1200 and 4000, not a result).
+  - Side camera (worker2 `~/wt_sidecam/.../ctr_sweep_20261216/analysis/`, Dropbox `spinup/2026-12-16/ctr_sweep/side_camera/`):
+    no driven response (< 0.14 µm off the line, < 1.5 µm near it); free tab line ~34.0 Hz, ~5 µm, frequency falls as amplitude rises.
+  - Next (proposed, Molly 12-16 yes to drafting): independent review of G1/G2; an interleaved sweep (V_dc 1200/4000 alternating
+    every step at the same frequency, ~33.8–34.6 Hz) so timing and line drift cancel in the phase comparison; AC amplitude is Molly's call.
 
 - **Tracker centre since 2026-11-12 15:00 local: (131.03, 178.79)** after Molly moved the camera (twice; final view vs 11-11: +10, +16 px, rotation -1.2 deg, scale -1.1 %). Molly confirmed it on a still; the tracker locks (median ncc 0.945). Rest angle checked 2026-11-12 22:02 local on the still rotor: median 208.48 deg (sd 0.23, 6001 frames), matching 208.5 before the move, so no angle offset at rest (log 2026-11-12 night). Data before 14:19 local 11-12 used (117.5, 165.1). Files: Dropbox `camera_check/2026-11-12b/`. Earlier entry:
 - **Tracker centre re-derived 2026-11-10:** (117.5, 165.1), the 11-06 clicked centre, passes the replay check on the S1 video (median ncc 0.965; checked over a ~63° arc only) and Molly confirmed it on a still. Rest angle 208.6° (F3 had 229.8°; cause unknown). Source: `analysis/voltage_steps_20261110_s1/README.md`, "Rotor".
