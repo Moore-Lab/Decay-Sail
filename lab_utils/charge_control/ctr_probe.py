@@ -9,10 +9,17 @@ has no resonant gain. Which one: Molly's call. On the line, start at tiny --amp 
 Departs from CHARGE_BRIEF.md: AWG sine on V1_EXC (never yet run on V1), not an EPICS square wave; no monitor mode,
 no selftest, shorter log.
 
+Sweep (changes approved by Molly 2026-12-16; docs/STATUS.md): one stepped-sine sweep per V_dc in --vdc (default 1200 and 4000
+counts, either side of the rough V_r guess, so the driven response should flip phase between them if V_r lies between), each
+swept up then down (the line wanders ~0.1 Hz/min; up vs down shows how far). AC is silent for GAP s between V_dc blocks while
+V_dc ramps. Every frequency segment goes into a schedule CSV (FE GPS) for ctr_lockin.py, which reads LES and V1_OUT_DQ back
+from NDS, read-only. Defaults: 2 x 2 x 41 x 15 s, about 41 min. Rotor at rest if possible (whether to brake first: Molly).
+
   python3 ctr_probe.py kelvin --freq 33.5                    # dry run: prints the plan and every write
   python3 ctr_probe.py kelvin --freq 33.5 --live             # writes land in the front end, outputs stay off
   python3 ctr_probe.py kelvin --freq 33.5 --live --enable-outputs     # Molly's typed go only
-  python3 ctr_probe.py sweep --live --enable-outputs         # swept sine, to find f_z if T0 did not
+  python3 ctr_probe.py sweep                                 # dry run: V_dc 1200 then 4000, each swept up then down
+  python3 ctr_probe.py sweep --live --enable-outputs         # stepped sine, to find f_z and Q (Molly's typed go only)
   python3 ctr_probe.py steps --live --enable-outputs         # DC steps only, no AC (as v1_steps.py)
 """
 import argparse
@@ -29,6 +36,8 @@ V1 = 'Y1:RDS-OUTS_V1'
 CAP = 4800          # counts (~60 V) until Molly raises it
 TRAMP = 2.0         # s, V_dc ramp between steps
 OUT_DIR = '/home/controls/wt_charge_out'
+GAP = TRAMP + 8     # s of silent AC between sweep blocks: V_dc ramp plus the ~3 s lag of the FE GPS PV
+SCHED_COLS = 'block,vdc,direction,freq,fe_gps_start,duration'
 
 
 def put(pv, value, live):
@@ -46,6 +55,21 @@ def sweep_freqs(a):
     return [a.f1 + k * a.df for k in range(n)]
 
 
+def sweep_schedule(a):
+    """sweep segments, times relative to the AC start: dicts block, vdc, direction, freq, t_rel, duration."""
+    up = sweep_freqs(a)
+    legs = [('up', up)] + ([] if a.one_way else [('down', up[::-1])])
+    rows, t = [], 0.0
+    for b, vdc in enumerate(a.vdc):
+        if b:
+            t += GAP
+        for direction, fs in legs:
+            for fk in fs:
+                rows.append(dict(block=b, vdc=vdc, direction=direction, freq=round(fk, 6), t_rel=t, duration=a.dwell))
+                t += a.dwell
+    return rows
+
+
 def make_plan(a):
     """list of (V_dc counts, ac on?, seconds)."""
     if a.mode == 'steps':
@@ -54,7 +78,9 @@ def make_plan(a):
             plan += [(level, False, a.step_s), (0, False, a.step_s)]
         return plan
     if a.mode == 'sweep':
-        return [(a.vdc, True, len(sweep_freqs(a)) * a.dwell)]
+        sched = sweep_schedule(a)
+        return [(vdc, True, sum(r['duration'] for r in sched if r['vdc'] == vdc) + (GAP if b else 0))
+                for b, vdc in enumerate(a.vdc)]
     return [(level, True, a.step_s) for level in a.levels]
 
 
@@ -106,9 +132,9 @@ def make_ac(a, live, seconds):
     if not live:
         return None, start
     import awg
-    if a.mode == 'sweep':      # stepped sine, a.dwell s per frequency; ends by itself (a SweptSine would repeat)
-        comps = [awg.Sine(V1 + '_EXC', ampl=a.amp, freq=fk, phase=0, start=start + k * a.dwell, duration=a.dwell)
-                 for k, fk in enumerate(sweep_freqs(a))]
+    if a.mode == 'sweep':      # stepped sine, one component per segment; ends by itself (a SweptSine would repeat)
+        comps = [awg.Sine(V1 + '_EXC', ampl=a.amp, freq=r['freq'], phase=0, start=start + r['t_rel'],
+                          duration=r['duration']) for r in sweep_schedule(a)]
         return awg.Excitation.compose(comps), start
     else:
         e = awg.Sine(V1 + '_EXC', ampl=a.amp, freq=a.freq, phase=0, start=start, duration=seconds)
@@ -119,6 +145,34 @@ def make_ac(a, live, seconds):
 def wait_until(gps, live):
     while live and fe_gps() < gps:
         time.sleep(0.2)
+
+
+def write_schedule(sf, rows):
+    if sf:
+        for r in rows:
+            sf.write(','.join(str(r[c]) for c in SCHED_COLS.split(',')) + '\n')
+        sf.flush()
+
+
+def run_sweep(a, live, f, sf, st):
+    """V_dc for block 0, arm the whole AC schedule, then step V_dc in each silent gap on the FE clock."""
+    sched = sweep_schedule(a)
+    put(V1 + '_OFFSET', a.vdc[0], live)
+    log(f, f'vdc {a.vdc[0]:g}', live)
+    time.sleep(TRAMP + 1 if live else 0)
+    end = sched[-1]['t_rel'] + sched[-1]['duration']
+    e, start = make_ac(a, live, end)
+    st['e'] = e
+    if e is not None:
+        e.start(ramptime=0, wait=False)
+    log(f, f'ac_armed start {start}', live)
+    write_schedule(sf, [dict(r, fe_gps_start=start + r['t_rel']) for r in sched])
+    for b in range(1, len(a.vdc)):
+        first = next(r for r in sched if r['block'] == b)
+        wait_until(start + first['t_rel'] - GAP, live)
+        put(V1 + '_OFFSET', a.vdc[b], live)
+        log(f, f'vdc {a.vdc[b]:g}', live)
+    wait_until(start + end + 1, live)
 
 
 def stop_ac(e):
@@ -149,10 +203,12 @@ def main():
                         'quasi-static at 40 V offset). On f_z the response is ~Q x larger and Q is unknown: step up slowly')
     p.add_argument('--levels', type=float, nargs='+', help='V_dc levels, counts')
     p.add_argument('--step-s', type=float, default=60)
-    p.add_argument('--vdc', type=float, default=2400, help='sweep: V_dc, counts')
+    p.add_argument('--vdc', type=float, nargs='+', default=[1200, 4000],
+                   help='sweep: V_dc per block, counts (default 1200 4000, either side of the V_r guess)')
+    p.add_argument('--one-way', action='store_true', help='sweep: up only (default: up, then down)')
     p.add_argument('--f1', type=float, default=32.5); p.add_argument('--f2', type=float, default=34.5)
     p.add_argument('--df', type=float, default=0.05); p.add_argument('--dwell', type=float, default=15,
-                   help='sweep: s per frequency (default 32.5-34.5 Hz in 0.05 Hz steps, 15 s each: 10 min)')
+                   help='sweep: s per frequency (default 32.5-34.5 Hz in 0.05 Hz steps, 15 s each: 10 min per leg)')
     p.add_argument('--live', action='store_true'); p.add_argument('--enable-outputs', action='store_true')
     a = p.parse_args()
     if a.levels is None:
@@ -165,6 +221,10 @@ def main():
     for vdc, ac, s in plan:
         print(f'  V_dc {vdc:6.0f}  AC {"on " if ac else "off"}  {s:.0f} s')
     print(f'outputs {"ON: reaches the electrode" if a.enable_outputs else "OFF: nothing reaches the chamber"}')
+    if a.mode == 'sweep':
+        sched = sweep_schedule(a)
+        print(f'sweep schedule: {len(sched)} segments, AC span {(sched[-1]["t_rel"] + a.dwell) / 60:.1f} min; '
+              f'first {sched[0]}, last {sched[-1]}')
     bad = check_plan(a, plan) + (preflight(a) if a.live else [])
     if bad:
         print('refusing:\n  ' + '\n  '.join(bad)); return
@@ -174,14 +234,24 @@ def main():
     f = open(time.strftime(f'{OUT_DIR}/ctr_probe_{a.mode}_%Y%m%d_%H%M%S.csv'), 'w') if a.live else None
     if f:
         f.write(f'# {vars(a)}\nhost_time,fe_gps,event\n')
+    sf = open(f.name.replace('.csv', '_schedule.csv'), 'w') if f and a.mode != 'steps' else None
+    if sf:
+        sf.write(f'# {vars(a)}\n{SCHED_COLS}\n')
     tramp0 = caget(V1 + '_TRAMP') if a.live else 1.0
     e, ac_ok, ac_started = None, True, False
+    st = {'e': None}
     try:
         put(V1 + '_TRAMP', TRAMP, a.live)
         time.sleep(1 if a.live else 0)
         if a.enable_outputs:
             put(V1 + '_SW2S', (int(caget(V1 + '_SW2R')) if a.live else 768) | 1024, a.live)    # output bit only
             log(f, 'output_on', a.live)
+        if a.mode == 'sweep':
+            try:
+                run_sweep(a, a.live, f, sf, st)
+            finally:
+                e = st['e']
+            plan = []
         for i, (vdc, ac, s) in enumerate(plan):
             put(V1 + '_OFFSET', vdc, a.live)
             log(f, f'vdc {vdc:g}', a.live)
@@ -194,7 +264,11 @@ def main():
                     e.start(ramptime=0, wait=False)     # e is already held here, so Ctrl-C from now on stops it
                 log(f, f'ac_armed start {start}', a.live)
                 wait_until(start + 1, a.live)
+            t0 = fe_gps() if a.live else 0
             time.sleep(s if a.live else 0)
+            if ac and a.live:
+                write_schedule(sf, [dict(block=i, vdc=vdc, direction='step', freq=a.freq, fe_gps_start=t0,
+                                         duration=round(fe_gps() - t0, 3))])
     finally:
         if e is not None:
             ac_ok = stop_ac(e)
@@ -207,8 +281,9 @@ def main():
                 put(V1 + '_SW2S', (int(caget(V1 + '_SW2R')) if a.live else 1792) & ~1024, a.live)
                 log(f, 'output_off', a.live)
             put(V1 + '_TRAMP', tramp0, a.live)
-        if f:
-            f.close()
+        for h in (f, sf):
+            if h:
+                h.close()
 
 
 if __name__ == '__main__':
