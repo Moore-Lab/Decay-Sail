@@ -14,6 +14,29 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-16 (local, EST) — CTR (V1) stepped-sine sweep 32–35 Hz for the z resonance, side camera recording (live, worker2, Molly's go); GOV block files placed
+
+- Before: `ctr_probe.py` (branch `ctr-probe`) reviewed; teardown fixed (14c2c45: safe teardown, signals, output off on any
+  failure, readback). LES survey of existing data: one candidate, ~33.6 Hz, at rest and rotating, not in the drive
+  (`analysis/les_zres_survey_20261216/README.md`, not reviewed). Worker2 sessions checked idle; front end at 15:20: V1–V4 OFFSET 0, SW2R 768, DRVON off.
+- Test, outputs off: `python3 ctr_probe.py sweep --f1 32 --f2 35 --live` (~/wt_charge_out, 14c2c45). AC armed for FE GPS
+  1481509208; V1_EXCMON ±40, OFFSET 1200, SW2R 768 (read 15:48); Ctrl-C at FE 1481509598, teardown readback 0 / 768 / 0 (M).
+  First live use of the AWG sine on V1_EXC.
+- Sweep: `python3 ctr_probe.py sweep --f1 32 --f2 35 --live --enable-outputs`: output_on FE GPS 1481509856 (15:56:23), AC from
+  1481509879, V_dc 1200 up/down, ~10 s gap, V_dc 4000 up/down (vdc 4000 at 1481511709), ac_off 1481513554, output_off 1481513557
+  (16:57:54). 40 counts AC, 0.05 Hz steps, 15 s, 244 segments. Mid-run read (15:57): V1 SW2R 1792, OFFSET 1200, EXCMON ±40,
+  V2–V4 768 (M). Rotor at rest at start (side-cam snapshot at the 12-06 rest angle). Run log and schedule: worker2
+  `~/wt_charge_out/ctr_probe_sweep_20261216_155622*.csv`.
+- Final readback printed SW2R 1792 right after the 768 write ("NOT SAFE"); the MEDM screen showed the output off (Molly). Readback
+  now waits 1 s (28fc3d7).
+- Side camera (T0 settings, 425 fps): 15:53:50–17:00:01, 7 clips (13 + 10 min), 8.1 GB, gaps 1.2 s, 75 missed frames in 1.68 M;
+  worker2 `~/wt_sidecam/camera_utils/side_camera/zmotion/ctr_sweep_20261216/`.
+- Saw: FE − host time from the run log's four pairs spreads 9.5 s over the hour, growing steadily (M; cause not known: PV lag
+  or clock rate). LES and OUT_DQ share the FE clock; camera alignment will use the AC edges in its own data.
+- GOV block: `govern.c` (cgov) placed at `/opt/rtcds/userapps/mastqg/src/govern.c` (13278 bytes, matches cgov). Simulink edit
+  in progress; no build yet.
+- Analysis (gates G0–G3, pass marks set in advance): `analysis/ctr_sweep_20261216/` (pending).
+
 ### 2026-12-11 (local, EST) — Demo spin-up to ~0.5 Hz, no coasts (live, worker2, Molly's go)
 
 - Ran (worker2 drive session): the 12-06 spin-up only, no `coast_series` and no brake (Molly: "just spin it up", "I'd rather not
