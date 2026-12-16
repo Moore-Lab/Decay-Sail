@@ -35,7 +35,7 @@ Raw entries, times and data paths: `LOG.md` (2026-12-11, 2026-12-14). Test plan:
 | 12-14 | 2 mm square over the wire | +15 min | ~10,500 | M |
 | 12-14 | 2 mm square | +75 min | ~11,500 | M |
 | 12-14 | 2 mm square | +2.0 h | ~11,500 | M; 11.6k predicted |
-| 12-14 | 2 mm square | +18 h (planned) | predicted ~4,500 | Pb-212 decay check |
+| 12-14 | 2 mm square | +41.3 h (12-16 ~09:00 EST) | ~850 | M; ~910 predicted (Pb-212 decay + 20 cpm bkg); implied T½ 10.35 h |
 
 Black spot on the 12-14 tape at the wire tip, about tip-sized (M); cause not known
 (discharge, tip material, deposit; see `efficiency_plan.md` G0).
