@@ -316,6 +316,7 @@ def main():
         if tramp0 is not None:
             safe(lambda: put(V1 + '_TRAMP', tramp0, a.live))
         if a.live:
+            time.sleep(1)       # SW2R lags the SW2S write (12-16: read 1792 right after writing 768)
             readback()
         for h in (f, sf):
             if h:
