@@ -61,6 +61,13 @@ def sweep_schedule(a):
     up = sweep_freqs(a)
     legs = [('up', up)] + ([] if a.one_way else [('down', up[::-1])])
     rows, t = [], 0.0
+    if a.interleave:        # every frequency at each V_dc in turn, so timing and line drift cancel between V_dc
+        for direction, fs in legs:
+            for fk in fs:
+                for b, vdc in enumerate(a.vdc):
+                    rows.append(dict(block=b, vdc=vdc, direction=direction, freq=round(fk, 6), t_rel=t, duration=a.dwell))
+                    t += a.dwell
+        return rows
     for b, vdc in enumerate(a.vdc):
         if b:
             t += GAP
@@ -80,7 +87,7 @@ def make_plan(a):
         return plan
     if a.mode == 'sweep':
         sched = sweep_schedule(a)
-        return [(vdc, True, sum(r['duration'] for r in sched if r['vdc'] == vdc) + (GAP if b else 0))
+        return [(vdc, True, sum(r['duration'] for r in sched if r['vdc'] == vdc) + (GAP if b and not a.interleave else 0))
                 for b, vdc in enumerate(a.vdc)]
     return [(level, True, a.step_s) for level in a.levels]
 
@@ -172,6 +179,16 @@ def run_sweep(a, live, f, sf, st):
         e.start(ramptime=0, wait=False)
     log(f, f'ac_armed start {start}', live)
     write_schedule(sf, [dict(r, fe_gps_start=start + r['t_rel']) for r in sched])
+    if a.interleave:        # V_dc steps at each segment start (TRAMP ramp); take the real step times from V1_OUT_DQ
+        vdc = a.vdc[0]
+        for r in sched[1:]:
+            if r['vdc'] != vdc:
+                wait_until(start + r['t_rel'], live)
+                put(V1 + '_OFFSET', r['vdc'], live)
+                vdc = r['vdc']
+                log(f, f'vdc {vdc:g}', live)
+        wait_until(start + end + 1, live)
+        return
     for b in range(1, len(a.vdc)):
         first = next(r for r in sched if r['block'] == b)
         wait_until(start + first['t_rel'] - GAP, live)
@@ -229,6 +246,7 @@ def main():
     p.add_argument('--vdc', type=float, nargs='+', default=[1200, 4000],
                    help='sweep: V_dc per block, counts (default 1200 4000, either side of the V_r guess)')
     p.add_argument('--one-way', action='store_true', help='sweep: up only (default: up, then down)')
+    p.add_argument('--interleave', action='store_true', help='sweep: alternate the --vdc levels at every frequency')
     p.add_argument('--f1', type=float, default=32.5); p.add_argument('--f2', type=float, default=34.5)
     p.add_argument('--df', type=float, default=0.05); p.add_argument('--dwell', type=float, default=15,
                    help='sweep: s per frequency (default 32.5-34.5 Hz in 0.05 Hz steps, 15 s each: 10 min per leg)')
