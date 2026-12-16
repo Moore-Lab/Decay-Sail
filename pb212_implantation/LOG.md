@@ -21,6 +21,16 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 
 ## Entries
 
+### 2026-12-16 (UTC) — Re-pumped, Ar flow restored; preparing a lower-voltage load (lab PC)
+
+- Chamber pumped, then Ar flow restored. Needle valve **5 turns open** (operator, M). At 14:27:59 UTC: 20.2 mbar, 5.09 sccm (setpoint 0.2626 V) (M, `data/2026-12-11/gas_gui_log.csv`).
+- Plan: lower-voltage load (1 Hz, 10 % positive) to test whether the black spot from the 12-14 load at ±1 kV goes away. Scaling Wang's 1.2 kV in N2 by the Ar/N2 Paschen breakdown ratio at the same p·d (D, textbook constants: N2 A=12, B=342, γ=0.01; Ar A=12, B=180, γ=0.1): ratio 0.36–0.45 for p·d 1.5–15 Torr·cm (20 mbar, 1 mm–1 cm gap), giving **~430–540 V, ~500 V** in Ar. Tip-under-Kapton geometry not modelled.
+- Implantation 3 started ~09:31 EST (14:31 UTC), time of the operator's report: **5 Vpp** on the Trek input (±500 V, D from 200 V/V), 1 Hz, 10 % positive; 20.2 mbar, 5.11 sccm Ar (M); same source as 12-14; pressure kept at 20 mbar so only the voltage changes.
+- Stopped ~14:23 EST (19:23 UTC, time of the operator's report): voltage off, source closed. Load **~292 min**. Over the load 19.96 ± 0.07 mbar, 5.115 ± 0.012 sccm (mean ± sd, n = 34,583, M). Drift watch (alert outside 19.2–21.2 mbar or 4.8–5.4 sccm, or stale log) raised no alert.
+- If the collection efficiency equals 12-14 (D, Pb-212 ingrowth 4.17 vs 3.49 h-equivalent, ×1.20): 2 mm square ~13k cpm at +15 min, ~14k at +75 min.
+- Count 2 mm square, reported 14:43 EST (≤ +20 min after stop): **~400 cpm** gross (operator, M), ~380 net of 20 cpm background. That is **~3 %** of the ~13k expected at equal efficiency (D): ~30× lower. Cause not established.
+- Operator reports a probable **open in the wiring** to the pin (M, how it was found not recorded). If that holds, this load is **not** a ±500 V test. It is roughly an unbiased (floating pin) baseline: ~3 % of the 12-14 biased collection, i.e. bias gives ≥ ~30× (D). Compare Wang 0 % vs 10 % positive: ~150 vs ~2,550 cpm (~6 %). The ±500 V black-spot test still needs to be repeated once the wiring is fixed.
+
 ### 2026-12-14 (UTC) — Source swapped to the intended source; pump-down; rate of rise (lab PC)
 
 - GUI (PID 17196, started 12-11) logged continuously over the weekend: 0.146 mbar at 14:28 UTC, MFC 0 V (M).
