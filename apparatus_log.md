@@ -14,6 +14,15 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-11 (local, EST) — Demo spin-up to ~0.5 Hz, no coasts (live, worker2, Molly's go)
+
+- Ran (worker2 drive session): the 12-06 spin-up only, no `coast_series` and no brake (Molly: "just spin it up", "I'd rather not
+  brake"). `brake_offsets.py run --map g1 --level 3200 --tol 0.1 --w-push-max 140 --spin-to 0.5 --stop-on-target 3 --stop-tol 0.05
+  --fast-handover --duration 300 --enable-outputs --c-assumed-by-motion 0.030,0.0 --ncc-min 0.62 --dir 1 --live` (`~/wt_alt` bdda0a7),
+  launched 13:35:26 (FE GPS 1481068863), field off 13:36:18. Imaging beam on (LES_SUM 14.8). Data `2026-12-11/laser/test_L3200_cbm/` (worker2).
+- Saw (M): on target after ~26 s of drive (last 3 turns 0.478, 0.496, 0.496 Hz); left coasting for Molly to show on the camera.
+  Overhead camera view unchanged vs 12-06/12-07 (shift < 0.2 px).
+
 ### 2026-12-09/11 (local, EST) — Spin-up past 1 Hz: gate plan for a `y1rds`-only model change; G2 LES-angle check on existing data (Mac only, no hardware)
 
 - Did: read the spin-up notes, the AWG/TRAMP notes and the 11-02 commutation draft. No runs, no hardware, no cymac1.
@@ -29,6 +38,18 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   - Open: write loss at 1/40 per channel trips the watchdog (the real rate is unmeasured; the GOV_NACC monitor will show it); the gcc nested-function compile check (step 0) has not run.
   - Results: `lab_utils/rcg/test_govern_result.txt`, `scan_govern_result.txt` on `cgov`.
 - Step 2 (12-12): Molly approved the block as of `cgov` 336ea84 and the edit list `GOVERN_EDITS.md`. Step 0 passed on worker2 (12-12, `cgov` 336ea84, compile only, nothing live): `gcc -fsyntax-only -Wall` on the nested include printed no warnings and NESTED-OK with conda-forge gcc 15.3.0 and system gcc 10.2.1 (Debian). cymac1's build compiler was not checked; the build log is the real test. Next: the Simulink edits and the build (step 3).
+
+### 2026-12-07 (local, EST) — Two long free coasts to rest: hs060 (electrostatic start), optical075 (laser start) (live, worker2, Molly's go)
+
+- hs060: spin-up `brake_offsets.py run --map g1 --level 3200 ... --spin-to 0.6 --c-assumed-by-motion 0.030,0.0 --dir 1 --live`
+  (`~/wt_alt` bdda0a7), 12:00:43–12:05:50 (FE GPS 1480717145–1480717455); 0.60 Hz not reached, stopped on duration at 0.537 Hz.
+  Free coast, laser 0, ND2 in, to 12:43:02 (1480719686; 2232 s). Final brake level 1600, 300 s, to 12:48:09.
+- optical075 (ND2 out, Molly): same spin-up to 0.5 Hz, on target in 46 s (field off 12:58:54, FE GPS 1480720642); then
+  `optical_laser.py <outdir> 1300 0.75 3600 300` (laser 1300 until 0.75 Hz, 60 min, or rise < 0.005 Hz over 5 min). Laser
+  12:58:55–13:25:44 (1480722252), stopped by the plateau rule at 0.669 Hz (0.75 not reached). Free coast to 14:19:47
+  (1480725503; 3242 s). Final brake to 14:24:54. Imaging beam on for both (LES_SUM 11.6–17.0).
+- Data Dropbox `spinup/2026-12-07/long_coast/{hs060,optical075}/`.
+- Analysis (deceleration vs speed, the 0.669 Hz plateau): `analysis/linear_term_20261207/README.md`. Interpretations not approved.
 
 ### 2026-12-06/07 (local, EST) — Beam-off night at level 3200 (live, worker2, Molly's go)
 
