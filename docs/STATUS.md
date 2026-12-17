@@ -16,10 +16,11 @@ The goal these serve is in `measurement_objective.md`.
     G2 phase and V_r: not measured (fit jumps between minima; the "V_r between" hint withdrawn). G0 timing pass (LES − OUT_DQ ≈ −0.2 s).
   - Side camera (worker2 `~/wt_sidecam/.../ctr_sweep_20261216/analysis/`, Dropbox `spinup/2026-12-16/ctr_sweep/side_camera/`):
     no driven response (< 0.14 µm off the line, < 1.5 µm near it); free tab line ~34.0 Hz, ~5 µm, frequency falls as amplitude rises.
-  - Next (proposed): the limit is the ~1-count free line vs a < ~0.5-count driven response, so more drive and/or coherent
-    averaging of many repeats at a few fixed frequencies (Molly's call on AC amplitude; with the 4800 cap, amp ≤ 1200 at
-    V_dc 1200 and ≤ 800 at 4000). `ctr_probe.py sweep --interleave` (ctr-probe 539d1f8, dry run only) makes the V_dc
-    comparison at equal frequency but alone does not fix the sensitivity.
+  - Next (Molly 12-16: "figure it out"; plan by Claude, live runs on her go). Branch ctr-probe (ade104a, then ctr_excess.py):
+    S1 `ctr_probe.py sweep --interleave --f1 33.95 --f2 34.10 --repeats 4 --amp 200 --live --enable-outputs` (64 x 15 s,
+    16 min, peak 4200). Pass: pooled ≥ 5σ coherent excess per V_dc (`ctr_excess.py`). Null → S2 the same at --amp 800 (peak
+    4800 = cap). Detection → S3 more repeats for the V_dc phase (V_r). Simulated reach (D): 0.005 (S1) / 0.002 (S2) PIT counts
+    per V1 count. Stop rule: Ctrl-C if LES_PIT at ~34 Hz exceeds ~5 counts (5× the free line). Record ≥ 5 min before and after.
 
 - **Tracker centre since 2026-11-12 15:00 local: (131.03, 178.79)** after Molly moved the camera (twice; final view vs 11-11: +10, +16 px, rotation -1.2 deg, scale -1.1 %). Molly confirmed it on a still; the tracker locks (median ncc 0.945). Rest angle checked 2026-11-12 22:02 local on the still rotor: median 208.48 deg (sd 0.23, 6001 frames), matching 208.5 before the move, so no angle offset at rest (log 2026-11-12 night). Data before 14:19 local 11-12 used (117.5, 165.1). Files: Dropbox `camera_check/2026-11-12b/`. Earlier entry:
 - **Tracker centre re-derived 2026-11-10:** (117.5, 165.1), the 11-06 clicked centre, passes the replay check on the S1 video (median ncc 0.965; checked over a ~63° arc only) and Molly confirmed it on a still. Rest angle 208.6° (F3 had 229.8°; cause unknown). Source: `analysis/voltage_steps_20261110_s1/README.md`, "Rotor".
