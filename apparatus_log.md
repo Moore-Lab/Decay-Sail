@@ -14,6 +14,24 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-17 (local, EST) — y1rds rebuilt with the GOV governor block (Molly; cymac1)
+- Simulink edits per `lab_utils/rcg/GOVERN_EDITS.md` (branch cgov) steps 1-8 and 10; step 9 (DAQ channels) skipped.
+  Repo `models/y1rds.mdl` (last saved 09-08) matched the pre-edit file: diff of the saved model shows only the GOV
+  additions, Sum1-3 `|++` → `|+++`, three re-routed wires and save metadata.
+- First build failed "Cannot find SourceFile": GOV Description was empty. Fixed with
+  `inline GOVERN /opt/rtcds/userapps/mastqg/src/govern.c`; build and install then passed.
+- The first `rtcds restart y1rds` did not restart anything (services still "since 2026-09-08"); the second did
+  (rts-epics@y1rds active since 17:08:48 EST). Then `systemctl restart` rts-daqd, rts-nds, rts-edc.
+- Checks (M): `GOV_STATE` 48; `caget -g 15 GOV_THETA` returned 123456.789012 (double precision; set back to 0).
+- Snapshot `~/y1rds_snapshots/y1rds_20261217_162504.json` (worker2) compare after restart: **V1-V4 OFFSET came back
+  6400** (outputs off, SW2R 768), LES_YAW GAIN/SW1S, PD GAIN/SW1S, LASER GAIN/SW1S/SW2S, DRV/DRVMTRX values at 0.
+  Restored by Molly: V1-V4 OFFSET 0, LES_YAW, PD, LASER (laser output then switched off in MEDM, SW2S 512).
+  DRV_FREQ, DRV_TRAMP, DRVMTRX not restored (stator_osc_drive.py writes them at each run).
+  **After any y1rds restart, run the snapshot compare before switching any output on.**
+- Also today (analysis): the LES DC step with V_dc needs V1's output on (SUM step +0.095 on, −0.012/+0.000 in the two
+  outputs-off tests) and each V_dc step rings the 0.72 Hz mode (step average over 63 steps,
+  `analysis/ctr_s2_20261217/s1_step_average.png`): rotor motion in the soft sideways/tilt mode, not pickup.
+
 ### 2026-12-17 (local, EST) — CTR (V1) runs S1 and S2: driven z resonance found (live, worker2 session on Molly's typed go)
 - Rest angle 160.70° (sd 0.05, rate 0; pinned centre since 12-04): unchanged overnight. The STATUS 208.5° was measured
   11-12 before the tilt-stage change, with the old centre.

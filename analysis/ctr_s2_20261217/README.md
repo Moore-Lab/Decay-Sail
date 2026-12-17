@@ -33,3 +33,14 @@ Runs by the worker2 session on Molly's typed go; analysis rerun on the Mac (Clau
 - Per-level amplitude / V_dc is flat within errors (PIT 6.3-8.0e-6): the force is linear in V_dc and extrapolates to zero
   near 0 V. V_r is limited by the extrapolation from 1000-4000 counts (the amplifier is positive-only).
 - Same fit on S2 (2 levels): V_r = −89 ± 299 (PIT), −246 ± 302 (YAW).
+
+## LES DC step with V_dc: rotor, not pickup (12-17 evening)
+- Outputs-off tests 10:35 and 10:45 (V1 output switch off, OFFSET stepped 1200/4000/1200): SUM step 4000 − mean(1200)
+  −0.012 and +0.000, against +0.095 ± 0.006 with the output on (S1, per-pair sd 0.036). PIT too noisy with one pair each
+  (−9.7, −5.1; S1 −5.9 ± 1.2). Data Dropbox `ctr_offtest/`. V1_OUT_DQ shows the offset with the switch off: it is taken
+  before the output switch.
+- Step-triggered average of low-passed (< 5 Hz) LES over S1's 63 V_dc steps (`s1_step_average.png`): level shift
+  PIT −5.4 / +6.5, SUM +0.09 / −0.11 (up / down), plus a ~0.72 Hz oscillation (PIT ~6, SUM ~0.1 counts) that is still
+  ringing at the next step 15 s later (Q ≳ 30). Pickup would not ring at a rotor frequency.
+- Reading (not established): the steady pull acts mostly through the soft 0.72 Hz sideways/tilt mode (~2000× softer
+  than z), which the LES sees like z.
