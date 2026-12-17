@@ -6,21 +6,17 @@ The goal these serve is in `measurement_objective.md`.
 
 ## Open
 
-- **Vertical (z) resonance and rotor charge (Molly, 2026-12-16).** Sweep run 12-16 (log 2026-12-16). Not reviewed; review running.
-  - LES survey of old data: one candidate, ~33.6 Hz, at rest and rotating, not in the drive (`analysis/les_zres_survey_20261216/README.md`).
-  - CTR sweep 32–35 Hz, 40 counts AC, V_dc 1200 then 4000 (`analysis/ctr_sweep_20261216/README.md`, superseded by
-    `REVIEW.md` there, 12-16): **no driven response detected in LES.** At 33.9–34.3 Hz the driven-segment amplitude (median
-    0.52 counts PIT) equals the no-drive free line at the same frequencies (0.59); the earlier "G1 pass" compared against the
-    off-line floor (0.11). Null fits meet that pass mark ~half the time. The free line this run is at 34.0–34.1 Hz, not 33.6.
-    Rough upper limit on the driven response near the line (D): < ~0.02 (V_dc 1200) / ~0.01 (4000) PIT counts per V1 count.
-    G2 phase and V_r: not measured (fit jumps between minima; the "V_r between" hint withdrawn). G0 timing pass (LES − OUT_DQ ≈ −0.2 s).
-  - Side camera (worker2 `~/wt_sidecam/.../ctr_sweep_20261216/analysis/`, Dropbox `spinup/2026-12-16/ctr_sweep/side_camera/`):
-    no driven response (< 0.14 µm off the line, < 1.5 µm near it); free tab line ~34.0 Hz, ~5 µm, frequency falls as amplitude rises.
-  - Next (Molly 12-16: "figure it out"; plan by Claude, live runs on her go). Branch ctr-probe (ade104a, then ctr_excess.py):
-    S1 `ctr_probe.py sweep --interleave --f1 33.95 --f2 34.10 --repeats 4 --amp 200 --live --enable-outputs` (64 x 15 s,
-    16 min, peak 4200). Pass: pooled ≥ 5σ coherent excess per V_dc (`ctr_excess.py`). Null → S2 the same at --amp 800 (peak
-    4800 = cap). Detection → S3 more repeats for the V_dc phase (V_r). Simulated reach (D): 0.005 (S1) / 0.002 (S2) PIT counts
-    per V1 count. Stop rule: Ctrl-C if LES_PIT at ~34 Hz exceeds ~5 counts (5× the free line). Record ≥ 5 min before and after.
+- **Vertical (z) resonance and rotor charge (Molly, 2026-12-16).** **Driven z resonance found 2026-12-17 (S2)**
+  (`analysis/ctr_s2_20261217/README.md`, log 2026-12-17): V1 (CTR) drive, amp 800, V_dc 4000: **f0 33.528 ± 0.007 Hz,
+  Q 350 ± 50**, 6.0σ in PIT and YAW (pass mark ≥ 5σ met); V_dc 1200: f0 33.575 ± 0.022, 2.8σ. Peak 1200/4000 = 0.29 with
+  the same phase (force ∝ V_dc, effective rotor potential near 0 V; not yet separable from a polarisation force).
+  V_dc lowers f0 (free line −0.028 ± 0.005 Hz from 1200 to 4000). The line moves between days (34.0-34.1 Hz on 12-16,
+  33.55 on 12-17): measure it before each run. 12-16 sweep and S1 (12-17, 0.45 Hz above the line): no or weak response.
+  - Next: (1) displacement in µm: camera-swap calibration (camera in the LES port during an S2-style sweep, then LES back,
+    same sweep; ratio gives µm per LES count). The camera run has no LES auto-stop: needs Molly's decision first.
+    (2) V_dc ladder at f0 for the force vs V_dc (rotor potential). (3) passive broadband LES survey for other modes.
+  - Earlier: LES survey of old data `analysis/les_zres_survey_20261216/`; 12-16 sweep `analysis/ctr_sweep_20261216/`
+    (REVIEW.md: no detection); 12-16 side cam: free tab line ~5 µm, no driven response.
 
 - **Tracker centre since 2026-11-12 15:00 local: (131.03, 178.79)** after Molly moved the camera (twice; final view vs 11-11: +10, +16 px, rotation -1.2 deg, scale -1.1 %). Molly confirmed it on a still; the tracker locks (median ncc 0.945). Rest angle checked 2026-11-12 22:02 local on the still rotor: median 208.48 deg (sd 0.23, 6001 frames), matching 208.5 before the move, so no angle offset at rest (log 2026-11-12 night). Data before 14:19 local 11-12 used (117.5, 165.1). Files: Dropbox `camera_check/2026-11-12b/`. Earlier entry:
 - **Tracker centre re-derived 2026-11-10:** (117.5, 165.1), the 11-06 clicked centre, passes the replay check on the S1 video (median ncc 0.965; checked over a ~63° arc only) and Molly confirmed it on a still. Rest angle 208.6° (F3 had 229.8°; cause unknown). Source: `analysis/voltage_steps_20261110_s1/README.md`, "Rotor".

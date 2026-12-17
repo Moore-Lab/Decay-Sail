@@ -14,6 +14,18 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-17 (local, EST) — CTR (V1) runs S1 and S2: driven z resonance found (live, worker2 session on Molly's typed go)
+- Rest angle 160.70° (sd 0.05, rate 0; pinned centre since 12-04): unchanged overnight. The STATUS 208.5° was measured
+  11-12 before the tilt-stage change, with the old centre.
+- Outputs-off tests 10:35 and 10:45 (repeat with a fixed launcher; LES auto-stop watcher seen running, 13 readings).
+- S1 10:55-11:22, FE 1481578266-1481579879: `sweep --interleave --f1 33.95 --f2 34.10 --repeats 4 --amp 200 --autostop 10`.
+  Max 4.4σ (PIT, V_dc 4000), below the pass mark; the band was 0.45 Hz above today's line (33.55 Hz).
+- S2 13:02-13:40, output on 1481586251-1481587897: `sweep --interleave --f1 33.40 --f2 33.80 --repeats 3 --amp 800
+  --autostop 10`. **6.0σ in PIT and YAW at V_dc 4000; f0 33.528 ± 0.007 Hz, Q 350 ± 50** (D). No auto-stop (max 6.78);
+  readback OFFSET 0, SW2R 768. SW2R bit 8192 seen only during the 2 s offset ramps.
+- Data: Dropbox `spinup/2026-12-17/ctr_s1/`, `ctr_s2/`. Analysis: `analysis/ctr_s2_20261217/README.md`.
+- DECISIONS 12-17: copy-only uploads into new dated folders need no go, only when nothing is running on worker2.
+
 ### 2026-12-16 (local, EST) — CTR (V1) stepped-sine sweep 32–35 Hz for the z resonance, side camera recording (live, worker2, Molly's go); GOV block files placed
 
 - Before: `ctr_probe.py` (branch `ctr-probe`) reviewed; teardown fixed (14c2c45: safe teardown, signals, output off on any
