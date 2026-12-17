@@ -60,6 +60,7 @@ def sweep_schedule(a):
     """sweep segments, times relative to the AC start: dicts block, vdc, direction, freq, t_rel, duration."""
     up = sweep_freqs(a)
     legs = [('up', up)] + ([] if a.one_way else [('down', up[::-1])])
+    legs = legs * a.repeats
     rows, t = [], 0.0
     if a.interleave:        # every frequency at each V_dc in turn, so timing and line drift cancel between V_dc
         for direction, fs in legs:
@@ -247,6 +248,7 @@ def main():
                    help='sweep: V_dc per block, counts (default 1200 4000, either side of the V_r guess)')
     p.add_argument('--one-way', action='store_true', help='sweep: up only (default: up, then down)')
     p.add_argument('--interleave', action='store_true', help='sweep: alternate the --vdc levels at every frequency')
+    p.add_argument('--repeats', type=int, default=1, help='sweep: repeat the up/down legs this many times')
     p.add_argument('--f1', type=float, default=32.5); p.add_argument('--f2', type=float, default=34.5)
     p.add_argument('--df', type=float, default=0.05); p.add_argument('--dwell', type=float, default=15,
                    help='sweep: s per frequency (default 32.5-34.5 Hz in 0.05 Hz steps, 15 s each: 10 min per leg)')
