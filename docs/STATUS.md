@@ -8,14 +8,18 @@ The goal these serve is in `measurement_objective.md`.
 
 - **Vertical (z) resonance and rotor charge (Molly, 2026-12-16).** Sweep run 12-16 (log 2026-12-16). Not reviewed; review running.
   - LES survey of old data: one candidate, ~33.6 Hz, at rest and rotating, not in the drive (`analysis/les_zres_survey_20261216/README.md`).
-  - CTR sweep 32–35 Hz, 40 counts AC, V_dc 1200 then 4000 (`analysis/ctr_sweep_20261216/README.md`):
-    G0 timing pass (LES − OUT_DQ ≈ −0.2 ± 0.3 s; the 3–4 s STATUS offset not seen). G1 pass: driven peak in LES_PIT at
-    f0 = 34.09–34.31 Hz in all 4 legs (3 of 4 ≥ 5× baseline), not at 33.6; Q not constrained. G2 unresolved: block phase
-    difference −133 ± 26° (up), −96 ± 25° (down); amplitudes ~equal between blocks (D: hints V_r between 1200 and 4000, not a result).
+  - CTR sweep 32–35 Hz, 40 counts AC, V_dc 1200 then 4000 (`analysis/ctr_sweep_20261216/README.md`, superseded by
+    `REVIEW.md` there, 12-16): **no driven response detected in LES.** At 33.9–34.3 Hz the driven-segment amplitude (median
+    0.52 counts PIT) equals the no-drive free line at the same frequencies (0.59); the earlier "G1 pass" compared against the
+    off-line floor (0.11). Null fits meet that pass mark ~half the time. The free line this run is at 34.0–34.1 Hz, not 33.6.
+    Rough upper limit on the driven response near the line (D): < ~0.02 (V_dc 1200) / ~0.01 (4000) PIT counts per V1 count.
+    G2 phase and V_r: not measured (fit jumps between minima; the "V_r between" hint withdrawn). G0 timing pass (LES − OUT_DQ ≈ −0.2 s).
   - Side camera (worker2 `~/wt_sidecam/.../ctr_sweep_20261216/analysis/`, Dropbox `spinup/2026-12-16/ctr_sweep/side_camera/`):
     no driven response (< 0.14 µm off the line, < 1.5 µm near it); free tab line ~34.0 Hz, ~5 µm, frequency falls as amplitude rises.
-  - Next (proposed, Molly 12-16 yes to drafting): independent review of G1/G2; an interleaved sweep (V_dc 1200/4000 alternating
-    every step at the same frequency, ~33.8–34.6 Hz) so timing and line drift cancel in the phase comparison; AC amplitude is Molly's call.
+  - Next (proposed): the limit is the ~1-count free line vs a < ~0.5-count driven response, so more drive and/or coherent
+    averaging of many repeats at a few fixed frequencies (Molly's call on AC amplitude; with the 4800 cap, amp ≤ 1200 at
+    V_dc 1200 and ≤ 800 at 4000). `ctr_probe.py sweep --interleave` (ctr-probe 539d1f8, dry run only) makes the V_dc
+    comparison at equal frequency but alone does not fix the sensitivity.
 
 - **Tracker centre since 2026-11-12 15:00 local: (131.03, 178.79)** after Molly moved the camera (twice; final view vs 11-11: +10, +16 px, rotation -1.2 deg, scale -1.1 %). Molly confirmed it on a still; the tracker locks (median ncc 0.945). Rest angle checked 2026-11-12 22:02 local on the still rotor: median 208.48 deg (sd 0.23, 6001 frames), matching 208.5 before the move, so no angle offset at rest (log 2026-11-12 night). Data before 14:19 local 11-12 used (117.5, 165.1). Files: Dropbox `camera_check/2026-11-12b/`. Earlier entry:
 - **Tracker centre re-derived 2026-11-10:** (117.5, 165.1), the 11-06 clicked centre, passes the replay check on the S1 video (median ncc 0.965; checked over a ~63° arc only) and Molly confirmed it on a still. Rest angle 208.6° (F3 had 229.8°; cause unknown). Source: `analysis/voltage_steps_20261110_s1/README.md`, "Rotor".

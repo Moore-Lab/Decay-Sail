@@ -1,5 +1,7 @@
 # ctr_sweep 2026-12-16: z resonance and rotor-potential probe (stepped sine on V1)
 
+> **Superseded 12-16 by `REVIEW.md`:** G1 is not a detection (the peak is the free line; compare `free_amp` at the peak frequency, not the off-line floor), G2 is not measured. Read REVIEW.md first.
+
 ## Question
 Does a drive on the centre electrode V1 (40 counts AC on V_dc 1200 then 4000, 32->35->32 Hz, 0.05 Hz steps, 15 s) show the
 z resonance (G1), and does the response flip phase between the two V_dc blocks (G2: V_r between 1200 and 4000)?
