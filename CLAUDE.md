@@ -65,7 +65,8 @@ Agents are in `.claude/agents/`; brief templates in `docs/templates/`.
 - **Every dispatch states** objective, files to read, write allowlist, output format and
   path, and turn budget (`docs/templates/worker-brief.md`). One writer per file.
 - **Agents never actuate hardware**, `ssh cymac1`, push or delete; they hand back the
-  command. Check their results yourself before using them; judge from files, not summaries.
+  command. Exception: a session on worker2 runs a live step after Molly types "go" in it
+  (DECISIONS 2026-12-17). Check their results yourself before using them; judge from files, not summaries.
 - **Large tasks: gates first.** Before building, propose a plan of gates (checkpoints with
   pass criteria written in advance) and wait for Molly to edit it. Each gate passes,
   shown with evidence (plots, circled frames), before the next starts; agents iterate
