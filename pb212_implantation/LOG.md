@@ -21,6 +21,17 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 
 ## Entries
 
+### 2026-12-17 (UTC) — Implantation 5: aluminium tape instead of Kapton (lab PC)
+
+- Vented until ~13:44 EST (Baratron over range from at least 13:21); pump-down ~13:45; flow boost to 50 sccm at 13:48 (M, GUI log). Needle valve 5 turns open (operator, M).
+- Collector changed: **aluminium tape in place of the Kapton tape** over the wire (operator, M). Whether the Al touches the wire (biased conductor) or is insulated from it by its adhesive (floating), and its clearance from the grounded Al ring, not yet recorded.
+- Implantation 5 started ~13:49 EST (18:49 UTC, time of the operator's report), while the gas was still settling (15.5 mbar, 50 sccm boost at 13:48). Operator reports 5 Vpp reached and "everything looks good" at ~13:51 EST (M); 1 Hz, 10 % positive assumed unchanged (A). Al-to-wire contact (operator, M, ohmmeter): **just open**. Light pressure closes it; on release it opens again. So the tape is a floating conductor a few µm to tens of µm from the wire (gap size A). Expected (D, not measured): the wire-to-tape capacitance is much larger than tape-to-ground, so the tape follows the pin's square wave closely; adhesive leakage sets its DC level over long times. Possible microdischarge or intermittent contact at the near-touch point: inspect for marks after the load.
+- Stopped ~17:19 EST (22:19 UTC, time of the operator's report). Load at 5 Vpp **~208 min** (from 13:51). Over the load 20.22 ± 0.04 mbar, 5.114 ± 0.011 sccm (mean ± sd, n = 24,693, M). Drift watch raised no alert.
+- If the 2 mm square collected as on load 4 (Kapton, ±500 V) (D, Bateman, weight 3.6): +10 min ~27k, +25 min ~29k, +40 min ~30k, +70 min ~31k cpm. At these rates GM dead time may cut the reading by several % (A).
+- 17:21 EST: "old source" **3,650 cpm** (operator, M). Operator confirms it is the load-4 Kapton 2 mm square (+24.2 h). Prediction ~5.3–5.5k (D), ratio 0.67–0.69, far outside the earlier ±5–8 % scatter. Recount ~17:25 EST, sample centred and pressed down: **~5,500 cpm** (M), vs 5.3–5.5k predicted (ratio 1.00–1.04). The 3,650 was a placement error (probe not centred or not down). This shows placement can move a reading by ~30 %: a jig is needed for counts compared to better than that.
+- Al tape (load 5), whole foil, reported 17:30 EST (~+11 min): **~34,000 cpm** (M). At load-4 efficiency, with the 12-14 Kapton whole/square ratio of 1.24, the expected whole-tape count is ~33.9k (D): ratio 1.00. So far the Al tape collects like the Kapton; the 2 mm square count will show whether the activity is spread more widely. GM dead-time loss at 34k cpm likely several % or more (A, not measured).
+- Al tape 2 mm square, reported 17:36 EST (~+17 min): **~17,500 cpm** (M). Square/whole **0.51**, against 0.81 for the Kapton on 12-14 (M ratios; dead time would lower the Al ratio further, A). Against the ~27.6k expected for a load-4-like distribution, the square holds ~0.63 of that (D). Reading: total collection unchanged, but the conducting tape spreads the activity over a wider area. Kapton concentrates the activity better at the tip. Gas in range by 13:49:44: 19.95 mbar, 5.13 sccm (M).
+
 ### 2026-12-16 (UTC) — Re-pumped, Ar flow restored; preparing a lower-voltage load (lab PC)
 
 - Chamber pumped, then Ar flow restored. Needle valve **5 turns open** (operator, M). At 14:27:59 UTC: 20.2 mbar, 5.09 sccm (setpoint 0.2626 V) (M, `data/2026-12-11/gas_gui_log.csv`).
