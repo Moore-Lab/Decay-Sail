@@ -23,3 +23,13 @@ Runs by the worker2 session on Molly's typed go; analysis rerun on the Mac (Clau
   0 V (within ~±2 V). A polarisation force scales the same way, so this is not yet a charge measurement.
 - Peak driven motion at V_dc 4000 ≈ 6 PIT counts (amp 800). µm: not calibrated (≈ 5 µm/count from the 12-16 side cam, rough).
 - Safety: no auto-stop (max watcher reading 6.78, limit 10); readback OFFSET 0, SW2R 768.
+
+## S3 (14:21-14:57 EST): V_dc ladder 1000/1750/2500/3250/4000, 33.50-33.70 Hz, amp 800, 2 repeats up/down
+- Output on 1481590970-1481592496. No auto-stop (max 5.08); readback OFFSET 0, SW2R 768. Data Dropbox `ctr_s3/`.
+- ctr_excess (N 4 per cell): PIT 1.2/2.8/2.7/3.0/3.7σ, YAW 1.3/2.8/2.6/2.9/3.7σ (1000 ... 4000). Tables `s3_LES_*_IN1_DQ.txt`.
+- Joint fit over all levels (`ladderfit.py`: amplitude ∝ (V_dc − V_r), f0 = f00 + b·V_dc², shared Q and phase), PIT / YAW:
+  V_r = −81 ± 241 / −275 ± 249 counts (≈ −1.1 ± 3.2 / −3.7 ± 3.3 V at 0.0134 V/count, assumed for the DC path);
+  b = −2.3 ± 0.4 / −2.4 ± 0.4 mHz per (1000 counts)²; f00 33.573 / 33.575 Hz; Q 274 ± 17 / 266 ± 15; χ² 31.8/44, 39.5/44.
+- Per-level amplitude / V_dc is flat within errors (PIT 6.3-8.0e-6): the force is linear in V_dc and extrapolates to zero
+  near 0 V. V_r is limited by the extrapolation from 1000-4000 counts (the amplifier is positive-only).
+- Same fit on S2 (2 levels): V_r = −89 ± 299 (PIT), −246 ± 302 (YAW).

@@ -12,6 +12,13 @@ The goal these serve is in `measurement_objective.md`.
   the same phase (force ∝ V_dc, effective rotor potential near 0 V; not yet separable from a polarisation force).
   V_dc lowers f0 (free line −0.028 ± 0.005 Hz from 1200 to 4000). The line moves between days (34.0-34.1 Hz on 12-16,
   33.55 on 12-17): measure it before each run. 12-16 sweep and S1 (12-17, 0.45 Hz above the line): no or weak response.
+  - **V_dc ladder S3 (12-17, 1000-4000):** response ∝ (V_dc − V_r), V_r = −81 ± 241 counts PIT (≈ −1 ± 3 V, assuming
+    0.0134 V/count on the DC path); f0 falls as V_dc² (−2.3 ± 0.4 mHz per (1000 counts)²); Q 274 ± 17. V_r precision is
+    limited by extrapolating from ≥ 1000 counts (positive-only amp). Open: the LES DC level steps with V_dc (PIT −5.9 counts,
+    SUM +0.6 % for 1200 → 4000), ~100× more than the model's ~0.4 µm static pull: pickup or tilt; outputs-off check pending.
+    Model-based (parallel plate, g 0.37 mm, 7 mg): peak driven z ≈ 44 µm at V_dc 4000 + 800, ≈ 8 µm per LES count.
+  - Second LES line 0.72 Hz (12-16: 0.734): side cam sees only 0.2-0.4 µm at the tab (z line 5-9 µm), so mostly
+    sideways/tilt, not z. Matters for spin-up through 0.72 Hz (and maybe 0.36 Hz).
   - Next: (1) displacement in µm: camera-swap calibration (camera in the LES port during an S2-style sweep, then LES back,
     same sweep; ratio gives µm per LES count). The camera run has no LES auto-stop: needs Molly's decision first.
     (2) V_dc ladder at f0 for the force vs V_dc (rotor potential). (3) passive broadband LES survey for other modes.
