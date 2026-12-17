@@ -69,7 +69,10 @@ Mac worktree of `cgov`: `~/Desktop/VSCode/decay_sail_wt_cgov` (clean, pushed). W
   Don't run both; coordinate through Molly.
 
 ## Exact next steps
-1. Molly: Simulink edits per `GOVERN_EDITS.md` (picture: `govern_simulink_edit.png`), build, install, restart y1rds.
+**Steps 1-2 done 2026-12-17** (apparatus_log 2026-12-17): GOV in the running y1rds, GOV_STATE 48, GOV_THETA double
+precision, settings restored after the restart (it had set V1-V4 OFFSET 6400). DAQ channels (GOVERN_EDITS step 9) not
+added: step 3 compares levels via V2-V4_OUT_DQ, THP via the GOV_THP EPICS channel. Next is step 3.
+1. (done) Molly: Simulink edits per `GOVERN_EDITS.md` (picture: `govern_simulink_edit.png`), build, install, restart y1rds.
 2. She sends back: `python3 ~/y1rds_snapshot.py compare ~/y1rds_snapshots/y1rds_20261212_185521.json`,
    `caget Y1:RDS-OUTS_GOV_STATE` (expect 48), the `caput`/`caget -g 15` precision check on GOV_THETA, or the build error verbatim.
    Note her worker2 copy `~/y1rds_snapshot.py` predates the LES/MON name fix: refresh it with
