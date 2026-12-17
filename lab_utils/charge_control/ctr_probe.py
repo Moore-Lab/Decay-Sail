@@ -22,11 +22,14 @@ from NDS, read-only. Defaults: 2 x 2 x 41 x 15 s, about 41 min. Rotor at rest if
   python3 ctr_probe.py sweep --live --enable-outputs         # stepped sine, to find f_z and Q (Molly's typed go only)
   python3 ctr_probe.py steps --live --enable-outputs         # DC steps only, no AC (as v1_steps.py)
 """
+import _thread
 import argparse
 import math
 import signal
 import threading
 import time
+
+import numpy as np
 
 try:
     from epics import caget, caput
@@ -37,6 +40,9 @@ V1 = 'Y1:RDS-OUTS_V1'
 CAP = 4800          # counts (~60 V) until Molly raises it
 TRAMP = 2.0         # s, V_dc ramp between steps
 OUT_DIR = '/home/controls/wt_charge_out'
+AUTOSTOP = 6.0      # LES_PIT counts rms in BAND, 2 readings in a row, stops the run (12-16 no drive: median 0.9, max 4.5)
+BAND = (33.0, 35.0)
+NOREAD_S = 60       # stop if LES could not be read for this long
 GAP = TRAMP + 8     # s of silent AC between sweep blocks: V_dc ramp plus the ~3 s lag of the FE GPS PV
 SCHED_COLS = 'block,vdc,direction,freq,fe_gps_start,duration'
 
@@ -198,6 +204,38 @@ def run_sweep(a, live, f, sf, st):
     wait_until(start + end + 1, live)
 
 
+def band_rms(x, fs, lo, hi):
+    w = np.hanning(len(x))
+    X = np.fft.rfft((x - x.mean()) * w)
+    f = np.fft.rfftfreq(len(x), 1 / fs)
+    m = (f >= lo) & (f <= hi)
+    return float(np.sqrt(2 * np.sum(abs(X[m]) ** 2) / (len(x) * np.sum(w ** 2))))
+
+
+def watch(stopper, trip, limit):
+    """every ~5 s: LES_PIT rms in BAND over the last 8 s from NDS. trip: stop the run if it is over limit twice
+    in a row, or if LES cannot be read for NOREAD_S."""
+    import nds2
+    conn = nds2.connection('192.168.1.11', 8088)
+    last_ok, over = time.time(), 0
+    while not stopper.is_set():
+        try:
+            g = int(fe_gps()) - 4
+            b = conn.fetch(g - 8, g, ['Y1:RDS-LES_PIT_IN1_DQ'])[0]
+            r = band_rms(np.asarray(b.data, float), b.sample_rate, *BAND)
+            last_ok = time.time()
+            over = over + 1 if r > limit else 0
+            print(f'  watch: LES_PIT {BAND[0]:g}-{BAND[1]:g} Hz rms {r:.2f} counts (stop at {limit:g})')
+        except Exception as err:
+            print(f'  watch: LES read failed ({err})')
+        if trip and (over >= 2 or time.time() - last_ok > NOREAD_S):
+            print('!!! AUTOSTOP: ' + ('LES_PIT too large' if over >= 2 else f'no LES reading for {NOREAD_S} s') +
+                  '. Stopping the run (same teardown as Ctrl-C).')
+            _thread.interrupt_main()
+            return
+        stopper.wait(5)
+
+
 def stop_signal(sig, frame):
     raise KeyboardInterrupt
 
@@ -237,7 +275,7 @@ def stop_ac(e):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('mode', choices=['kelvin', 'sweep', 'steps'])
+    p.add_argument('mode', choices=['kelvin', 'sweep', 'steps', 'watch'])
     p.add_argument('--freq', type=float, help='kelvin: modulation frequency, Hz (f_z from T0)')
     p.add_argument('--amp', type=float, default=40,
                    help='AC amplitude v, counts (default 40, ~0.5 V): a safe start, not a working point (~5 nm '
@@ -253,7 +291,14 @@ def main():
     p.add_argument('--df', type=float, default=0.05); p.add_argument('--dwell', type=float, default=15,
                    help='sweep: s per frequency (default 32.5-34.5 Hz in 0.05 Hz steps, 15 s each: 10 min per leg)')
     p.add_argument('--live', action='store_true'); p.add_argument('--enable-outputs', action='store_true')
+    p.add_argument('--autostop', type=float, default=AUTOSTOP, help='LES_PIT band rms that stops a live run (counts)')
+    p.add_argument('--no-autostop', action='store_true', help='live run without the LES watcher')
     a = p.parse_args()
+    if a.mode == 'watch':       # read-only: print the watcher's readings for --step-s s, change nothing
+        stopper = threading.Event()
+        threading.Thread(target=watch, args=(stopper, False, a.autostop), daemon=True).start()
+        time.sleep(a.step_s); stopper.set()
+        return
     if a.levels is None:
         a.levels = [1600, 3200, 4800] if a.mode == 'steps' else [400, 1200, 2400, 3600, 2400, 1200, 400]
     if a.mode == 'kelvin' and a.freq is None:
@@ -273,6 +318,9 @@ def main():
         print('refusing:\n  ' + '\n  '.join(bad)); return
     if a.live and input('Rotor where Molly wants it, nothing else driving? Type yes: ') != 'yes':
         return
+    stopper = threading.Event()
+    if a.live and not a.no_autostop:
+        threading.Thread(target=watch, args=(stopper, True, a.autostop), daemon=True).start()
 
     f = open(time.strftime(f'{OUT_DIR}/ctr_probe_{a.mode}_%Y%m%d_%H%M%S.csv'), 'w') if a.live else None
     if f:
@@ -317,6 +365,7 @@ def main():
                 write_schedule(sf, [dict(block=i, vdc=vdc, direction='step', freq=a.freq, fe_gps_start=t0,
                                          duration=round(fe_gps() - t0, 3))])
     finally:
+        stopper.set()
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(sig, signal.SIG_IGN)      # nothing may cut the teardown short
         if e is not None:
