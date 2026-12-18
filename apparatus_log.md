@@ -14,6 +14,12 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-17 (local, EST) — Governor tests G-a … G-c2: Demux B/C swap fixed, governor holds 1.00 Hz (live, worker2 session on Molly's typed go)
+
+- Ran (worker2 `~/wt_gov`, cgov copies): G-a 17:39 (feed, no enable); G-b 17:54 (brake_offsets spin-up, then `govern_feed.py run --enable --ftarget 1`, outputs off, 600 s); Molly rewired `Demux1` (out 2 -> Sum3/V4, out 3 -> Sum2/V3; mdl 19:49, md5 563a9308), rebuilt, restarted, restored 20:08 (compare: only DRV/DRVMTRX + LASER_SW2S); G-b2 20:14 (same as G-b); G-b3 20:42 (`--lead 0.10,0.10`); G-c 21:09 (`--enable-outputs --lead 0.10,0.10 --duration 240`, FE GPS 1481615477-1481615722); G-c2 22:08 (`--enable-outputs --lead 0.03,0.03 --fmin 0.48 --duration 240`, FE GPS 1481619023-1481619268); tracker-only coast from 22:19:54 (FE GPS 1481619403).
+- Saw (M): G-b OUT_DQ showed the block's B output on V3 and C on V4 (saved mdl wiring); fixed in G-b2. G-c braked the rotor from 0.547 Hz to reversal in ~6 s. G-c2: 0.544 -> 1.002 Hz in 7 turns, then 231 turns at 1.0018 ± 0.0010 Hz, no trips; crossed 0.72 Hz with no visible effect. Why lead 0.10 brakes is unexplained (the tracker-angle push-map check does not separate G-c from G-c2).
+- Data: Dropbox `spinup/2026-12-17/gov_gb, gov_gb2, gov_gb3, gov_gc, gov_gc2, coast_1hz`. Analysis `analysis/gov_gb_20261217/README.md`. Next: `lab_utils/GOVERN_HANDOFF.md`.
+
 ### 2026-12-17 (local, EST) — y1rds rebuilt with the GOV governor block (Molly; cymac1)
 - Simulink edits per `lab_utils/rcg/GOVERN_EDITS.md` (branch cgov) steps 1-8 and 10; step 9 (DAQ channels) skipped.
   Repo `models/y1rds.mdl` (last saved 09-08) matched the pre-edit file: diff of the saved model shows only the GOV

@@ -69,6 +69,17 @@ Mac worktree of `cgov`: `~/Desktop/VSCode/decay_sail_wt_cgov` (clean, pushed). W
   Don't run both; coordinate through Molly.
 
 ## Exact next steps
+**2026-12-17 evening: governor works.** G-a, G-b, Demux1 B/C swap found and rewired (second rebuild 19:49), G-b2, G-b3,
+G-c (lead 0.10, outputs on: braked to rest), G-c2 (lead 0.03, outputs on: 0.544 -> 1.0018 Hz in ~10 s, held 4 min).
+Analysis `analysis/gov_gb_20261217/README.md`; log apparatus_log 2026-12-17. Use `--lead 0.03,0.03`.
+Plan (Molly, 2026-12-17):
+1. Gamma from the free coast from 1 Hz (recorded 12-17 22:20, Dropbox `spinup/2026-12-17/coast_1hz/`).
+2. Reverse with the governor: a G-c2-style run with `--dir -1` (lead to be found by test).
+3. Gamma for the reverse coast.
+4. Interleaved coast-pair run with governor spin-up to 1 Hz (`coast_series.py` change, on a branch).
+5. Another day: how fast it can go (ftarget steps; `--w-cap`, tracker, camera frame rate / exposure / ROI, `FRAME_DT`).
+
+### Earlier steps (done)
 **Steps 1-2 done 2026-12-17** (apparatus_log 2026-12-17): GOV in the running y1rds, GOV_STATE 48, GOV_THETA double
 precision, settings restored after the restart (it had set V1-V4 OFFSET 6400). DAQ channels (GOVERN_EDITS step 9) not
 added: step 3 compares levels via V2-V4_OUT_DQ, THP via the GOV_THP EPICS channel. Next is step 3.

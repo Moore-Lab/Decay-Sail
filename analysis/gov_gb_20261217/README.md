@@ -36,3 +36,13 @@ Results (M unless marked):
   Longer fits are worse (lin 16 frames: 4.3° at 0.16 s), consistent with a non-uniform rotation rate. The measured
   spread is larger than the offline prediction error alone (D; the rest not identified).
 - FMEAN within 1 % of the turn rate for 102/118 samples (max +2.7 %); G-b2 114/118, G-b 118/118 (worker2 session, M).
+
+## G-c (21:14, lead 0.10, outputs ON) and G-c2 (22:13, lead 0.03, outputs ON)
+- G-c: from 0.547 Hz the rotor reversed ~6 s after enable (~115 pulses), FMEAN < FMIN, outputs 0; FAIL (worker2, M).
+- G-c2: 0.608, 0.750, 0.849, 0.927, 0.977, 0.995, 1.002 Hz on the first turns, then turns 7-237 mean 1.0018 Hz, sd 0.0010
+  (0.9967-1.0056); no trips; PASS (worker2, M). The 0.72 Hz mode was crossed with no visible effect.
+- Per-edge tracker angle vs map sector start (`edge_err.py`, clock checks +0.2 / +2.0 ms vs G-b2 extrapolated):
+  G-c −1.2 / −0.1 / −2.0° (13-14 edges each, while braking), G-c2 −4.2 / −2.8 / −2.1° (164-229 edges), G-b2 ≈ +6°, G-b3 ≈ −3.4°.
+  **This measure does not separate braking (G-c) from driving (G-c2): the tracker-angle push map is not a reliable predictor
+  of torque sign here** (D). The earlier explanation (lead 0.10 = half a period wrong) is not supported by it; the working
+  lead (0.03) is established only empirically. Why G-c braked is unexplained.
