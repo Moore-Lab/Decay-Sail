@@ -225,12 +225,55 @@ with plt.rc_context(PI):
     ax.set_title(f'Damping vs. spin rate: peaks at f = {NF} Hz / n')
     figs['pi4'] = img(fig)
 
+# ---- 12-18 checks: 33.5 Hz bounce vs pair noise (12-04), and the 12.8 Hz search (12-17 free coast) ----
+import glob, h5py
+from scipy.signal import spectrogram
+BV = os.path.join(HERE, '..', 'bounce_vs_gamma_20261218', 'pairs1204.csv')
+Q = list(csv.DictReader(open(BV)))
+x = np.array([float(q['d_LES_PIT_335']) for q in Q]); y = np.array([float(q['r']) for q in Q]); stq = [q['state'] for q in Q]
+rB = np.corrcoef(x, y)[0, 1]; slB = np.polyfit(x, y, 1)
+with plt.rc_context(PI):
+    fig, ax = plt.subplots(figsize=(6.5, 4.6))
+    for st, col, mfc in (('on', GR, GR), ('off', 'k', 'none')):
+        m = np.array([q == st for q in stq]); ax.plot(x[m], y[m], 'o', color=col, mfc=mfc, ms=6, label=f'laser {st}')
+    xx = np.linspace(x.min(), x.max(), 10); ax.plot(xx, np.polyval(slB, xx), color=RD, lw=1.2)
+    ax.axhline(0, color='0.6', lw=0.6); ax.axvline(0, color='0.6', lw=0.6); ax.legend(frameon=False, fontsize=10)
+    ax.set_xlabel('bounce amplitude, (−) − (+) coast (LES PIT counts)'); ax.set_ylabel('Δγ − laser-state mean (µHz)')
+    ax.set_title(f'12-04/05 pairs: Δγ vs 33.5 Hz bounce (r = {rB:.2f})')
+    figs['pi5'] = img(fig)
+
+    # spectrogram and harmonic amplitudes, 12-17 free coast (FE - host offset near 23:30; ±3 s over the window)
+    OFF = -315944593.0; FE = f'{DB}/2026-12-17/coast_1hz/fe'
+    Tt = tr[:, 0] + 1797564000; Ft = tr[:, 1]
+    fig, ax = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw={'width_ratios': [1.3, 1]})
+    for ch, col in (('LES_PIT', BL), ('LES_YAW', RD), ('LES_SUM', GR)):
+        hf = h5py.File(glob.glob(f'{FE}/Y1_RDS-{ch}_IN1_DQ_*.h5')[0]); xs = hf['data'][:].astype(float)
+        fr, ts, Sg = spectrogram(xs - xs.mean(), 1024, nperseg=8192, noverlap=4096)
+        th = float(hf['segments/gps_start'][0]) + ts - OFF; m = (th > Tt[0]) & (th < Tt[-1]); Sg = Sg[:, m]; fro = np.interp(th[m], Tt, Ft)
+        if ch == 'LES_PIT':
+            b = (fr > 8) & (fr < 18)
+            ax[0].pcolormesh(fro, fr[b], np.log10(Sg[b] + 1e-12), shading='auto', cmap='Greys')
+            ax[0].axhline(12.80, color=RD, lw=1, ls='--'); ax[0].set_xlim(fro.max(), fro.min())
+            ax[0].set_xlabel('rotation rate (Hz)'); ax[0].set_ylabel('frequency (Hz)'); ax[0].set_title('LES PIT spectrogram, free coast')
+            ax[0].text(0.95, 12.95, '12.8 Hz', color=RD, fontsize=10)
+        Fk, Ak = [], []
+        for j in range(Sg.shape[1]):
+            for kk in range(6, 40):
+                fk = kk * fro[j]
+                if 10 < fk < 16: i = np.argmin(abs(fr - fk)); Fk.append(fk); Ak.append(np.sqrt(Sg[i - 1:i + 2, j].sum()))
+        Fk, Ak = np.array(Fk), np.array(Ak); o = np.argsort(Fk); be = np.arange(10, 16.01, 0.1); med = [np.median(Ak[(Fk >= u) & (Fk < u + 0.1)]) for u in be[:-1]]
+        ax[1].semilogy(be[:-1] + 0.05, np.array(med) / np.median(Ak), '-', color=col, lw=1.5, label=ch)
+    ax[1].axvline(12.80, color=RD, lw=1, ls='--'); ax[1].axvline(12.93, color=RD, lw=0.8, ls=':')
+    ax[1].set_xlabel('harmonic frequency k·f (Hz)'); ax[1].set_ylabel('harmonic amplitude (median, rel.)'); ax[1].legend(frameon=False, fontsize=10)
+    ax[1].set_title('Harmonic amplitude vs frequency (LES)'); ax[1].set_ylim(0.2, 5)
+    figs['pi6'] = img(fig)
+
 rows = ''.join(f'<tr><td>{lab}</td><td>{f:.3f}</td><td>{S["n_off"]}/{S["n_on"]}</td><td>{S["eff"]:+.2f} ± {S["err"]:.2f}</td>'
                f'<td>{S["off"]:+.2f} ± {S["off_sem"]:.2f}</td><td>{S["sd"]:.2f}</td><td>{S["sd"] * f:.2f}</td><td>{pc:.2f}</td><td>{pc * f:.2f}</td><td>{np.median(rm):.2f}</td></tr>'
                for lab, f, S, pc, rm in (('12-17/18 governor (2 coasts out)', f1, S1, pc1, rms1),
                                          ('12-17/18, c-O17 kept', f1, S1all, np.std([c['g'] for c in N1 if (c['run'], c['name']) != ('c', 'O20')], ddof=1), rms1),
                                          ('12-06/07 (method B at 0.485)', f06, S06, pc06, rms06)))
 html = open(os.path.join(HERE, 'template.html')).read().format(rows=rows, S1=S1, S06=S06, exp1=exp1, f1=f1, n1=len(G1), n06=len(N06),
-                                                                NF=NF, rat=(S1['sd'] * f1) / (S06['sd'] * f06), m1=np.median(rms1), m06=np.median(rms06), **figs)
+                                                                rB=rB, slB0=slB[0], NF=NF, rat=(S1['sd'] * f1) / (S06['sd'] * f06), m1=np.median(rms1), m06=np.median(rms06), **figs)
 open(sys.argv[1], 'w').write(html); print('->', sys.argv[1])
 print(f"1 Hz: eff {S1['eff']:+.2f} ± {S1['err']:.2f} sd {S1['sd']:.2f}; 12-06: eff {S06['eff']:+.2f} ± {S06['err']:.2f} sd {S06['sd']:.2f}; exp {exp1:.2f}; rms {np.median(rms1):.2f}/{np.median(rms06):.2f}")

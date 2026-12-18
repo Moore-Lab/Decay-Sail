@@ -6,6 +6,7 @@ import argparse, os, sys
 import numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('trk'); ap.add_argument('t0', type=float); ap.add_argument('t1', type=float)
 ap.add_argument('dir', type=int); ap.add_argument('repo'); ap.add_argument('--win', type=float, default=60)
+ap.add_argument("--fmax", type=float, default=0.70)
 a = ap.parse_args()
 sys.path.insert(0, os.path.join(a.repo, 'analysis', 'tilt_tuning_20261123'))
 from tilt_readout import read_window, turns, FPS
@@ -20,7 +21,7 @@ for w0 in np.arange(0, T.max() - a.win, a.win):
     if m.sum() >= 10: W.append((F[m].mean(), -1e6 * np.polyfit(T[m], np.log(F[m]), 1)[0]))
 W = np.array(W)
 print(' f bin (Hz) | windows | gamma (uHz) | -df/dt = gamma*f (1e-6 Hz/s)')
-for lo in np.arange(0.15, 0.70, 0.03):
+for lo in np.arange(0.15, a.fmax, 0.03):
     m = (W[:, 0] >= lo) & (W[:, 0] < lo + 0.03)
     if m.sum() < 2: continue
     g, gf = W[m, 1], W[m, 1] * W[m, 0]
