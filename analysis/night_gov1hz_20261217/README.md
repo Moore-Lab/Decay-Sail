@@ -1,0 +1,34 @@
+# Governor nights 12-17/18: 1 Hz laser pairs (first look)
+
+Labels: M measured, D derived. **Not reviewed; interpretations not approved.**
+
+Data (M): Dropbox `spinup/2026-12-17/laser/night_gov1hz_b` (27 coasts, stopped 04:05 by a false watchdog kill) and
+`night_gov1hz_c` (28 coasts, pairs 15-28 of the plan); tracker `night_gov1hz/tracker/blob_live_gps1481603720.csv`.
+Command: `coast_series.py` cgov 5d68abf, `--gov-to 1.0 --coast 420 --order alt --laser-pattern off,on,on,off` (c: `on,off,off,on`).
+
+Scripts: `coast_gamma.py LASER_DIR coasts.csv` (per-coast γ = −d ln f/dt over the coast, also with the first 60/120/180 s
+skipped). `../coast_length_20261130/readout_fixed_f.py` with `F_E=0.95` (method B per run).
+
+## Results (M/D)
+- c-O20: governor short of 1 Hz (0.28 Hz) after a 371 s reversal; excluded (f_mean 0.23 Hz). Pair 10 of c lost.
+- c-O17 (−, laser on): γ 192 µHz vs ~225 for the rest. Turn rate dips 0.996 → 0.973 Hz in the first 40 s and recovers to
+  0.988; tracker clean (no frame gaps, ncc ≥ 0.79). Excluded below; cause not known.
+- 53 coasts at f_mean 0.94-0.96 Hz: γ 223.9 µHz, per-coast sd 3.0 µHz (2.9e-6 Hz/s in torque units, × f).
+  12-04 at 0.47 Hz: per-coast sd ~4.2 µHz = 2.0e-6 Hz/s.
+- Pair readout (Δγ = γ(−) − γ(+), whole-coast fits, no slope correction; f_mean nearly constant): pairs on/off 12/13,
+  Δγ off +0.93, on +2.97, **laser effect +2.0 ± 1.6 µHz** (expected from 12-06: 5.31 × 0.485/0.95 = 2.7 µHz).
+  **Pair scatter 4.0 µHz = 3.8e-6 Hz/s, vs 1.21e-6 Hz/s on 12-06 (2.50 µHz × 0.485): ~3× worse in torque units.**
+- Per-coast residual of ln f about a straight line (after 120 s): rms 1.5e-3 (~1.4 mHz), the same rate wander seen on the
+  12-17 free coast above ~0.65 Hz. This, not the fit, sets the scatter (D); it is the drag peaks below.
+- γ rises when the early part of the coast is skipped (mean 222 → 226 → 233 µHz for 60/120/180 s skips), because the n = 14 drag
+  peak near the end of each coast weighs more in the shorter fit (D).
+- Method B with a fitted night slope is unstable here (f spread 0.02 Hz; slope −185 (b) to −953 µHz/Hz (b+c)); not used.
+
+- **Drag peaks at f = 12.80 Hz / n (n = 13-22)** (M/D, `notes.py` figure 4): local γ (15-turn smoothing) jumps 1.5-2.5× at each;
+  free-coast peaks give n·f = 12.79-12.81 Hz (n = 14, 15, 17-22; n = 16 12.93). Night coasts: n = 14 at 0.912-0.914 Hz (γ ~530 vs ~210)
+  and n = 13 at 0.985 Hz. Between them (0.93-0.975 Hz) γ is 210 ± 10 µHz. The peaks fade below ~0.62 Hz. Mode not identified (A: a
+  ~12.8 Hz mode driven by the n-th rotation harmonic).
+- Notes with figures: `notes_20261218.html` (from `notes.py`, template `template.html`).
+
+## Not done
+Identify the ~12.8 Hz mode (LES/PD spectra during a crossing); c-O17's early dip; per-direction gamma from the LES; PD-scaled laser effect.

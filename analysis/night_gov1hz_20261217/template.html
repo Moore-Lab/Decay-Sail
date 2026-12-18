@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Decay sail: first laser night at 1 Hz with the governor (2026-12-17/18)</title>
+<style>body{{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:1150px;margin:24px auto;padding:0 16px;color:#222;line-height:1.45}}
+h1{{font-size:22px}}h2{{font-size:18px;border-bottom:1px solid #ccc;padding-bottom:3px;margin-top:30px}}img{{max-width:100%}}
+table{{border-collapse:collapse;font-size:13px}}td,th{{border:1px solid #ccc;padding:3px 7px;text-align:right}}th{{background:#f2f2f2}}
+.k{{background:#f6f8fa;border-left:4px solid #4a7;padding:6px 12px;margin:10px 0}}.n{{color:#666;font-size:13px}}</style></head><body>
+<h1>Decay sail: first laser night at 1 Hz with the governor — 2026-12-17/18</h1>
+<p class="n">Labels: M measured, D derived. Not reviewed; interpretations not approved. γ per coast = linear fit of ln(turn rate) over
+field-off + 5 s to coast end − 2 s (whole coast). Pair Δγ = γ(−) − γ(+); laser effect = mean Δγ (on) − mean Δγ (off). At 1 Hz the coasts
+all sit at f ≈ 0.94–0.96 Hz, so no speed correction is applied; 12-06/07 uses method B (moved to 0.485 Hz). Torque units = µHz × f
+(10⁻⁶ Hz/s). Script: <code>analysis/night_gov1hz_20261217/notes.py</code>.</p>
+
+<div class="k"><b>Headlines (D)</b><ul>
+<li>The governor night ran: 55 of 56 coasts from ~1 Hz (series b stopped at 04:06 by a false watchdog reading; resume c 06:57–11:17).
+Two coasts left out: c-O20 (governor stopped at 0.28 Hz) and c-O17 (rate dip in the first 40 s, γ 192 vs ~224).</li>
+<li>Laser effect at 1 Hz: <b>{S1[eff]:+.2f} ± {S1[err]:.2f} µHz</b> ({S1[n_off]}/{S1[n_on]} pairs). Expected from 12-06, scaled to the same torque:
+{exp1:+.2f} µHz. Consistent, but not a clear detection on its own.</li>
+<li><b>Noise is worse at 1 Hz, not better.</b> In torque units the pair scatter is {rat:.1f}× that of 12-06/07.</li>
+<li>The cause is a slow wander of the turn rate during each coast (median rms {m1:.2f} mHz at 0.95 Hz vs {m06:.2f} mHz at 0.47 Hz, figure 3),
+the same wander as on the 12-17 free coast above ~0.65 Hz.</li>
+<li><b>The wander is drag peaks at fixed speeds (figure 4): f = {NF} Hz / n, n = 13–22.</b> At each one the local γ jumps up to 2–2.5×
+for a few turns (0.914 Hz: ~530 vs ~215 µHz). Every 1 Hz coast crosses n = 14 (0.914 Hz) near its end and n = 13 (0.985 Hz) near its start;
+how much γ it picks up there varies coast to coast, and that sets the scatter. The peaks fade below ~0.62 Hz (n ≥ 21), which is why
+0.47 Hz is quiet. Between peaks γ is smooth (0.93–0.975 Hz: 210 ± 10 µHz). Consistent with a ~12.8 Hz mode driven by the n-th rotation
+harmonic (A: the mode is not identified; no LES spectrum checked yet).</li></ul></div>
+
+<h2>Figures for slides</h2>
+<p class="n">Same data as the sections below, drawn in the style of the 12-10 status slides.</p>
+{pi4}
+<p class="n">Local γ = −d ln f/dt with 15-turn smoothing. Red dotted lines: f = {NF} Hz / n. Blue band: speed range of the 0.47 Hz nights.</p>
+{pi2}
+<p class="n">Δγ = γ(−) − γ(+) per pair, whole-coast fits at ~0.95 Hz; bands = mean ± sem; two coasts excluded (c-O17, c-O20).
+Laser effect {S1[eff]:+.2f} ± {S1[err]:.2f} µHz; pair scatter {S1[sd]:.1f} µHz (12-06/07 at 0.47 Hz: 2.5 µHz).</p>
+{pi3}
+<p class="n">Residual = rotation rate − exponential fit, same scale in both. At 1 Hz the residual is ~10× larger, mostly the n = 13 and 14 drag
+peaks near the start and end of each coast.</p>
+{pi1}
+<p class="n">First two pairs of the night (minutes after the first governor run began). Grey = field on (governor brake, reversal, governor
+up); white = coast with the field off.</p>
+
+<h2>Summary</h2>
+<table><tr><th>night</th><th>mean f (Hz)</th><th>pairs off/on</th><th>laser effect (µHz)</th><th>± offset Δγ off (µHz)</th>
+<th>pair scatter (µHz)</th><th>pair scatter × f (10⁻⁶ Hz/s)</th><th>per-coast γ sd (µHz)</th><th>× f (10⁻⁶ Hz/s)</th><th>median wander rms (mHz)</th></tr>{rows}</table>
+<p class="n">Per-coast γ sd mixes directions and laser states (both shift γ by a few µHz), so it is an upper bound on the noise; the pair scatter
+removes them. 12-17/18: {n1} coasts used; 12-06/07: {n06} coasts.</p>
+
+<h2>1. The night: γ per coast</h2>{fig1}
+<p class="n">Blue + direction, red − direction; filled = laser on. The grey band marks the stop (04:06) to the resume (06:57).</p>
+
+<h2>2. Pairs and the laser effect</h2>{fig2}
+<p class="n">12-06/07 Δγ values are multiplied by 0.485/0.95 so both nights are in the same torque per unit speed. Dotted line: the 12-06
+effect scaled to 0.95 Hz.</p>
+
+<h2>3. Rate wander within a coast</h2>{fig3}
+<p class="n">Left: turn rate minus the straight ln f fit, for c-O17 (the outlier), two ordinary 1 Hz coasts and two 12-06 coasts.
+Right: rms of that residual per coast, both nights.</p>
+
+<h2>4. Drag vs speed: peaks at {NF} Hz / n</h2>{fig4}
+<p class="n">Top: the 12-17 free coast (field off, 0.97 → 0.44 Hz, one coast). Bottom: zoom on the night's range with all 54 night coasts
+(green). Peak positions on the free coast give n·f = 12.79–12.81 Hz for n = 14, 15, 17–22 (n = 16: 12.93); the night coasts show n = 13
+at 0.985 and n = 14 at 0.912 Hz.</p>
+
+<h2>What this suggests (D, for discussion)</h2>
+<ul><li>Coast only between two peaks. At 1 Hz the clean band is 0.93–0.975 Hz (~210 s of coast). The bands widen with speed:
+between n = 12 and 11 is 1.08–1.15 Hz, between n = 7 and 6 is 1.84–2.12 Hz (but 2.1 Hz is near the 16f = 33.5 Hz z resonance).</li>
+<li>Or keep 0.47 Hz, where the peaks are weak.</li>
+<li>Find the ~12.8 Hz mode: LES PIT/YAW/SUM and PD spectra during a crossing; the tracker's position at 50 fps can also see 12.8 Hz (Nyquist 25 Hz).</li></ul>
+
+<h2>Not done</h2>
+<ul><li>Where the wander comes from: compare it with the LES (PIT/YAW/SUM), the orbit centre and r_px from the tracker, and the PD.</li>
+<li>Whether the wander is a torque (it changes γ) or a readout effect (it only adds noise to the fit).</li>
+<li>c-O17's early dip; per-direction γ from the LES; PD-scaled laser effect.</li></ul>
+</body></html>

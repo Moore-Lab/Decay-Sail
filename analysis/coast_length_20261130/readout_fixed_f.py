@@ -10,7 +10,7 @@ import numpy as np
 run, repo = os.path.expanduser(sys.argv[1]), os.path.expanduser(sys.argv[2])
 sys.path.insert(0, os.path.join(repo, 'analysis', 'tilt_tuning_20261123'))
 from tilt_readout import read_window, turns, FPS
-F_E = 0.485
+F_E = float(os.environ.get("F_E", 0.485))   # reference speed (Hz); F_E=0.95 for the 1 Hz nights
 LZ = [r for r in csv.DictReader(open(os.path.join(run, 'laser.csv'))) if r['event'].startswith('coast_start')]
 st = {r['event'].split()[1]: r['state'] for r in LZ}
 pr = {r['event'].split()[1]: r.get('pair') for r in LZ}   # older runs (11-24/27): pair only in laser.csv
