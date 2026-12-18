@@ -21,6 +21,15 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 
 ## Entries
 
+### 2026-12-18 (UTC) — Implantation 6: 2 mm Al square on Kapton, long load for the rotor (lab PC)
+
+- Vented until ~08:49 EST (Baratron over range); pump-down ~08:50; at 08:54 20.43 mbar, 5.08 sccm (M, GUI log).
+- Collector (operator, M): **2 mm Al square on Kapton** over the wire. Layer order and whether the Al touches the wire are not recorded; taken as Al on top of Kapton (A), so the Al floats, coupled to the pin through the Kapton. Goal: as much activity as possible on this square today, toward mounting on a rotor next week.
+- Implantation 6 started ~08:53 EST (13:53 UTC, time of the operator's report). Settings assumed as loads 4–5: 5 Vpp, 1 Hz, 10 % positive (A).
+- Stopped ~17:32 EST (22:32 UTC, time of the operator's report). Load **~520 min (8.7 h)**. Over the load 20.22 ± 0.39 mbar, 5.118 ± 0.012 sccm (mean ± sd, n = 61,057, M). The pressure never left 19.49–21 mbar (lowest point 09:32–09:38). Drift watch raised no alert.
+- If the square holds what a Kapton 2 mm square held on load 4 (D, ×2): Pb-212 at stop ~1.9 kBq; square ~70k cpm at +10 min, ~72k flat to +70 min. That is beyond the pancake's linear range (A).
+- Count reported 17:41 EST (~+9 min): **~33,000 cpm** (M; the Al square, A). **Some blackening, likely discharge** (operator, M; location not recorded). That is 0.47 of the ~70k expected (D). The pancake read 34k in proportion to activity on 12-17, so saturation alone probably doesn't explain it (A). So: roughly half the load-4 square efficiency, with discharge marks. Implied Pb-212 at stop ~0.9 kBq (D, ×2). Recount predictions (D, from 33k, incl. bkg): 12-19 09:00 ~14.5k; 12-20 09:00 ~3.1k; 12-21 09:00 ~650 cpm.
+
 ### 2026-12-17 (UTC) — Implantation 5: aluminium tape instead of Kapton (lab PC)
 
 - Vented until ~13:44 EST (Baratron over range from at least 13:21); pump-down ~13:45; flow boost to 50 sccm at 13:48 (M, GUI log). Needle valve 5 turns open (operator, M).
@@ -31,7 +40,8 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 - 17:21 EST: "old source" **3,650 cpm** (operator, M). Operator confirms it is the load-4 Kapton 2 mm square (+24.2 h). Prediction ~5.3–5.5k (D), ratio 0.67–0.69, far outside the earlier ±5–8 % scatter. Recount ~17:25 EST, sample centred and pressed down: **~5,500 cpm** (M), vs 5.3–5.5k predicted (ratio 1.00–1.04). The 3,650 was a placement error (probe not centred or not down). This shows placement can move a reading by ~30 %: a jig is needed for counts compared to better than that.
 - Al tape (load 5), whole foil, reported 17:30 EST (~+11 min): **~34,000 cpm** (M). At load-4 efficiency, with the 12-14 Kapton whole/square ratio of 1.24, the expected whole-tape count is ~33.9k (D): ratio 1.00. So far the Al tape collects like the Kapton; the 2 mm square count will show whether the activity is spread more widely. GM dead-time loss at 34k cpm likely several % or more (A, not measured).
 - Al tape 2 mm square, reported 17:36 EST (~+17 min): **~17,500 cpm** (M). Square/whole **0.51**, against 0.81 for the Kapton on 12-14 (M ratios; dead time would lower the Al ratio further, A). Against the ~27.6k expected for a load-4-like distribution, the square holds ~0.63 of that (D). Reading: total collection unchanged, but the conducting tape spreads the activity over a wider area. Kapton concentrates the activity better at the tip.
-- 12-18 recount, reported 08:43 EST (+15.4 h): **~9,000 cpm** (M; taken to be the Al 2 mm square, A). Predicted from the 17.5k at +17 min: ~9.2k (D), ratio 0.98. Consistent with Pb-212. Gas in range by 13:49:44: 19.95 mbar, 5.13 sccm (M).
+- 12-18 recount, reported 08:43 EST (+15.4 h): **~9,000 cpm** (M; taken to be the Al 2 mm square, A). Predicted from the 17.5k at +17 min: ~9.2k (D), ratio 0.98. Consistent with Pb-212.
+- Recount reported 11:12 EST (+17.9 h): **~7,500 cpm** (M, "yesterday's foil", taken as the Al square, A). Predicted ~7.7–7.8k (D), ratio 0.96–0.98. Gas in range by 13:49:44: 19.95 mbar, 5.13 sccm (M).
 
 ### 2026-12-16 (UTC) — Re-pumped, Ar flow restored; preparing a lower-voltage load (lab PC)
 
