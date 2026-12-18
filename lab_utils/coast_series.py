@@ -260,10 +260,10 @@ def outputs_off(st):
     return all(st[n][1] is None or (int(st[n][1]) & 1024) == 0 for n in st)
 
 
-def run_gov(a, d, ftarget, fmin, secs, console):
+def run_gov(a, d, ftarget, fmin, secs, console, lead=None):
     """One govern_feed run, outputs on. -> (stop reason, last turn rates along d, rc)."""
     cmd = [sys.executable, a.gov_script, 'run', '--enable', '--enable-outputs', '--dir', str(d), '--ftarget', f'{ftarget:g}',
-           '--fmin', f'{fmin:g}', '--lead', a.gov_lead, '--duration', f'{secs:g}', '--ncc-min', f'{a.gov_ncc_min:g}',
+           '--fmin', f'{fmin:g}', '--lead', lead or a.gov_lead, '--duration', f'{secs:g}', '--ncc-min', f'{a.gov_ncc_min:g}',
            '--outdir', a.outdir] + (['--live'] if a.live else [])
     with open(console, 'w') as fh:
         fh.write('# ' + ' '.join(cmd) + '\n'); fh.flush()
@@ -335,6 +335,7 @@ def main():
     p.add_argument('--gov-lead', default='0.03,0.03', help='govern_feed --lead POS,NEG (default 0.03,0.03, G-c2)')
     p.add_argument('--gov-fmin', type=float, default=0.48, help='govern_feed --fmin for the run up (default 0.48)')
     p.add_argument('--gov-brake-to', type=float, default=0.45, help='Hz: governor brake target before a reversal (default 0.45)')
+    p.add_argument('--gov-brake-lead', default=None, help='govern_feed --lead for the governor brake (default: --gov-lead)')
     p.add_argument('--gov-brake-s', type=float, default=30.0, help='s of governor braking (default 30)')
     p.add_argument('--gov-ncc-min', type=float, default=0.8, help='govern_feed --ncc-min (default 0.8, its own default)')
     p.add_argument('--gov-script', default=os.path.join(HERE, 'govern_feed.py'), help=argparse.SUPPRESS)
@@ -387,7 +388,7 @@ def series(a, rd, laser):
     print('  spin: ' + ' '.join(spin_recipe(a)))
     if a.gov_to:
         print(f'  governor: to {a.gov_to:g} Hz in {a.gov_s:g} s (lead {a.gov_lead}, fmin {a.gov_fmin:g}); before reversals '
-              f'and the final brake: brake to {a.gov_brake_to:g} Hz in {a.gov_brake_s:g} s')
+              f'and the final brake: brake to {a.gov_brake_to:g} Hz in {a.gov_brake_s:g} s (lead {a.gov_brake_lead or a.gov_lead})')
     print(f'  outdir {a.outdir}; free {free_gb(a.outdir):.1f} GB; touch {os.path.join(a.outdir, "STOP")} to end early')
     if laser.pattern:
         print(f'  laser pattern per pair {",".join(laser.pattern)} (cycled); on {a.laser_on:g} / off {a.laser_off:g}; '
@@ -424,7 +425,7 @@ def series(a, rd, laser):
         gov_txt, reason, turns, ok, need_spin = '', '', '', True, True
         if a.gov_to and s['spin_type'] == 'reversal':      # brake the current rotation first
             r, rates, rc = run_gov(a, last_dir, a.gov_brake_to, min(0.40, a.gov_brake_to - 0.02), a.gov_brake_s,
-                                   os.path.join(a.outdir, f'console_{name}_govbrake.txt'))
+                                   os.path.join(a.outdir, f'console_{name}_govbrake.txt'), lead=a.gov_brake_lead)
             gov_txt += f'brake {r} {rates[-1:]}; '
             if r not in ('duration', 'dry') or not outputs_off(rd.state()):
                 reason, ok = f'governor brake: {r}', False
@@ -489,7 +490,7 @@ def series(a, rd, laser):
         print('  no final brake (--no-final-brake): rotor left coasting'); return 0
     if a.gov_to:
         r, rates, rc = run_gov(a, last_dir, a.gov_brake_to, min(0.40, a.gov_brake_to - 0.02), a.gov_brake_s,
-                               os.path.join(a.outdir, 'console_final_govbrake.txt'))
+                               os.path.join(a.outdir, 'console_final_govbrake.txt'), lead=a.gov_brake_lead)
         print(f'  final governor brake: {r} {rates[-1:]}')
         if r not in ('duration', 'dry') or not outputs_off(rd.state()):
             print('! final governor brake did not end cleanly: no final brake; check the front end'); return 2
