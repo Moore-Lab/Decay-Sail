@@ -260,6 +260,16 @@ def outputs_off(st):
     return all(st[n][1] is None or (int(st[n][1]) & 1024) == 0 for n in st)
 
 
+def settled_state(rd, wait=3.0):
+    """Read the V2-V4 state; if an output bit still reads on, re-read for up to `wait` s (govern_feed's restoring
+    SW2S puts take a moment to show in SW2R: 12-17 23:39 the series stopped on a read made right at govern_feed's exit)."""
+    t_end = time.time() + wait
+    st = rd.state()
+    while not outputs_off(st) and time.time() < t_end:
+        time.sleep(0.25); st = rd.state()
+    return st
+
+
 def run_gov(a, d, ftarget, fmin, secs, console, lead=None):
     """One govern_feed run, outputs on. -> (stop reason, last turn rates along d, rc)."""
     cmd = [sys.executable, a.gov_script, 'run', '--enable', '--enable-outputs', '--dir', str(d), '--ftarget', f'{ftarget:g}',
@@ -427,7 +437,7 @@ def series(a, rd, laser):
             r, rates, rc = run_gov(a, last_dir, a.gov_brake_to, min(0.40, a.gov_brake_to - 0.02), a.gov_brake_s,
                                    os.path.join(a.outdir, f'console_{name}_govbrake.txt'), lead=a.gov_brake_lead)
             gov_txt += f'brake {r} {rates[-1:]}; '
-            if r not in ('duration', 'dry') or not outputs_off(rd.state()):
+            if r not in ('duration', 'dry') or not outputs_off(settled_state(rd)):
                 reason, ok = f'governor brake: {r}', False
         if ok and a.gov_to and s['spin_type'] == 'same':   # already turning this way: governor only
             r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'))
@@ -450,7 +460,7 @@ def series(a, rd, laser):
                     reason = f'governor short of {a.gov_to:g} Hz'          # coast anyway, logged as not on target
         t_off = time.time()
         g_off = rd.gps()
-        st = rd.state()
+        st = settled_state(rd)
         on_target = reason.startswith('on target') or reason.startswith('same direction')
         ok = ok and (on_target or reason in ('duration', 'dry') or reason.startswith('governor short'))
         if gov_txt:
@@ -492,7 +502,7 @@ def series(a, rd, laser):
         r, rates, rc = run_gov(a, last_dir, a.gov_brake_to, min(0.40, a.gov_brake_to - 0.02), a.gov_brake_s,
                                os.path.join(a.outdir, 'console_final_govbrake.txt'), lead=a.gov_brake_lead)
         print(f'  final governor brake: {r} {rates[-1:]}')
-        if r not in ('duration', 'dry') or not outputs_off(rd.state()):
+        if r not in ('duration', 'dry') or not outputs_off(settled_state(rd)):
             print('! final governor brake did not end cleanly: no final brake; check the front end'); return 2
     reason, _, rc = run_brake(a, FINAL + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(last_dir)], os.path.join(a.outdir, 'console_final.txt'))
     st = rd.state()
