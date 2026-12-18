@@ -64,7 +64,7 @@ GOVERNOR TO --gov-to Hz (2026-12-17, branch cgov; off unless --gov-to is given):
     raises the rate the rotor already has (it must be above --gov-fmin; if not, brake_offsets runs first after all).
     Before a reversal, and before the final brake, the governor brakes the current rotation to --gov-brake-to Hz in
     --gov-brake-s s, so brake_offsets reverses from a speed it can handle. A governor run that stops on anything but its
-    duration stops the series. govern_feed sets and restores the V2/V3/V4 output bits itself.
+    duration stops the series, and so do two steps in a row short of 0.9 x --gov-to. govern_feed sets and restores the V2/V3/V4 output bits itself.
     12-17 live: dir +1 with --lead 0.03,0.03 took 0.544 -> 1.002 Hz in 7 turns (G-c2); --lead 0.10 braked (G-c).
     Both orders write the same files. series.csv has five extra columns (pair, pos, order, spinup_type, spinup_s) and
     coast_On.txt five extra lines; readouts must take a coast's direction from its `dir` column / line, not from the
@@ -404,6 +404,7 @@ def series(a, rd, laser):
                  'on_target,free_gb,pair,pos,order,spinup_type,spinup_s\n')
     end_why = 'pairs done'
     last_dir = a.first_dir
+    n_short = 0                                   # consecutive steps where the governor fell short of --gov-to
     for s in steps:
         i, name, d, pair = s['i'], s['name'], s['dir'], s['pair']
         extra = f'{pair},{s["pos"]},{s["order"]},{s["spin_type"]}'
@@ -452,6 +453,9 @@ def series(a, rd, laser):
             reason = reason + ' | gov ' + gov_txt.strip()
         if not outputs_off(st):
             reason, ok = reason + ' + OUTPUT BIT STILL ON: ' + fmt_state(st), False
+        n_short = n_short + 1 if reason.startswith('governor short') else 0
+        if n_short >= 2:
+            reason, ok = reason + ' + GOVERNOR SHORT TWICE IN A ROW', False
         if not offsets_zero(st):
             reason, ok = reason + ' + OFFSET NONZERO AFTER RUN: ' + fmt_state(st), False
         last_dir = d
