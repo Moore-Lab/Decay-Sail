@@ -58,6 +58,14 @@ COAST ORDER (2026-11-27, branch alt-order):
                     both orders equally (the run plan printout counts this).
     --plan          print the planned sequence (step, pair, position, direction, spin-up type, laser state) and exit.
                     No EPICS, no files.
+GOVERNOR TO --gov-to Hz (2026-12-17, branch cgov; off unless --gov-to is given):
+    After each spin-up, govern_feed.py (the y1rds GOV block, outputs on) takes the rotor to --gov-to along the step's
+    direction in --gov-s s, then the coast starts. Same-direction steps (--order alt) skip brake_offsets: the governor
+    raises the rate the rotor already has (it must be above --gov-fmin; if not, brake_offsets runs first after all).
+    Before a reversal, and before the final brake, the governor brakes the current rotation to --gov-brake-to Hz in
+    --gov-brake-s s, so brake_offsets reverses from a speed it can handle. A governor run that stops on anything but its
+    duration stops the series. govern_feed sets and restores the V2/V3/V4 output bits itself.
+    12-17 live: dir +1 with --lead 0.03,0.03 took 0.544 -> 1.002 Hz in 7 turns (G-c2); --lead 0.10 braked (G-c).
     Both orders write the same files. series.csv has five extra columns (pair, pos, order, spinup_type, spinup_s) and
     coast_On.txt five extra lines; readouts must take a coast's direction from its `dir` column / line, not from the
     step number's parity (lab_utils/coast_readout/ does).
@@ -245,6 +253,32 @@ def run_brake(a, args, console):
     return reason, (turns.group(1) if turns else ''), rc
 
 
+def outputs_off(st):
+    return all(st[n][1] is None or (int(st[n][1]) & 1024) == 0 for n in st)
+
+
+def run_gov(a, d, ftarget, fmin, secs, console):
+    """One govern_feed run, outputs on. -> (stop reason, last turn rates along d, rc)."""
+    cmd = [sys.executable, a.gov_script, 'run', '--enable', '--enable-outputs', '--dir', str(d), '--ftarget', f'{ftarget:g}',
+           '--fmin', f'{fmin:g}', '--lead', a.gov_lead, '--duration', f'{secs:g}', '--ncc-min', f'{a.gov_ncc_min:g}',
+           '--outdir', a.outdir] + (['--live'] if a.live else [])
+    with open(console, 'w') as fh:
+        fh.write('# ' + ' '.join(cmd) + '\n'); fh.flush()
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        txt = []
+        for line in p.stdout:
+            sys.stdout.write(line); fh.write(line); txt.append(line)
+        rc = p.wait()
+    txt = ''.join(txt)
+    if not a.live and 'dry: nothing written' in txt:
+        return 'dry', [], rc
+    m = re.search(r'stop: ([^;\n]*); last turn rates \[([^\]]*)\]', txt)
+    if not m:
+        return f'no stop line (rc {rc})', [], rc
+    rates = [float(x) for x in m.group(2).split(',') if x.strip()]
+    return m.group(1).strip(), rates, rc
+
+
 def coast(a, secs):
     """Sleep secs, nothing written; True if a STOP file appeared (the coast still runs to the end)."""
     t_end = time.time() + secs
@@ -292,6 +326,14 @@ def main():
                    help='pass --c-assumed-by-motion POS,NEG to every spin-up brake_offsets run: delay POS s while the fitted '
                         'rotor velocity is positive (angle increasing), NEG s while negative (e.g. 0.030,0.0); the final brake '
                         'is unchanged (2026-12-04 draft)')
+    p.add_argument('--gov-to', type=float, default=None, help='Hz: governor to this rate after each spin-up (default: off)')
+    p.add_argument('--gov-s', type=float, default=30.0, help='s of governor run up to --gov-to (default 30)')
+    p.add_argument('--gov-lead', default='0.03,0.03', help='govern_feed --lead POS,NEG (default 0.03,0.03, G-c2)')
+    p.add_argument('--gov-fmin', type=float, default=0.48, help='govern_feed --fmin for the run up (default 0.48)')
+    p.add_argument('--gov-brake-to', type=float, default=0.45, help='Hz: governor brake target before a reversal (default 0.45)')
+    p.add_argument('--gov-brake-s', type=float, default=30.0, help='s of governor braking (default 30)')
+    p.add_argument('--gov-ncc-min', type=float, default=0.8, help='govern_feed --ncc-min (default 0.8, its own default)')
+    p.add_argument('--gov-script', default=os.path.join(HERE, 'govern_feed.py'), help=argparse.SUPPRESS)
     a = p.parse_args()
     if a.plan:
         pattern = [s.strip() for s in a.laser_pattern.split(',')] if a.laser_pattern else []
@@ -339,6 +381,9 @@ def series(a, rd, laser):
     print(f'  coast_series: {a.pairs} pairs ({n_steps} spin-ups + {a.coast:g} s coasts, ~{a.pairs * 24 / 60:.1f} h), '
           f'first dir {a.first_dir:+d}; ncc-min {a.ncc_min:g}; {"LIVE" if a.live else "DRY (brake_offsets without --live)"}')
     print('  spin: ' + ' '.join(spin_recipe(a)))
+    if a.gov_to:
+        print(f'  governor: to {a.gov_to:g} Hz in {a.gov_s:g} s (lead {a.gov_lead}, fmin {a.gov_fmin:g}); before reversals '
+              f'and the final brake: brake to {a.gov_brake_to:g} Hz in {a.gov_brake_s:g} s')
     print(f'  outdir {a.outdir}; free {free_gb(a.outdir):.1f} GB; touch {os.path.join(a.outdir, "STOP")} to end early')
     if laser.pattern:
         print(f'  laser pattern per pair {",".join(laser.pattern)} (cycled); on {a.laser_on:g} / off {a.laser_off:g}; '
@@ -367,16 +412,46 @@ def series(a, rd, laser):
         if free_gb(a.outdir) < a.min_free_gb:
             end_why = f'free disk below {a.min_free_gb:g} GB'; break
         print(f'\n--- {name}: spin-up dir {d:+d}  ({time.strftime("%H:%M:%S")}, step {i}/{n_steps}'
-              f'{"" if a.order == "fixed" else f", pair {pair} pos {s['pos']} {s['spin_type']}"}) ---', flush=True)
+              f'{"" if a.order == "fixed" else ", pair %d pos %d %s" % (pair, s["pos"], s["spin_type"])}) ---', flush=True)
         if s['pos'] == 1:
             laser.set_for_pair(pair)
         t_start = time.time()
-        reason, turns, rc = run_brake(a, spin_recipe(a) + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(d)], os.path.join(a.outdir, f'console_{name}.txt'))
+        gov_txt, reason, turns, ok, need_spin = '', '', '', True, True
+        if a.gov_to and s['spin_type'] == 'reversal':      # brake the current rotation first
+            r, rates, rc = run_gov(a, last_dir, a.gov_brake_to, min(0.40, a.gov_brake_to - 0.02), a.gov_brake_s,
+                                   os.path.join(a.outdir, f'console_{name}_govbrake.txt'))
+            gov_txt += f'brake {r} {rates[-1:]}; '
+            if r not in ('duration', 'dry') or not outputs_off(rd.state()):
+                reason, ok = f'governor brake: {r}', False
+        if ok and a.gov_to and s['spin_type'] == 'same':   # already turning this way: governor only
+            r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'))
+            gov_txt += f'up {r} {rates[-1:]}; '
+            if r not in ('duration', 'dry'):
+                reason, ok = f'governor: {r}', False
+            elif r == 'dry' or (rates and rates[-1] > 0.9 * a.gov_to):
+                reason, need_spin = 'same direction: governor only', False
+            else:
+                print(f'  governor did not reach {a.gov_to:g} Hz ({rates[-1:]}): brake_offsets spin-up, then the governor again')
+        if ok and need_spin:
+            reason, turns, rc = run_brake(a, spin_recipe(a) + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(d)], os.path.join(a.outdir, f'console_{name}.txt'))
+            ok = reason.startswith('on target') or reason in ('duration', 'dry')
+            if ok and a.gov_to:
+                r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'))
+                gov_txt += f'up {r} {rates[-1:]}; '
+                if r not in ('duration', 'dry'):
+                    reason, ok = f'governor: {r}', False
+                elif r != 'dry' and not (rates and rates[-1] > 0.9 * a.gov_to):
+                    reason = f'governor short of {a.gov_to:g} Hz'          # coast anyway, logged as not on target
         t_off = time.time()
         g_off = rd.gps()
         st = rd.state()
-        on_target = reason.startswith('on target')
-        ok = on_target or reason in ('duration', 'dry')
+        on_target = reason.startswith('on target') or reason.startswith('same direction')
+        ok = ok and (on_target or reason in ('duration', 'dry') or reason.startswith('governor short'))
+        if gov_txt:
+            print(f'  governor: {gov_txt}')
+            reason = reason + ' | gov ' + gov_txt.strip()
+        if not outputs_off(st):
+            reason, ok = reason + ' + OUTPUT BIT STILL ON: ' + fmt_state(st), False
         if not offsets_zero(st):
             reason, ok = reason + ' + OFFSET NONZERO AFTER RUN: ' + fmt_state(st), False
         last_dir = d
@@ -404,6 +479,12 @@ def series(a, rd, laser):
     print(f'\n--- series ends: {end_why} ({time.strftime("%H:%M:%S")}) ---')
     if a.no_final_brake:
         print('  no final brake (--no-final-brake): rotor left coasting'); return 0
+    if a.gov_to:
+        r, rates, rc = run_gov(a, last_dir, a.gov_brake_to, min(0.40, a.gov_brake_to - 0.02), a.gov_brake_s,
+                               os.path.join(a.outdir, 'console_final_govbrake.txt'))
+        print(f'  final governor brake: {r} {rates[-1:]}')
+        if r not in ('duration', 'dry') or not outputs_off(rd.state()):
+            print('! final governor brake did not end cleanly: no final brake; check the front end'); return 2
     reason, _, rc = run_brake(a, FINAL + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(last_dir)], os.path.join(a.outdir, 'console_final.txt'))
     st = rd.state()
     print(f'  final brake: {reason}; end state {fmt_state(st)}')
