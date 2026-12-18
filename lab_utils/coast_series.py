@@ -202,7 +202,9 @@ def plan_steps(pairs, first_dir, order):
     prev = None
     for i in range(1, 2 * pairs + 1):
         pair, pos = (i + 1) // 2, 2 - (i % 2)
-        if order == 'fixed':
+        if order == 'same':
+            d = first_dir
+        elif order == 'fixed':
             d = first_dir if i % 2 == 1 else -first_dir
         else:
             lead = first_dir if pair % 2 == 1 else -first_dir
@@ -210,7 +212,8 @@ def plan_steps(pairs, first_dir, order):
         lead = d if pos == 1 else -d
         steps.append(dict(i=i, name=f'O{i:02d}', pair=pair, pos=pos, dir=d,
                           order=('+-' if lead > 0 else '-+'),
-                          spin_type='first' if prev is None else ('reversal' if d != prev else 'same')))
+                          spin_type=('same' if order == 'same' else 'first') if prev is None
+                          else ('reversal' if d != prev else 'same')))
         prev = d
     return steps
 
@@ -311,9 +314,10 @@ def main():
     p.add_argument('--laser-on', type=float, default=1000.0, help='LASER_OFFSET for "on" (default 1000)')
     p.add_argument('--laser-off', type=float, default=0.0, help='LASER_OFFSET for "off" (default 0)')
     p.add_argument('--laser-settle', type=float, default=30.0, help='s to wait after a laser change (default 30)')
-    p.add_argument('--order', choices=('fixed', 'alt'), default='fixed',
+    p.add_argument('--order', choices=('fixed', 'alt', 'same'), default='fixed',
                    help='fixed: + - + - ... (default, as before); alt: + - - + + - - + ... (pairs alternate their order, '
-                        'same direction across each pair boundary)')
+                        'same direction across each pair boundary); same: every coast along --first-dir, no reversals '
+                        '(with --gov-to: each step is the governor only, from the rate the last coast left; 2026-12-17)')
     p.add_argument('--plan', action='store_true', help='print the planned sequence and exit (no EPICS, no files)')
     p.add_argument('--spin-to', type=float, default=None,
                    help='override the spin-up target (Hz) in the spin recipe (default: the recipe value, 0.5); the final brake is unchanged')
