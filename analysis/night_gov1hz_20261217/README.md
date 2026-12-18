@@ -16,18 +16,24 @@ skipped). `../coast_length_20261130/readout_fixed_f.py` with `F_E=0.95` (method 
 - 53 coasts at f_mean 0.94-0.96 Hz: γ 223.9 µHz, per-coast sd 3.0 µHz (2.9e-6 Hz/s in torque units, × f).
   12-04 at 0.47 Hz: per-coast sd ~4.2 µHz = 2.0e-6 Hz/s.
 - Pair readout (Δγ = γ(−) − γ(+), whole-coast fits, no slope correction; f_mean nearly constant): pairs on/off 12/13,
-  Δγ off +0.93, on +2.97, **laser effect +2.0 ± 1.6 µHz** (expected from 12-06: 5.31 × 0.485/0.95 = 2.7 µHz).
-  **Pair scatter 4.0 µHz = 3.8e-6 Hz/s, vs 1.21e-6 Hz/s on 12-06 (2.50 µHz × 0.485): ~3× worse in torque units.**
+  Δγ off +0.93, on +2.97, laser effect +2.0 ± 1.6 µHz (expected from 12-06: 5.31 × 0.485/0.95 = 2.7 µHz); with c-O17 kept
+  −0.28 ± 2.78. Whole-coast γ depends on start speed (r = −0.47). **Headline (Molly 12-18): fits between the drag peaks,
+  0.935-0.975 Hz, c-O17 kept, 13/13 pairs: +2.63 ± 0.87 µHz, pair scatter 2.21 µHz = 2.1e-6 Hz/s** (`../review_blind_20261218/README.md`).
+  Whole-coast pair scatter 4.0 µHz = 3.8e-6 Hz/s, vs 1.21e-6 Hz/s on 12-06 (2.50 µHz × 0.485, speed-corrected): 3.2× worse
+  in torque units; between the peaks 1.7×.
 - Per-coast residual of ln f about a straight line (after 120 s): rms 1.5e-3 (~1.4 mHz), the same rate wander seen on the
-  12-17 free coast above ~0.65 Hz. This, not the fit, sets the scatter (D); it is the drag peaks below.
-- γ rises when the early part of the coast is skipped (mean 222 → 226 → 233 µHz for 60/120/180 s skips), because the n = 14 drag
-  peak near the end of each coast weighs more in the shorter fit (D).
+  12-17 free coast above ~0.65 Hz. Fits that avoid the drag peaks below cut the pair scatter 2-3×; the remaining 2.2 µHz is not
+  explained (D, `../review_blind_20261218/README.md`).
+- γ rises when the early part of the coast is skipped (mean 222 → 226 → 233 µHz for 60/120/180 s skips); the n = 14 drag peak
+  near the end of each coast would weigh more in a shorter fit (D, not tested; not re-derived).
 - Method B with a fitted night slope is unstable here (f spread 0.02 Hz; slope −185 (b) to −953 µHz/Hz (b+c)); not used.
 
-- **Drag peaks at f = 12.80 Hz / n (n = 13-22)** (M/D, `notes.py` figure 4): local γ (15-turn smoothing) jumps 1.5-2.5× at each;
-  free-coast peaks give n·f = 12.79-12.81 Hz (n = 14, 15, 17-22; n = 16 12.93). Night coasts: n = 14 at 0.912-0.914 Hz (γ ~530 vs ~210)
-  and n = 13 at 0.985 Hz. Between them (0.93-0.975 Hz) γ is 210 ± 10 µHz. The peaks fade below ~0.62 Hz. Mode not identified (A: a
-  ~12.8 Hz mode driven by the n-th rotation harmonic).
+- **Drag peaks at f ≈ 12.77 Hz / n** (M/D, `notes.py` figure 4; re-derived independently, `../review_blind_20261218/README.md`): free coast n = 14-19 clear,
+  n = 20 marginal, none below 0.63 Hz (n ≥ 21). Each is a doublet: main series n·f = 12.771 ± 0.004 (blind fit; this pipeline 12.76-12.78
+  with 5-turn smoothing, 12.79-12.81 with 15-turn), second series 12.91-12.93 (larger at n = 16). Local γ 1.2-2.9× the nearby median
+  (15-turn), up to 4.3× (5-turn). Night coasts: n = 14 at 0.912 Hz, n = 13 at 0.983 Hz, both at the same speed to 0.4-0.6 mHz while
+  the start speed varies 4.8 mHz. Between them (0.935-0.975 Hz) γ is 210 µHz. Also in the LES-derived rate (not a tracker artefact).
+  Mode not identified (A: a ~12.8 Hz mode driven by the n-th rotation harmonic).
 - Notes with figures: `notes_20261218.html` (from `notes.py`, template `template.html`).
 
 ## Not done

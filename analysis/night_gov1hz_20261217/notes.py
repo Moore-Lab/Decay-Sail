@@ -143,7 +143,7 @@ def local(T, F, w=15):
 
 fF, fg = local(tr[:, 0], tr[:, 1])
 nF, ng = map(np.concatenate, zip(*[local(c['T'], c['F']) for c in N1 if c['fm'] > 0.8]))
-NF = 12.80   # D: median n*f of the free-coast peaks, n = 14-22
+NF = 12.77   # D: main-series n*f; blind fit 12.771 +- 0.004, this pipeline 12.76-12.78 with 5-turn smoothing (12.79-12.81 with 15); see review_blind_20261218
 fig, ax = plt.subplots(2, 1, figsize=(13, 7.5))
 for a_, lo, hi in ((ax[0], 0.43, 0.98), (ax[1], 0.88, 1.01)):
     a_.plot(fF, fg, '-', color='C0', lw=0.8, label='12-17 free coast from 1 Hz (+ dir)')
@@ -176,22 +176,30 @@ with plt.rc_context(PI):
     figs['pi1'] = img(fig)
 
     # P2 dgamma per pair vs time, with means +- sem bands and a side histogram
-    P = pairs(G1); t0p = min(p['t'] for p in P)
-    fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), gridspec_kw={'width_ratios': [3, 1], 'wspace': 0.04}, sharey=True)
-    for st, col, mfc in (('on', GR, GR), ('off', 'k', 'none')):
-        Q = [p for p in P if p['state'] == st]; y = np.array([p['dg'] for p in Q]); m, se = y.mean(), y.std(ddof=1) / len(y) ** .5
-        ax[0].plot([(p['t'] - t0p) / 3600 for p in Q], y, 'o', color=col, mfc=mfc, ms=6)
-        ax[0].axhline(m, color=col, lw=1.2); ax[0].axhspan(m - se, m + se, color=col, alpha=0.2, lw=0)
-        bins = np.arange(-10, 10.01, 1.5); c, b = np.histogram(y, bins); cen = (b[1:] + b[:-1]) / 2
-        ax[1].errorbar(c[c > 0], cen[c > 0], xerr=np.sqrt(c[c > 0]), fmt='o', color=col, mfc=mfc, ms=6, capsize=0)
-        yy = np.linspace(-10, 10, 300); sd = y.std(ddof=1)
-        ax[1].plot(len(y) * 1.5 / (sd * np.sqrt(2 * np.pi)) * np.exp(-(yy - m) ** 2 / (2 * sd ** 2)), yy, color=col)
-        ax[1].text(4.2, m + (2.2 if st == 'on' else -2.6), f'laser {st}', color=col, fontsize=12)
-    ax[0].axhline(0, color='0.6', lw=0.6); ax[1].axhline(0, color='0.6', lw=0.6)
-    ax[0].axvspan(4.2, 7.0, color='0.92', lw=0); ax[0].text(5.6, -9, 'stop / resume', ha='center', fontsize=9, color='0.4')
-    ax[0].set_xlabel('Time (h)'); ax[0].set_ylabel('Δγ per pair (µHz)'); ax[1].set_xlabel('Pairs'); ax[1].set_xlim(0, 7)
-    ax[0].set_ylim(-10, 10); ax[0].set_title('12-17/18, 420 s coasts from 1 Hz, laser alternating on and off:', loc='left')
-    figs['pi2'] = img(fig)
+    # whole-coast pairs (notes' own fits) and between-peak pairs (0.935-0.975 Hz, from the independent re-derivation's CSV)
+    TP = {p['pair']: p['t'] for p in pairs(N1)}
+    RV = os.path.join(HERE, '..', 'review_blind_20261218', 'r1_drag_peaks', 'night_pairs.csv')
+    PB = [dict(pair=int(r['pair']) + (14 if r['series'] == 'c' else 0), state=r['laser'], dg=1e6 * float(r['dg']))
+          for r in csv.DictReader(open(RV)) if r['window'] == 'CLEAN-B' and r['flag'] in ('False', '')]
+    for q in PB: q['t'] = TP[q['pair']]
+    t0p = min(p['t'] for p in pairs(G1))
+    for key, P, ttl in (('pi2', pairs(G1), '12-17/18, whole-coast fits (c-O17, c-O20 out)'),
+                        ('pi2b', PB, '12-17/18, fits between the drag peaks, 0.935–0.975 Hz (c-O17 kept)')):
+        fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), gridspec_kw={'width_ratios': [3, 1], 'wspace': 0.04}, sharey=True)
+        for st, col, mfc in (('on', GR, GR), ('off', 'k', 'none')):
+            Q = [p for p in P if p['state'] == st]; y = np.array([p['dg'] for p in Q]); m, se = y.mean(), y.std(ddof=1) / len(y) ** .5
+            ax[0].plot([(p['t'] - t0p) / 3600 for p in Q], y, 'o', color=col, mfc=mfc, ms=6)
+            ax[0].axhline(m, color=col, lw=1.2); ax[0].axhspan(m - se, m + se, color=col, alpha=0.2, lw=0)
+            bins = np.arange(-10, 10.01, 1.5); c, b = np.histogram(y, bins); cen = (b[1:] + b[:-1]) / 2
+            ax[1].errorbar(c[c > 0], cen[c > 0], xerr=np.sqrt(c[c > 0]), fmt='o', color=col, mfc=mfc, ms=6, capsize=0)
+            yy = np.linspace(-10, 10, 300); sd = y.std(ddof=1)
+            ax[1].plot(len(y) * 1.5 / (sd * np.sqrt(2 * np.pi)) * np.exp(-(yy - m) ** 2 / (2 * sd ** 2)), yy, color=col)
+            ax[1].text(4.2, m + (2.2 if st == 'on' else -2.6), f'laser {st}', color=col, fontsize=12)
+        ax[0].axhline(0, color='0.6', lw=0.6); ax[1].axhline(0, color='0.6', lw=0.6)
+        ax[0].axvspan(4.2, 7.0, color='0.92', lw=0); ax[0].text(5.6, -9, 'stop / resume', ha='center', fontsize=9, color='0.4')
+        ax[0].set_xlabel('Time (h)'); ax[0].set_ylabel('Δγ per pair (µHz)'); ax[1].set_xlabel('Pairs'); ax[1].set_xlim(0, 7)
+        ax[0].set_ylim(-10, 10); ax[0].set_title(ttl, loc='left')
+        figs[key] = img(fig)
 
     # P3 example pair: rotation rate and residual (µHz), 1 Hz vs 0.47 Hz, same residual scale
     def ex(C, pair):
@@ -207,7 +215,7 @@ with plt.rc_context(PI):
             a1.plot(c['T'] + 5, 1e6 * c['res'], '-', color=col, lw=1)
             a0.text(c['T'][-1] + 14, c['F'][-1], '+' if c['dir'] == 1 else '−', color=col, fontsize=14, ha='left', va='center', fontweight='bold')
         a1.axhline(0, color='0.6', lw=0.6); a1.set_ylim(-5000, 3000)
-        a0.set_title(f"Example pair ({lab}, laser {v[0]['state']}):"); a0.set_ylabel('rotation rate (Hz)')
+        a0.set_title(f"Example pair ({lab}, laser {v[0]['state']})"); a0.set_ylabel('rotation rate (Hz)')
         a1.set_ylabel('resid. (µHz)'); a1.set_xlabel('time after field off (s)'); plt.setp(a0.get_xticklabels(), visible=False)
         a0.set_xlim(0, 450)
     figs['pi3'] = img(fig)
@@ -253,7 +261,7 @@ with plt.rc_context(PI):
         if ch == 'LES_PIT':
             b = (fr > 8) & (fr < 18)
             ax[0].pcolormesh(fro, fr[b], np.log10(Sg[b] + 1e-12), shading='auto', cmap='Greys')
-            ax[0].axhline(12.80, color=RD, lw=1, ls='--'); ax[0].set_xlim(fro.max(), fro.min())
+            ax[0].axhline(NF, color=RD, lw=1, ls='--'); ax[0].set_xlim(fro.max(), fro.min())
             ax[0].set_xlabel('rotation rate (Hz)'); ax[0].set_ylabel('frequency (Hz)'); ax[0].set_title('LES PIT spectrogram, free coast')
             ax[0].text(0.95, 12.95, '12.8 Hz', color=RD, fontsize=10)
         Fk, Ak = [], []
@@ -263,17 +271,18 @@ with plt.rc_context(PI):
                 if 10 < fk < 16: i = np.argmin(abs(fr - fk)); Fk.append(fk); Ak.append(np.sqrt(Sg[i - 1:i + 2, j].sum()))
         Fk, Ak = np.array(Fk), np.array(Ak); o = np.argsort(Fk); be = np.arange(10, 16.01, 0.1); med = [np.median(Ak[(Fk >= u) & (Fk < u + 0.1)]) for u in be[:-1]]
         ax[1].semilogy(be[:-1] + 0.05, np.array(med) / np.median(Ak), '-', color=col, lw=1.5, label=ch)
-    ax[1].axvline(12.80, color=RD, lw=1, ls='--'); ax[1].axvline(12.93, color=RD, lw=0.8, ls=':')
+    ax[1].axvline(NF, color=RD, lw=1, ls='--'); ax[1].axvline(12.91, color=RD, lw=0.8, ls=':')
     ax[1].set_xlabel('harmonic frequency k·f (Hz)'); ax[1].set_ylabel('harmonic amplitude (median, rel.)'); ax[1].legend(frameon=False, fontsize=10)
     ax[1].set_title('Harmonic amplitude vs frequency (LES)'); ax[1].set_ylim(0.2, 5)
+    ax[1].set_yticks([0.2, 0.5, 1, 2, 5]); ax[1].set_yticklabels(['0.2', '0.5', '1', '2', '5']); ax[1].minorticks_off()
     figs['pi6'] = img(fig)
 
 rows = ''.join(f'<tr><td>{lab}</td><td>{f:.3f}</td><td>{S["n_off"]}/{S["n_on"]}</td><td>{S["eff"]:+.2f} ± {S["err"]:.2f}</td>'
                f'<td>{S["off"]:+.2f} ± {S["off_sem"]:.2f}</td><td>{S["sd"]:.2f}</td><td>{S["sd"] * f:.2f}</td><td>{pc:.2f}</td><td>{pc * f:.2f}</td><td>{np.median(rm):.2f}</td></tr>'
                for lab, f, S, pc, rm in (('12-17/18 governor (2 coasts out)', f1, S1, pc1, rms1),
                                          ('12-17/18, c-O17 kept', f1, S1all, np.std([c['g'] for c in N1 if (c['run'], c['name']) != ('c', 'O20')], ddof=1), rms1),
-                                         ('12-06/07 (method B at 0.485)', f06, S06, pc06, rms06)))
+                                         ('12-06/07 (method B at 0.485)', F06, S06, pc06, rms06)))
 html = open(os.path.join(HERE, 'template.html')).read().format(rows=rows, S1=S1, S06=S06, exp1=exp1, f1=f1, n1=len(G1), n06=len(N06),
-                                                                rB=rB, slB0=slB[0], NF=NF, rat=(S1['sd'] * f1) / (S06['sd'] * f06), m1=np.median(rms1), m06=np.median(rms06), **figs)
+                                                                rB=rB, slB0=slB[0], NF=NF, rat=(S1['sd'] * f1) / (S06['sd'] * F06), S1all=S1all, m1=np.median(rms1), m06=np.median(rms06), **figs)
 open(sys.argv[1], 'w').write(html); print('->', sys.argv[1])
 print(f"1 Hz: eff {S1['eff']:+.2f} ± {S1['err']:.2f} sd {S1['sd']:.2f}; 12-06: eff {S06['eff']:+.2f} ± {S06['err']:.2f} sd {S06['sd']:.2f}; exp {exp1:.2f}; rms {np.median(rms1):.2f}/{np.median(rms06):.2f}")

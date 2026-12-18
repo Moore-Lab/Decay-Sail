@@ -14,6 +14,12 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-18 (local, EST) — Blind re-derivation of the 12-18 results 1 and 3; 1 Hz night notes corrected (Mac, analysis only)
+
+- Did: two reviewer agents re-derived the drag peaks (12-17 free coast + 12-17/18 night) and the 33.5 Hz bounce vs pair Δγ (12-04/05) from raw Dropbox data with their own code, without reading the earlier analysis. No hardware, no FE fetch.
+- Saw: comparison tables in the link; the notes were corrected from them.
+- Link: `analysis/review_blind_20261218/README.md`; notes regenerated, `python3 analysis/night_gov1hz_20261217/notes.py analysis/night_gov1hz_20261217/notes_20261218.html`.
+
 ### 2026-12-17 (local, EST) — Governor tests G-a … G-c2: Demux B/C swap fixed, governor holds 1.00 Hz (live, worker2 session on Molly's typed go)
 
 - Ran (worker2 `~/wt_gov`, cgov copies): G-a 17:39 (feed, no enable); G-b 17:54 (brake_offsets spin-up, then `govern_feed.py run --enable --ftarget 1`, outputs off, 600 s); Molly rewired `Demux1` (out 2 -> Sum3/V4, out 3 -> Sum2/V3; mdl 19:49, md5 563a9308), rebuilt, restarted, restored 20:08 (compare: only DRV/DRVMTRX + LASER_SW2S); G-b2 20:14 (same as G-b); G-b3 20:42 (`--lead 0.10,0.10`); G-c 21:09 (`--enable-outputs --lead 0.10,0.10 --duration 240`, FE GPS 1481615477-1481615722); G-c2 22:08 (`--enable-outputs --lead 0.03,0.03 --fmin 0.48 --duration 240`, FE GPS 1481619023-1481619268); tracker-only coast from 22:19:54 (FE GPS 1481619403).

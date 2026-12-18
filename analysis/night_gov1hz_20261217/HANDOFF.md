@@ -12,16 +12,17 @@ Read this, then the three READMEs below. Labels M/D/A as in CLAUDE.md. Nothing h
 - Committed on main (not pushed): 44f1149 and the follow-up commit with this file (notes, `../bounce_vs_gamma_20261218/`,
   `../mode128_20261218/`, `../coast_1hz_20261217/`, `long_coast.py --fmax`). Ask Molly before pushing.
 
-## Results (D)
-1. **Drag peaks at f = 12.80 Hz / n** (n = 13-22; second smaller peak at ~12.93/n). Local γ up to 2.5× at each; fade below
-   ~0.62 Hz. 1 Hz coasts cross n = 13 (0.985) and 14 (0.914) → that sets the 1 Hz scatter (pair 4.0 µHz = 3.8e-6 Hz/s vs 1.21e-6
-   at 0.47 Hz). Quiet band 0.93-0.975 Hz only: laser effect +2.5 ± 0.9 µHz (expected 2.7), pair scatter 2.3 µHz = 2.2e-6 Hz/s
-   (still ~1.8× worse than 0.47 Hz). Script `scratchpad band.py` logic not yet in the repo (fit ln f only where 0.93 < f < 0.975).
+## Results (D; 1 and 3 re-derived independently 12-18, `../review_blind_20261218/README.md`)
+1. **Drag peaks at f ≈ 12.77 Hz / n** (free coast n = 14-19, n = 20 marginal, none at n ≥ 21; second series ~12.91/n). Local γ up
+   to 2.9× (15-turn) / 4.3× (5-turn). 1 Hz coasts cross n = 13 (0.983) and 14 (0.912); fits avoiding them cut the pair scatter 2-3×.
+   **Headline (Molly 12-18): between the peaks, 0.935-0.975 Hz, c-O17 kept: laser effect +2.63 ± 0.87 µHz** (expected 2.7), pair
+   scatter 2.21 µHz = 2.1e-6 Hz/s (1.7× 0.47 Hz). Code: `../review_blind_20261218/r1_drag_peaks/` (night*.py); not yet in `notes.py`
+   (the notes read its `night_pairs.csv`).
 2. **12.8 Hz not seen in LES** during the free coast (no fixed line; harmonics passing 12.8 don't grow; ≤1.3× bump at 12.95-13.0).
    Open: rotor motion LES misses vs external ~12.8 Hz disturbance (local γ dips before several peaks). Molly doesn't know of a
    ~12.8 Hz (768 rpm) source.
-3. **33.5 Hz bounce vs pair noise (12-04, only night with LES light):** pair Δγ residual vs bounce difference (−)−(+): r = −0.63;
-   robust across halves/laser states; regressing out: scatter 2.61 → 2.05 µHz. Cause/direction unknown.
+3. **33.5 Hz bounce vs pair noise (12-04, only night with LES light):** on speed-corrected (method B) Δγ, r = −0.63; raw r = −0.30
+   (pair speed difference r = −0.83 dominates). Budget 4.77 raw → 2.7 speed → 2.1-2.2 µHz speed + bounce. Cause/direction unknown.
 4. Laser: PD only monitors laser power (never sees the rotor). Where the beam hits the sail is not checked directly; effect size
    agrees with earlier nights within ±35 % (1 Hz) / ±10 % (0.47 Hz nights). Molly may look at the spot on camera.
 
@@ -30,7 +31,7 @@ Read this, then the three READMEs below. Labels M/D/A as in CLAUDE.md. Nothing h
 - PD is not a rotor sensor; PD wander is laser power / beam on the PD, not rotation aliasing.
 
 ## Next (proposed, Molly to choose)
-- Reviewer re-check of result 3 before it goes to the PI; repeat on 11-27/11-28 (needs an LES fetch).
+- Result 3 re-checked 12-18; repeat on 11-27/11-28 (needs an LES fetch).
 - Free coast from ~1.5 Hz (live, Molly's go on worker2) to map n = 9-13 bands and watch for 33.5/n effects; stay ≤ 1.5 Hz first.
 - Quiet-band coasting plan (e.g. govern to ~0.972 Hz, use 0.93-0.97) vs staying at 0.47 Hz.
 - Regenerate notes: `python3 analysis/night_gov1hz_20261217/notes.py analysis/night_gov1hz_20261217/notes_20261218.html`
