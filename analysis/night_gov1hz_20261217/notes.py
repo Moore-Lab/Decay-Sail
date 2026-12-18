@@ -17,6 +17,7 @@ RUNS = [('b', f'{L17}/night_gov1hz_b', f'{L17}/night_gov1hz/tracker/blob_live_gp
         ('12-06', f'{DB}/2026-12-06/laser/nd2_alt_420_L3200_cbm_beamoff',
          f'{DB}/2026-12-06/laser/nd2_alt_420_L3200_cbm_beamoff/tracker/blob_live_gps1480641161.csv', 0)]
 F06 = 0.485
+BANDS = {'gB975': (0.935, 0.975), 'gB965': (0.935, 0.965)}   # between n = 14 (0.912) and n = 13 (0.983); fixed before use by the 12-18 blind re-derivation
 
 
 def coasts(run, d, trk, off):
@@ -30,8 +31,14 @@ def coasts(run, d, trk, off):
         tr, _ = turns(t, np.degrees(np.unwrap(np.radians(a))), int(r['dir']), n >= 0.5)
         T, F = tr[:, 0], tr[:, 1]
         p = np.polyfit(T, np.log(F), 1)
+        gb = {}
+        for key, (lo, hi) in BANDS.items():   # fit only between the drag peaks (1 Hz coasts)
+            s = (F >= lo) & (F <= hi); gb[key + 'all'] = -1e6 * np.polyfit(T[s], np.log(F[s]), 1)[0] if s.sum() >= 20 else np.nan
+            up = np.where(F > hi)[0]   # final passage: only turns after the coast last leaves the band from above
+            if len(up): s &= T > T[up[-1]]
+            gb[key] = -1e6 * np.polyfit(T[s], np.log(F[s]), 1)[0] if s.sum() >= 20 else np.nan
         out.append(dict(run=run, name=r['name'], pair=int(r['pair']) + off, dir=int(r['dir']), state=st.get(r['name'], ''),
-                        t=t0, T=T, F=F, g=-1e6 * p[0], fm=F.mean(), res=F - np.exp(np.polyval(p, T))))
+                        t=t0, T=T, F=F, g=-1e6 * p[0], fm=F.mean(), res=F - np.exp(np.polyval(p, T)), **gb))
     return out
 
 
@@ -47,6 +54,7 @@ def pairs(C, key='g'):
     for p, v in sorted(P.items()):
         if len(v) != 2 or v[0]['state'] != v[1]['state'] or {x['dir'] for x in v} != {1, -1}: continue
         g = {x['dir']: x[key] for x in v}
+        if not all(np.isfinite(list(g.values()))): continue
         out.append(dict(pair=p, state=v[0]['state'], dg=g[-1] - g[1], t=min(x['t'] for x in v)))
     return out
 
@@ -70,7 +78,16 @@ sl = np.linalg.lstsq(np.column_stack([dd == 1, dd == -1, fm]).astype(float), gg,
 for c in N06: c['gB'] = c['g'] + sl * (F06 - c['fm'])
 for c in N1: c['gB'] = c['g']
 S1, S1all, S06 = stats(pairs(G1)), stats(pairs([c for c in N1 if (c['run'], c['name']) != ('c', 'O20')])), stats(pairs(N06, 'gB'))
+NB = [c for c in N1 if (c['run'], c['name']) != ('c', 'O20')]   # between-peak fits keep c-O17
+SB, SB65 = stats(pairs(NB, 'gB975')), stats(pairs(NB, 'gB965'))
+SBall = stats(pairs(NB, 'gB975all'))   # all in-band turns, including c-O17's early dip
+SBno17 = stats(pairs([c for c in NB if (c['run'], c['name']) != ('c', 'O17')], 'gB975all'))
+SBmed = np.median([q['dg'] for q in pairs(NB, 'gB975') if q['state'] == 'on']) - np.median([q['dg'] for q in pairs(NB, 'gB975') if q['state'] == 'off'])
+PBp = pairs(NB, 'gB975'); loo = [stats([q for q in PBp if q is not x])['eff'] for x in PBp]
+fB = np.mean([np.mean(c['F'][(c['F'] >= 0.935) & (c['F'] <= 0.975)]) for c in NB if np.isfinite(c['gB975'])])
+gBm = np.nanmean([c['gB975'] for c in NB]); pcB = np.nanstd([c['gB975'] for c in NB], ddof=1)
 f1 = np.mean([c['fm'] for c in G1]); f06 = np.mean([c['fm'] for c in N06])
+expB = S06['eff'] * F06 / fB
 exp1 = S06['eff'] * F06 / f1
 rms1 = np.array([1e3 * c['res'].std() for c in G1]); rms06 = np.array([1e3 * c['res'].std() for c in N06])
 pc1 = np.std([c['g'] for c in G1], ddof=1); pc06 = np.std([c['gB'] for c in N06], ddof=1)
@@ -176,12 +193,8 @@ with plt.rc_context(PI):
     figs['pi1'] = img(fig)
 
     # P2 dgamma per pair vs time, with means +- sem bands and a side histogram
-    # whole-coast pairs (notes' own fits) and between-peak pairs (0.935-0.975 Hz, from the independent re-derivation's CSV)
-    TP = {p['pair']: p['t'] for p in pairs(N1)}
-    RV = os.path.join(HERE, '..', 'review_blind_20261218', 'r1_drag_peaks', 'night_pairs.csv')
-    PB = [dict(pair=int(r['pair']) + (14 if r['series'] == 'c' else 0), state=r['laser'], dg=1e6 * float(r['dg']))
-          for r in csv.DictReader(open(RV)) if r['window'] == 'CLEAN-B' and r['flag'] in ('False', '')]
-    for q in PB: q['t'] = TP[q['pair']]
+    # whole-coast pairs and between-peak pairs (0.935-0.975 Hz)
+    PB = PBp
     t0p = min(p['t'] for p in pairs(G1))
     for key, P, ttl in (('pi2', pairs(G1), '12-17/18, whole-coast fits (c-O17, c-O20 out)'),
                         ('pi2b', PB, '12-17/18, fits between the drag peaks, 0.935–0.975 Hz (c-O17 kept)')):
@@ -281,8 +294,11 @@ rows = ''.join(f'<tr><td>{lab}</td><td>{f:.3f}</td><td>{S["n_off"]}/{S["n_on"]}<
                f'<td>{S["off"]:+.2f} ± {S["off_sem"]:.2f}</td><td>{S["sd"]:.2f}</td><td>{S["sd"] * f:.2f}</td><td>{pc:.2f}</td><td>{pc * f:.2f}</td><td>{np.median(rm):.2f}</td></tr>'
                for lab, f, S, pc, rm in (('12-17/18 governor (2 coasts out)', f1, S1, pc1, rms1),
                                          ('12-17/18, c-O17 kept', f1, S1all, np.std([c['g'] for c in N1 if (c['run'], c['name']) != ('c', 'O20')], ddof=1), rms1),
+                                         ('12-17/18 between peaks, 0.935–0.975 Hz (c-O17 kept; headline)', fB, SB, pcB, rms1),
                                          ('12-06/07 (method B at 0.485)', F06, S06, pc06, rms06)))
 html = open(os.path.join(HERE, 'template.html')).read().format(rows=rows, S1=S1, S06=S06, exp1=exp1, f1=f1, n1=len(G1), n06=len(N06),
-                                                                rB=rB, slB0=slB[0], NF=NF, rat=(S1['sd'] * f1) / (S06['sd'] * F06), S1all=S1all, m1=np.median(rms1), m06=np.median(rms06), **figs)
+                                                                rB=rB, slB0=slB[0], NF=NF, rat=(S1['sd'] * f1) / (S06['sd'] * F06), S1all=S1all, SB=SB, SB65=SB65, fB=fB, expB=expB, gBm=gBm, loo0=min(loo), loo1=max(loo), ratB=(SB['sd'] * fB) / (S06['sd'] * F06), scB=SB['sd'] * fB, SBall=SBall, SBno17=SBno17, SBmed=SBmed, sc06=S06['sd'] * F06, m1=np.median(rms1), m06=np.median(rms06), **figs)
 open(sys.argv[1], 'w').write(html); print('->', sys.argv[1])
+print(f"between peaks, all in-band turns: {SBall['eff']:+.2f} ± {SBall['err']:.2f} sd {SBall['sd']:.2f}")
+print(f"between peaks, final passage: eff {SB['eff']:+.2f} ± {SB['err']:.2f} sd {SB['sd']:.2f} n {SB['n_off']}/{SB['n_on']}; 0.965: {SB65['eff']:+.2f} ± {SB65['err']:.2f}; loo {min(loo):+.2f}..{max(loo):+.2f}; fB {fB:.3f} gB {gBm:.1f}")
 print(f"1 Hz: eff {S1['eff']:+.2f} ± {S1['err']:.2f} sd {S1['sd']:.2f}; 12-06: eff {S06['eff']:+.2f} ± {S06['err']:.2f} sd {S06['sd']:.2f}; exp {exp1:.2f}; rms {np.median(rms1):.2f}/{np.median(rms06):.2f}")

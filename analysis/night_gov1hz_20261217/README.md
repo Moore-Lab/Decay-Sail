@@ -18,7 +18,9 @@ skipped). `../coast_length_20261130/readout_fixed_f.py` with `F_E=0.95` (method 
 - Pair readout (Δγ = γ(−) − γ(+), whole-coast fits, no slope correction; f_mean nearly constant): pairs on/off 12/13,
   Δγ off +0.93, on +2.97, laser effect +2.0 ± 1.6 µHz (expected from 12-06: 5.31 × 0.485/0.95 = 2.7 µHz); with c-O17 kept
   −0.28 ± 2.78. Whole-coast γ depends on start speed (r = −0.47). **Headline (Molly 12-18): fits between the drag peaks,
-  0.935-0.975 Hz, c-O17 kept, 13/13 pairs: +2.63 ± 0.87 µHz, pair scatter 2.21 µHz = 2.1e-6 Hz/s** (`../review_blind_20261218/README.md`).
+  0.935-0.975 Hz, each coast's last pass through the band, 13/13 pairs: +2.68 ± 0.88 µHz, pair scatter 2.25 µHz = 2.1e-6 Hz/s**
+  (`notes.py`). The last-pass rule keeps c-O17's early dip out; every in-band turn gives +1.86 ± 1.09 (scatter 2.77), dropping c-O17's
+  pair +2.52 ± 0.89. Rule chosen after seeing c-O17 (lowest scatter; Molly 12-18). Reviewer: +2.63 ± 0.87 (`../review_blind_20261218/README.md`).
   Whole-coast pair scatter 4.0 µHz = 3.8e-6 Hz/s, vs 1.21e-6 Hz/s on 12-06 (2.50 µHz × 0.485, speed-corrected): 3.2× worse
   in torque units; between the peaks 1.7×.
 - Per-coast residual of ln f about a straight line (after 120 s): rms 1.5e-3 (~1.4 mHz), the same rate wander seen on the

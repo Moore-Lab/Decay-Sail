@@ -5,19 +5,19 @@ Read this, then the three READMEs below. Labels M/D/A as in CLAUDE.md. Nothing h
 ## State
 - Night 12-17/18 done: `coast_series.py` (branch `cgov` 5d68abf, pushed), governor to 1 Hz, 420 s coasts, laser off,on,on,off.
   Series b (27 coasts, false watchdog stop 04:05 from a 24 s tracker write stall under memory pressure) + resume c (28 coasts).
-  Data on Dropbox `spinup/2026-12-17/laser/night_gov1hz{,_b,_c}`; LES/PD fetched for the 12-17 free coast (`coast_1hz/fe/`) and
-  b O01-O04 (`night_gov1hz_b/fe/`).
+  Data on Dropbox `spinup/2026-12-17/laser/night_gov1hz{,_b,_c}`; LES/PD fetched for the 12-17 free coast (`coast_1hz/fe/`); 12-18
+  16:34 worker2 fetched LES + OUTS V1-V4 OUT_DQ/SWSTAT + PD + LASER for all of b (FE 1481623500-1481640200, incl. series a) and c
+  (FE 1481650000-1481667000), and LES for 11-27 and 11-28 (into each run's `fe/`; `fetch_log_les_20261218.txt`). Not analysed yet.
 - Hardware at rest, all outputs off. worker2 session (bridge "Nd2_alt_900 laser coast run") holds a prepared go set (upload 2 cited
-  stator_detent videos, then delete 8 hash-verified old videos, 31 GB); waits for Molly's typed go there. worker2 62 GB free.
-- Committed on main (not pushed): 44f1149 and the follow-up commit with this file (notes, `../bounce_vs_gamma_20261218/`,
-  `../mode128_20261218/`, `../coast_1hz_20261217/`, `long_coast.py --fmax`). Ask Molly before pushing.
+  stator_detent videos, then delete 8 hash-verified old videos, 31 GB); waits for Molly's typed go there. worker2 60 GB free.
+- Pushed to origin/main through 48e7262 (12-18 review). Later edits to these notes: see `git log`.
 
 ## Results (D; 1 and 3 re-derived independently 12-18, `../review_blind_20261218/README.md`)
 1. **Drag peaks at f ≈ 12.77 Hz / n** (free coast n = 14-19, n = 20 marginal, none at n ≥ 21; second series ~12.91/n). Local γ up
    to 2.9× (15-turn) / 4.3× (5-turn). 1 Hz coasts cross n = 13 (0.983) and 14 (0.912); fits avoiding them cut the pair scatter 2-3×.
-   **Headline (Molly 12-18): between the peaks, 0.935-0.975 Hz, c-O17 kept: laser effect +2.63 ± 0.87 µHz** (expected 2.7), pair
-   scatter 2.21 µHz = 2.1e-6 Hz/s (1.7× 0.47 Hz). Code: `../review_blind_20261218/r1_drag_peaks/` (night*.py); not yet in `notes.py`
-   (the notes read its `night_pairs.csv`).
+   **Headline (Molly 12-18): between the peaks, last pass through 0.935-0.975 Hz: laser effect +2.68 ± 0.88 µHz** (expected 2.7), pair
+   scatter 2.25 µHz = 2.1e-6 Hz/s (1.8× 0.47 Hz). Computed in `notes.py` (BANDS). Last-pass rule keeps c-O17's early dip out
+   (every in-band turn: +1.86 ± 1.09); chosen for lowest scatter after seeing c-O17.
 2. **12.8 Hz not seen in LES** during the free coast (no fixed line; harmonics passing 12.8 don't grow; ≤1.3× bump at 12.95-13.0).
    Open: rotor motion LES misses vs external ~12.8 Hz disturbance (local γ dips before several peaks). Molly doesn't know of a
    ~12.8 Hz (768 rpm) source.

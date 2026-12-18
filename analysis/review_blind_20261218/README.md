@@ -37,7 +37,7 @@ folders, readouts, logs or helpers. **Blindness caveat:** both had the commit su
 | quiet-band γ | 210 ± 10 µHz (0.93–0.975) | 210.0 µHz (0.935–0.975) | agree |
 | whole-coast scatter, c-O17 out | 4.03 µHz, 13/12 pairs | 4.33 µHz (c pair 9 dropped, 13/12) | agree within window difference |
 | whole-coast, c-O17 kept | −0.28 ± 2.78, scatter 7.09 | +0.16 ± 2.78, scatter 7.09 | agree |
-| quiet-band laser effect | +2.5 ± 0.9 µHz, scatter 2.3 (scratch script) | 0.935–0.975: +2.63 ± 0.87, scatter 2.21 µHz = 2.12e-6 Hz/s at 0.955 Hz; 0.935–0.965: +2.87 ± 1.02; median-based +1.7 to +2.3; c-O17 **kept** | agree; does not need the c-O17 exclusion |
+| quiet-band laser effect | +2.5 ± 0.9 µHz, scatter 2.3 (scratch script) | 0.935–0.975: +2.63 ± 0.87, scatter 2.21 µHz = 2.12e-6 Hz/s at 0.955 Hz; 0.935–0.965: +2.87 ± 1.02; median-based +1.7 to +2.3; c-O17 **kept** | agree. But c-O17's early dip is out of R1's fit only because 8-turn smoothing lifts it above 0.975 Hz; with every in-band turn (`notes.py`) +1.86 ± 1.09, with the last-pass rule +2.68 ± 0.88 (c-O17 γ 207.1 vs R1 207.2) |
 | whole-coast γ vs start f | not mentioned ("no speed correction") | r = −0.52, slope −345 ± 80 µHz/Hz; clean windows show none | supervisor: vs f at field-off + 20 s, earlier γ (c-O17, c-O20 out, 53) r = −0.47; R1 γ with c-O17 in (54) r = −0.27, clean-B r = −0.05. New: whole-coast 1 Hz numbers are not speed-corrected |
 | skip means 222/226/233 µHz | — | not re-derived | — |
 
