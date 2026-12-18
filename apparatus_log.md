@@ -18,6 +18,7 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 - Did: two reviewer agents re-derived the drag peaks (12-17 free coast + 12-17/18 night) and the 33.5 Hz bounce vs pair Δγ (12-04/05) from raw Dropbox data with their own code, without reading the earlier analysis. No hardware, no FE fetch.
 - Saw: comparison tables in the link; the notes were corrected from them.
+- Also (worker agents, analysis only): scatter vs fit-window length at 0.47 Hz `analysis/scatter_window_20261218/`; 33.5 Hz line absent on 11-27/28 `analysis/bounce_repeat_20261218/`; per-coast scatter budget, 5 nights `analysis/scatter_budget_20261218/`. LES for 12-17/18 b+c and 11-27/28 fetched by worker2 (no go needed, copy-only upload).
 - Link: `analysis/review_blind_20261218/README.md`; notes regenerated, `python3 analysis/night_gov1hz_20261217/notes.py analysis/night_gov1hz_20261217/notes_20261218.html`.
 
 ### 2026-12-17 (local, EST) — Governor tests G-a … G-c2: Demux B/C swap fixed, governor holds 1.00 Hz (live, worker2 session on Molly's typed go)

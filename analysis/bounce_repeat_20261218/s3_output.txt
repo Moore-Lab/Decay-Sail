@@ -1,0 +1,17 @@
+  night   ch  stack_max_in_33_34  stack_mean_ref  stack_sd_ref   peak_f  lim5sigma_rms_counts    bg_asd
+0  1127  PIT            1.022481        0.969976      0.016065  34.1250              0.017092  0.196966
+1  1127  YAW            1.010167        0.971355      0.016160  33.1875              0.017486  0.200914
+2  1127  SUM            1.028385        1.003138      0.013637  33.1250              0.000454  0.005684
+3  1128  PIT            1.040862        0.970019      0.015930  33.3750              0.017092  0.197791
+4  1128  YAW            1.038909        0.972434      0.013900  33.5000              0.015923  0.197265
+5  1128  SUM            1.033664        1.001125      0.014088  33.0625              0.000462  0.005680
+
+1127: laser effect raw 5.986e-06 +- 1.58e-06 scatter 5.697e-06; speed: r=-0.888 spearman -0.828 slope -4.571e-04 perm p=0.00005; halves -0.75/-0.94 on -0.92 off -0.85
+   after speed: scatter(dof-corr) 2.641e-06, effect 4.686e-06 +- 7.32e-07; sd of dfmean 0.0111 Hz; laser on-off of dfmean -0.93 sigma; lag1 resid 0.19
+   pair means on/off {'off': -3.4286009915961536e-06, 'on': 2.557472082342305e-06}  order +-/-+ n/a; dir of first coast: {1: 52}
+
+1128: laser effect raw 7.165e-06 +- 1.36e-06 scatter 4.890e-06; speed: r=-0.870 spearman -0.830 slope -3.767e-04 perm p=0.00005; halves -0.91/-0.85 on -0.88 off -0.86
+   after speed: scatter(dof-corr) 2.432e-06, effect 6.364e-06 +- 6.75e-07; sd of dfmean 0.0112 Hz; laser on-off of dfmean -0.68 sigma; lag1 resid 0.08
+   pair means on/off {'off': -4.1394333809269286e-06, 'on': 3.0256301135499956e-06}  order +-/-+ n/a; dir of first coast: {1: 26, -1: 26}
+
+combined (night-wise laser-demeaned): r speed -0.876766215742513 slope -0.00041607840769847867

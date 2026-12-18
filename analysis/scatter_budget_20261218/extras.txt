@@ -1,0 +1,13 @@
+(a) coast-level residual of gamma about a per-direction linear time trend + f_mean + laser-state offset (per night, per direction), uHz
+  1127: sd per-coast resid 2.03; partner (same pair) corr rho=+0.21 (p=0.14, n=52); lag-1 acf (coast order) +0.12, lag-2 -0.09; lag-1 within direction -0.09; sd(pair diff of resid)=2.54 vs sqrt(2)*sd=2.87
+  1128: sd per-coast resid 1.57; partner (same pair) corr rho=-0.11 (p=0.46, n=52); lag-1 acf (coast order) -0.09, lag-2 -0.20; lag-1 within direction +0.04; sd(pair diff of resid)=2.33 vs sqrt(2)*sd=2.22
+  1204: sd per-coast resid 1.84; partner (same pair) corr rho=-0.01 (p=0.93, n=52); lag-1 acf (coast order) -0.05, lag-2 -0.00; lag-1 within direction +0.00; sd(pair diff of resid)=2.61 vs sqrt(2)*sd=2.60
+  1206: sd per-coast resid 1.92; partner (same pair) corr rho=+0.24 (p=0.09, n=52); lag-1 acf (coast order) +0.08, lag-2 -0.21; lag-1 within direction -0.02; sd(pair diff of resid)=2.38 vs sqrt(2)*sd=2.72
+  1217: sd per-coast resid 1.65; partner (same pair) corr rho=+0.09 (p=0.68, n=26); lag-1 acf (coast order) +0.11, lag-2 +0.01; lag-1 within direction -0.02; sd(pair diff of resid)=2.25 vs sqrt(2)*sd=2.33
+(b) 1 Hz night, excluding c-O17 as well (notes.py G1 set): pair scatter and speed slope
+  with O17: n=26 sd about state means 2.25; +speed 2.29 (slope +24.3 uHz/Hz)
+  without O17: n=25 sd about state means 2.26; +speed 2.31 (slope -13.7 uHz/Hz)
+(c) 30-37 Hz covariate (z-scored within night) trained on the OTHER bounce night only (1204 <-> 1217), SUM / YAW / PIT channels
+  SUM: test 1204: sd before 2.75 -> after 2.42 (z-slope from other night -0.72 uHz/sd); test 1217: sd before 2.25 -> after 2.27 (z-slope from other night -1.51 uHz/sd)
+  YAW: test 1204: sd before 2.75 -> after 2.45 (z-slope from other night -0.65 uHz/sd); test 1217: sd before 2.25 -> after 2.32 (z-slope from other night -1.49 uHz/sd)
+  PIT: test 1204: sd before 2.75 -> after 2.45 (z-slope from other night -0.61 uHz/sd); test 1217: sd before 2.25 -> after 2.37 (z-slope from other night -1.56 uHz/sd)
