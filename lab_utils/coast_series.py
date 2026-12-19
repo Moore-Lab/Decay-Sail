@@ -66,6 +66,12 @@ GOVERNOR TO --gov-to Hz (2026-12-17, branch cgov; off unless --gov-to is given):
     --gov-brake-s s, so brake_offsets reverses from a speed it can handle. A governor run that stops on anything but its
     duration stops the series, and so do two steps in a row short of 0.9 x --gov-to. govern_feed sets and restores the V2/V3/V4 output bits itself.
     12-17 live: dir +1 with --lead 0.03,0.03 took 0.544 -> 1.002 Hz in 7 turns (G-c2); --lead 0.10 braked (G-c).
+    --gov-pattern on,off,... (2026-12-19, branch cgov-pattern; needs --gov-to): the governor state per PAIR, cycled like
+    --laser-pattern. An 'on' pair is as above. An 'off' pair is the no-governor recipe (12-04/12-06, day_nogov 12-19):
+    brake_offsets spin-up or reversal to --spin-to, no governor at all, and a same-direction step is a brake_offsets
+    spin-up, not the governor. series.csv gets a 'gov' column (on/off; '-' without --gov-to). With --order alt and
+    --laser-pattern off,on,on,off use on,on,off,off so laser x gov, order x gov and laser x order are each balanced per
+    4-pair cycle (--plan prints the tables and warns if a pairwise table is unbalanced).
     Both orders write the same files. series.csv has five extra columns (pair, pos, order, spinup_type, spinup_s) and
     coast_On.txt five extra lines; readouts must take a coast's direction from its `dir` column / line, not from the
     step number's parity (lab_utils/coast_readout/ does).
@@ -218,13 +224,41 @@ def plan_steps(pairs, first_dir, order):
     return steps
 
 
-def print_plan(steps, pattern):
-    """One line per step, then the laser-state x order balance (for the run plan / --plan)."""
+def gov_pattern_list(a):
+    """--gov-pattern as a list of 'on'/'off' (empty: no pattern). Validates; requires --gov-to."""
+    pat = [s.strip() for s in a.gov_pattern.split(',')] if a.gov_pattern else []
+    bad = [s for s in pat if s not in ('on', 'off')]
+    if bad:
+        raise SystemExit(f'--gov-pattern entries must be on/off, got {bad}')
+    if pat and not a.gov_to:
+        raise SystemExit('--gov-pattern needs --gov-to')
+    return pat
+
+
+def gov_state(a, gpat, pair):
+    """'on' / 'off' for this pair ('-' when the governor is not in use at all)."""
+    if not a.gov_to:
+        return '-'
+    if not gpat:
+        return 'on'
+    return gpat[(pair - 1) % len(gpat)]
+
+
+def _table(keys, counts):
+    return ', '.join(f'{" ".join(k)}: {counts.get(k, 0)}' for k in keys)
+
+
+def print_plan(steps, pattern, gpat=None, a=None):
+    """One line per step, then the laser-state x order balance (for the run plan / --plan); with a governor pattern
+    also the (laser, gov), (order, gov) and (laser, gov, order) tables, a warning for any unbalanced pairwise table, and
+    what the first step of a pair does at each gov on/off transition."""
+    gpat = gpat or []
+    gov_of = (lambda pair: gov_state(a, gpat, pair)) if a is not None else (lambda pair: '-')
     print(f'  plan: {len(steps)} coasts, order {"".join("+" if s["dir"] > 0 else "-" for s in steps)}')
     for s in steps:
         las = pattern[(s['pair'] - 1) % len(pattern)] if pattern else '-'
         print(f'    {s["name"]} pair {s["pair"]:2d} pos {s["pos"]} dir {s["dir"]:+d} order {s["order"]} '
-              f'spin-up {s["spin_type"]:8s} laser {las}')
+              f'spin-up {s["spin_type"]:8s} laser {las}' + (f' gov {gov_of(s["pair"])}' if gpat else ''))
     if pattern:
         combos = {}
         for s in steps:
@@ -232,6 +266,45 @@ def print_plan(steps, pattern):
                 key = (pattern[(s['pair'] - 1) % len(pattern)], s['order'])
                 combos[key] = combos.get(key, 0) + 1
         print('  pairs per (laser, order): ' + ', '.join(f'{k[0]} {k[1]}: {v}' for k, v in sorted(combos.items())))
+    if gpat:
+        firsts = [s for s in steps if s['pos'] == 1]
+        las = (lambda pair: pattern[(pair - 1) % len(pattern)] if pattern else '-')
+        c3, c_lg, c_og, c_lo = {}, {}, {}, {}
+        for s in firsts:
+            l, g, o = las(s['pair']), gov_of(s['pair']), s['order']
+            for dct, key in ((c3, (l, g, o)), (c_lg, (l, g)), (c_og, (o, g)), (c_lo, (l, o))):
+                dct[key] = dct.get(key, 0) + 1
+        lv = sorted(set(las(s['pair']) for s in firsts)); gv = sorted(set(gov_of(s['pair']) for s in firsts))
+        ov = sorted(set(s['order'] for s in firsts))
+        print('  pairs per (laser, gov): ' + _table([(l, g) for l in lv for g in gv], c_lg))
+        print('  pairs per (order, gov): ' + _table([(o, g) for o in ov for g in gv], c_og))
+        print('  pairs per (laser, order): ' + _table([(l, o) for l in lv for o in ov], c_lo))
+        print('  pairs per (laser, gov, order): ' + _table([(l, g, o) for l in lv for g in gv for o in ov], c3))
+        for nm, keys, cnt in (('laser x gov', [(l, g) for l in lv for g in gv], c_lg),
+                              ('order x gov', [(o, g) for o in ov for g in gv], c_og),
+                              ('laser x order', [(l, o) for l in lv for o in ov], c_lo)):
+            vals = [cnt.get(k, 0) for k in keys]
+            if len(set(vals)) > 1:
+                print(f'  ! WARNING: {nm} is unbalanced over the planned pairs ({_table(keys, cnt)}): choose the pair count '
+                      f'as a multiple of the pattern periods')
+        seen = set()
+        print('  gov transitions (first step of a pair, from the previous coast\'s end state):')
+        for s in firsts:
+            if s['pair'] == 1:
+                continue
+            key = (gov_of(s['pair'] - 1), gov_of(s['pair']))
+            if key in seen:
+                continue
+            seen.add(key)
+            g = key[1]
+            if s['spin_type'] == 'same':
+                what = ('governor only from the coast\'s end rate (brake_offsets spin-up first if below 0.9 x --gov-to, '
+                        'then the governor)' if g == 'on' else
+                        'brake_offsets spin-up to --spin-to from the coast\'s end rate (no governor)')
+            else:
+                what = ('governor brake to --gov-brake-to (skipped with --gov-brake-s 0), brake_offsets reversal, '
+                        'governor run-up to --gov-to' if g == 'on' else 'brake_offsets reversal to --spin-to (no governor)')
+            print(f'    {key[0]} -> {key[1]} (e.g. {s["name"]}, {s["spin_type"]}): {what}')
     n_same = sum(s['spin_type'] == 'same' for s in steps)
     n_rev = sum(s['spin_type'] == 'reversal' for s in steps)
     print(f'  spin-ups: 1 first, {n_rev} reversal, {n_same} same-direction')
@@ -358,6 +431,8 @@ def main():
                    help='govern_feed --pband (Hz, fraction of ftarget) for the run up (default: its own, 0.12); the governor brake is unchanged')
     p.add_argument('--gov-wdog', type=float, default=None,
                    help='govern_feed --wdog (s without an accepted sample before the block trips) for every governor run (default: its own, 0.5)')
+    p.add_argument('--gov-pattern', default='', help='per-pair governor states, cycled like --laser-pattern, e.g. on,on,off,off '
+                   '(needs --gov-to; default: every pair on). off = the no-governor recipe for that pair (2026-12-19)')
     p.add_argument('--gov-brake-to', type=float, default=0.45, help='Hz: governor brake target before a reversal (default 0.45)')
     p.add_argument('--gov-brake-lead', default=None, help='govern_feed --lead for the governor brake (default: --gov-lead)')
     p.add_argument('--gov-brake-s', type=float, default=30.0, help='s of governor braking (default 30)')
@@ -368,7 +443,10 @@ def main():
         pattern = [s.strip() for s in a.laser_pattern.split(',')] if a.laser_pattern else []
         print(f'coast_series plan: {a.pairs} pairs, order {a.order}, first dir {a.first_dir:+d}, coast {a.coast:g} s'
               + (f', laser pattern {",".join(pattern)}' if pattern else ''))
-        print_plan(plan_steps(a.pairs, a.first_dir, a.order), pattern)
+        gpat = gov_pattern_list(a)
+        if gpat:
+            print(f'  governor pattern per pair {",".join(gpat)} (cycled)')
+        print_plan(plan_steps(a.pairs, a.first_dir, a.order), pattern, gpat, a)
         return 0
     signal.signal(signal.SIGTERM, _sigexit)
     signal.signal(signal.SIGHUP, _sigexit)
@@ -418,10 +496,14 @@ def series(a, rd, laser):
     if laser.pattern:
         print(f'  laser pattern per pair {",".join(laser.pattern)} (cycled); on {a.laser_on:g} / off {a.laser_off:g}; '
               f'settle {a.laser_settle:g} s; start value {laser.start} (restored on exit)')
+    gpat = gov_pattern_list(a)
+    if gpat:
+        print(f'  governor pattern per pair {",".join(gpat)} (cycled); off = no governor for that pair')
     steps = plan_steps(a.pairs, a.first_dir, a.order)
-    if a.order != 'fixed':
-        print(f'  order {a.order}: pairs alternate + - / - +; same direction across pair boundaries')
-        print_plan(steps, laser.pattern)
+    if a.order != 'fixed' or gpat:
+        if a.order != 'fixed':
+            print(f'  order {a.order}: pairs alternate + - / - +; same direction across pair boundaries')
+        print_plan(steps, laser.pattern, gpat, a)
     print('=' * 72)
     st0 = rd.state()
     if not offsets_zero(st0):
@@ -431,30 +513,34 @@ def series(a, rd, laser):
     sf = open(sfile, 'a', buffering=1)
     if new:
         sf.write('name,dir,spin_start_host,field_off_host,coast_end_host,fe_gps_field_off,stop_reason,last_turns_hz,'
-                 'on_target,free_gb,pair,pos,order,spinup_type,spinup_s\n')
+                 'on_target,free_gb,pair,pos,order,spinup_type,spinup_s,gov\n')
     end_why = 'pairs done'
     last_dir = a.first_dir
+    last_gov = gov_state(a, gpat, 1)
     n_short = 0                                   # consecutive steps where the governor fell short of --gov-to
     for s in steps:
         i, name, d, pair = s['i'], s['name'], s['dir'], s['pair']
+        gov = gov_state(a, gpat, pair)                # 'on': governor pair; 'off': no-governor recipe; '-': no --gov-to
+        use_gov = gov == 'on'
         extra = f'{pair},{s["pos"]},{s["order"]},{s["spin_type"]}'
         if stop_requested(a):
             end_why = 'STOP file'; break
         if free_gb(a.outdir) < a.min_free_gb:
             end_why = f'free disk below {a.min_free_gb:g} GB'; break
         print(f'\n--- {name}: spin-up dir {d:+d}  ({time.strftime("%H:%M:%S")}, step {i}/{n_steps}'
-              f'{"" if a.order == "fixed" else ", pair %d pos %d %s" % (pair, s["pos"], s["spin_type"])}) ---', flush=True)
+              f'{"" if a.order == "fixed" else ", pair %d pos %d %s" % (pair, s["pos"], s["spin_type"])}'
+              f'{"" if gov == "-" else ", gov " + gov}) ---', flush=True)
         if s['pos'] == 1:
             laser.set_for_pair(pair)
         t_start = time.time()
         gov_txt, reason, turns, ok, need_spin = '', '', '', True, True
-        if a.gov_to and s['spin_type'] == 'reversal':      # brake the current rotation first
+        if use_gov and s['spin_type'] == 'reversal':      # brake the current rotation first
             r, rates, rc = run_gov(a, last_dir, a.gov_brake_to, min(0.40, a.gov_brake_to - 0.02), a.gov_brake_s,
                                    os.path.join(a.outdir, f'console_{name}_govbrake.txt'), lead=a.gov_brake_lead)
             gov_txt += f'brake {r} {rates[-1:]}; '
             if r not in ('duration', 'dry') or not outputs_off(settled_state(rd)):
                 reason, ok = f'governor brake: {r}', False
-        if ok and a.gov_to and s['spin_type'] == 'same':   # already turning this way: governor only
+        if ok and use_gov and s['spin_type'] == 'same':   # already turning this way: governor only
             r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'),
                                    level=a.gov_level, pband=a.gov_pband)
             gov_txt += f'up {r} {rates[-1:]}; '
@@ -467,7 +553,7 @@ def series(a, rd, laser):
         if ok and need_spin:
             reason, turns, rc = run_brake(a, spin_recipe(a) + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(d)], os.path.join(a.outdir, f'console_{name}.txt'))
             ok = reason.startswith('on target') or reason in ('duration', 'dry')
-            if ok and a.gov_to:
+            if ok and use_gov:
                 r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'),
                                    level=a.gov_level, pband=a.gov_pband)
                 gov_txt += f'up {r} {rates[-1:]}; '
@@ -491,9 +577,10 @@ def series(a, rd, laser):
         if not offsets_zero(st):
             reason, ok = reason + ' + OFFSET NONZERO AFTER RUN: ' + fmt_state(st), False
         last_dir = d
+        last_gov = gov
         if not ok:
             sf.write(f'{name},{d},{t_start:.3f},{t_off:.3f},,{g_off},"{reason}","{turns}",0,{free_gb(a.outdir):.1f},'
-                     f'{extra},{t_off - t_start:.1f}\n')
+                     f'{extra},{t_off - t_start:.1f},{gov}\n')
             print(f'\n! SERIES STOPPED at {name}: {reason}. No more runs and no final brake; the rotor coasts free.')
             print('  End state ' + fmt_state(st))
             return 2
@@ -501,7 +588,7 @@ def series(a, rd, laser):
         cf.write(f'field_off_host {t_off:.9f}\nfe_gps_field_off {g_off}\ndir {d}\nstop {reason}\n'
                  f'end_state {fmt_state(st)}\n' + (f'laser {laser.state}\n' if laser.pattern else '')
                  + f'pair {pair}\npos {s["pos"]}\norder {s["order"]}\nspinup_type {s["spin_type"]}\n'
-                 f'spinup_s {t_off - t_start:.1f}\n'); cf.flush()
+                 f'spinup_s {t_off - t_start:.1f}\ngov {gov}\n'); cf.flush()
         laser.log(pair, f'coast_start {name}', laser.state, None)
         print(f'  {name}: {"on target" if on_target else reason}; coasting {a.coast:g} s (nothing written)', flush=True)
         asked = coast(a, a.coast)
@@ -509,13 +596,13 @@ def series(a, rd, laser):
         cf.write(f'coast_end_host {t_end:.9f}\nfe_gps_coast_end {rd.gps()}\n'); cf.close()
         laser.log(pair, f'coast_end {name}', laser.state, None)
         sf.write(f'{name},{d},{t_start:.3f},{t_off:.3f},{t_end:.3f},{g_off},"{reason}","{turns}",{int(on_target)},'
-                 f'{free_gb(a.outdir):.1f},{extra},{t_off - t_start:.1f}\n')
+                 f'{free_gb(a.outdir):.1f},{extra},{t_off - t_start:.1f},{gov}\n')
         if asked:
             end_why = 'STOP file'; break
     print(f'\n--- series ends: {end_why} ({time.strftime("%H:%M:%S")}) ---')
     if a.no_final_brake:
         print('  no final brake (--no-final-brake): rotor left coasting'); return 0
-    if a.gov_to:
+    if last_gov == 'on':                          # governor brake only if the last pair used the governor
         r, rates, rc = run_gov(a, last_dir, a.gov_brake_to, min(0.40, a.gov_brake_to - 0.02), a.gov_brake_s,
                                os.path.join(a.outdir, 'console_final_govbrake.txt'), lead=a.gov_brake_lead)
         print(f'  final governor brake: {r} {rates[-1:]}')
