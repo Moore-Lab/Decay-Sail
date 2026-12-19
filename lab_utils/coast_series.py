@@ -270,11 +270,16 @@ def settled_state(rd, wait=3.0):
     return st
 
 
-def run_gov(a, d, ftarget, fmin, secs, console, lead=None):
-    """One govern_feed run, outputs on. -> (stop reason, last turn rates along d, rc)."""
+def run_gov(a, d, ftarget, fmin, secs, console, lead=None, level=None, pband=None):
+    """One govern_feed run, outputs on. -> (stop reason, last turn rates along d, rc).
+    level / pband (None = govern_feed's own defaults) are passed as --level / --pband."""
     cmd = [sys.executable, a.gov_script, 'run', '--enable', '--enable-outputs', '--dir', str(d), '--ftarget', f'{ftarget:g}',
            '--fmin', f'{fmin:g}', '--lead', lead or a.gov_lead, '--duration', f'{secs:g}', '--ncc-min', f'{a.gov_ncc_min:g}',
            '--outdir', a.outdir] + (['--live'] if a.live else [])
+    if level is not None:
+        cmd += ['--level', f'{level:g}']
+    if pband is not None:
+        cmd += ['--pband', f'{pband:g}']
     with open(console, 'w') as fh:
         fh.write('# ' + ' '.join(cmd) + '\n'); fh.flush()
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
@@ -344,6 +349,10 @@ def main():
     p.add_argument('--gov-s', type=float, default=30.0, help='s of governor run up to --gov-to (default 30)')
     p.add_argument('--gov-lead', default='0.03,0.03', help='govern_feed --lead POS,NEG (default 0.03,0.03, G-c2)')
     p.add_argument('--gov-fmin', type=float, default=0.48, help='govern_feed --fmin for the run up (default 0.48)')
+    p.add_argument('--gov-level', type=float, default=None,
+                   help='govern_feed --level (counts at full push) for the run up (default: its own, 3200); the governor brake is unchanged')
+    p.add_argument('--gov-pband', type=float, default=None,
+                   help='govern_feed --pband (Hz, fraction of ftarget) for the run up (default: its own, 0.12); the governor brake is unchanged')
     p.add_argument('--gov-brake-to', type=float, default=0.45, help='Hz: governor brake target before a reversal (default 0.45)')
     p.add_argument('--gov-brake-lead', default=None, help='govern_feed --lead for the governor brake (default: --gov-lead)')
     p.add_argument('--gov-brake-s', type=float, default=30.0, help='s of governor braking (default 30)')
@@ -397,7 +406,8 @@ def series(a, rd, laser):
           f'first dir {a.first_dir:+d}; ncc-min {a.ncc_min:g}; {"LIVE" if a.live else "DRY (brake_offsets without --live)"}')
     print('  spin: ' + ' '.join(spin_recipe(a)))
     if a.gov_to:
-        print(f'  governor: to {a.gov_to:g} Hz in {a.gov_s:g} s (lead {a.gov_lead}, fmin {a.gov_fmin:g}); before reversals '
+        lp = ''.join(f', {k} {v:g}' for k, v in (('level', a.gov_level), ('pband', a.gov_pband)) if v is not None)
+        print(f'  governor: to {a.gov_to:g} Hz in {a.gov_s:g} s (lead {a.gov_lead}, fmin {a.gov_fmin:g}{lp}); before reversals '
               f'and the final brake: brake to {a.gov_brake_to:g} Hz in {a.gov_brake_s:g} s (lead {a.gov_brake_lead or a.gov_lead})')
     print(f'  outdir {a.outdir}; free {free_gb(a.outdir):.1f} GB; touch {os.path.join(a.outdir, "STOP")} to end early')
     if laser.pattern:
@@ -440,7 +450,8 @@ def series(a, rd, laser):
             if r not in ('duration', 'dry') or not outputs_off(settled_state(rd)):
                 reason, ok = f'governor brake: {r}', False
         if ok and a.gov_to and s['spin_type'] == 'same':   # already turning this way: governor only
-            r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'))
+            r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'),
+                                   level=a.gov_level, pband=a.gov_pband)
             gov_txt += f'up {r} {rates[-1:]}; '
             if r not in ('duration', 'dry'):
                 reason, ok = f'governor: {r}', False
@@ -452,7 +463,8 @@ def series(a, rd, laser):
             reason, turns, rc = run_brake(a, spin_recipe(a) + ['--ncc-min', f'{a.ncc_min:g}', '--dir', str(d)], os.path.join(a.outdir, f'console_{name}.txt'))
             ok = reason.startswith('on target') or reason in ('duration', 'dry')
             if ok and a.gov_to:
-                r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'))
+                r, rates, rc = run_gov(a, d, a.gov_to, a.gov_fmin, a.gov_s, os.path.join(a.outdir, f'console_{name}_gov.txt'),
+                                   level=a.gov_level, pband=a.gov_pband)
                 gov_txt += f'up {r} {rates[-1:]}; '
                 if r not in ('duration', 'dry'):
                     reason, ok = f'governor: {r}', False
