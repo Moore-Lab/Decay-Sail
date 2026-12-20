@@ -35,7 +35,7 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ### 2026-12-18/19 (local, EST) — Check 2 passed; governed night at 0.48 Hz, 17 pairs, stopped 03:52 on a watchdog trip (live, worker2 session on Molly's typed go)
 
-- Ran: check 2 (below) passed; the night auto-started (first launch 23:04 stopped by the pre-launch rotor gate, rotor still coasting), 23:09-03:52. Stopped by the governor watchdog (4 consecutive missed updates); afterwards `--gov-wdog 1.0` (cgov e9c8732). Dropout survey: Dropbox `spinup/2026-12-18/laser/gov_dropouts_20261219.md`.
+- Ran (worker2, cgov 97b04d1): check 2 (below) passed; night `coast_series.py --spin-fast --coast 420 --pairs 33 --order alt --laser-pattern off,on,on,off --laser-on 1000 --laser-off 0 --laser-settle 30 --ncc-min 0.62 --level 3200 --c-assumed-by-motion 0.030,0.0 --gov-to 0.48 --gov-fmin 0.40 --gov-ncc-min 0.7 --gov-brake-lead 0.10,0.10 --gov-brake-s 0 --gov-level 1600 --gov-pband 0.30 --first-dir 1 --no-final-brake --live`, launched 23:07:46 (FE GPS 1481708785; the 23:04:30 launch was refused by the driver's pre-launch rotor gate, which worker2 then widened 0.10 -> 0.50 Hz), ran to 03:52. Stopped by the governor watchdog (4 consecutive missed updates); afterwards `--gov-wdog 1.0` (cgov e9c8732). Dropout survey: Dropbox `spinup/2026-12-18/laser/gov_dropouts_20261219.md`.
 - Saw (M): 35 coasts, 17 pairs; pair speed-difference sd 0.4 mHz; laser effect +3.74 ± 1.28 µHz (sd 2.63). Laser PD within-block sd 1.1 (vs ~0.6 on earlier nights); cause not known.
 - Data: Dropbox `spinup/2026-12-18/laser/night_gov048/`. Analysis `analysis/weekend_gov_20261219/README.md`.
 
