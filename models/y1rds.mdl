@@ -6,7 +6,7 @@ Model {
     NumRootInports	    0
     NumRootOutports	    0
     ParameterArgumentNames  ""
-    ComputedModelVersion    "1.231"
+    ComputedModelVersion    "1.234"
     NumModelReferences	    0
     NumTestPointedSignals   0
     NumProvidedFunctions    0
@@ -18,7 +18,7 @@ Model {
     IsExportFunctionModel   0
     IsArchitectureModel	    0
     NumParameterArguments   0
-    NumExternalFileReferences 16
+    NumExternalFileReferences 46
     ExternalFileReference {
       Reference		      "cdsAdcx0/ADC0"
       Path		      "y1rds/ADC0"
@@ -71,6 +71,186 @@ Model {
       Reference		      "cdsEpicsBinIn/Subsystem"
       Path		      "y1rds/OUTS/DRVON"
       SID		      "1221"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsFunctionCall/Subsystem"
+      Path		      "y1rds/OUTS/GOV"
+      SID		      "1292"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsOut/Subsystem"
+      Path		      "y1rds/OUTS/GOV_AGE"
+      SID		      "1299"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_DIR"
+      SID		      "1273"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_ENABLE"
+      SID		      "1272"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsOut/Subsystem"
+      Path		      "y1rds/OUTS/GOV_FMEAN"
+      SID		      "1295"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_FMIN"
+      SID		      "1280"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_FTARGET"
+      SID		      "1274"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsOut/Subsystem"
+      Path		      "y1rds/OUTS/GOV_GAIN"
+      SID		      "1297"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_LEADN"
+      SID		      "1278"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_LEADP"
+      SID		      "1277"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_LEVEL"
+      SID		      "1275"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_MAP_C16"
+      SID		      "1286"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_MAP_C8"
+      SID		      "1284"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_MAP_K0"
+      SID		      "1283"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_MAP_S16"
+      SID		      "1287"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_MAP_S8"
+      SID		      "1285"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_MINPUSH"
+      SID		      "1282"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsOut/Subsystem"
+      Path		      "y1rds/OUTS/GOV_NACC"
+      SID		      "1298"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_OMEGA"
+      SID		      "1269"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_PBAND"
+      SID		      "1276"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_SEQ"
+      SID		      "1270"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_SHIFT_A"
+      SID		      "1288"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_SHIFT_B"
+      SID		      "1289"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_SHIFT_C"
+      SID		      "1290"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsOut/Subsystem"
+      Path		      "y1rds/OUTS/GOV_STATE"
+      SID		      "1296"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_TFRAME"
+      SID		      "1271"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_THETA"
+      SID		      "1268"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsOut/Subsystem"
+      Path		      "y1rds/OUTS/GOV_THP"
+      SID		      "1294"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_WCAP"
+      SID		      "1281"
+      Type		      "LIBRARY_BLOCK"
+    }
+    ExternalFileReference {
+      Reference		      "cdsEpicsIn/Subsystem"
+      Path		      "y1rds/OUTS/GOV_WDOG_S"
+      SID		      "1279"
       Type		      "LIBRARY_BLOCK"
     }
     ExternalFileReference {
@@ -142,7 +322,7 @@ Model {
       $ObjectID		      2
       $ClassName	      "Simulink.WindowInfo"
       IsActive		      [1]
-      Location		      [11.0, 39.0, 1295.0, 802.0]
+      Location		      [231.0, 36.0, 1515.0, 918.0]
       Object {
 	$PropName		"ModelBrowserInfo"
 	$ObjectID		3
@@ -167,9 +347,9 @@ Model {
 	IsActive		[1]
 	ViewObjType		"SimulinkSubsys"
 	LoadSaveID		"1187"
-	Extents			[1257.0, 618.0]
-	ZoomFactor		[1.0]
-	Offset			[-677.8203125, -51.0]
+	Extents			[1477.0, 734.0]
+	ZoomFactor		[1.5]
+	Offset			[-437.46757018693972, 181.8369927383595]
       }
       Object {
 	$PropName		"DockComponentsInfo"
@@ -190,7 +370,7 @@ Model {
       "AAAAAAA+wAAABYARABvAGMAawBXAGkAZABnAGUAdAA0AAAAAAD/////AAAAAAAAAAD7AAAAUgBHAEwAVQBFADIAIAB0AHIAZQBlACAAYwBvAG0Ac"
       "ABvAG4AZQBuAHQALwBHAEwAVQBFADIAIAB0AHIAZQBlACAAYwBvAG0AcABvAG4AZQBuAHQAAAAAAP////8AAABiAP///wAAAAEAAAAAAAAAAPwCA"
       "AAAAfsAAABUAEcATABVAEUAMgA6AFAAcgBvAHAAZQByAHQAeQBJAG4AcwBwAGUAYwB0AG8AcgAvAFAAcgBvAHAAZQByAHQAeQAgAEkAbgBzAHAAZ"
-      "QBjAHQAbwByAAAAAAD/////AAABrAD///8AAAUPAAACpAAAAAEAAAACAAAAAQAAAAL8AAAAAQAAAAIAAAAP/////wAAAAAA/////wAAAAAAAAAA/"
+      "QBjAHQAbwByAAAAAAD/////AAABrAD///8AAAXrAAADGAAAAAEAAAACAAAAAQAAAAL8AAAAAQAAAAIAAAAP/////wAAAAAA/////wAAAAAAAAAA/"
       "////wEAAAAA/////wAAAAAAAAAA/////wAAAAAA/////wAAAAAAAAAA/////wAAAAAA/////wAAAAAAAAAA/////wAAAAAA/////wAAAAAAAAAA/"
       "////wEAAACA/////wAAAAAAAAAA/////wEAAADo/////wAAAAAAAAAA/////wAAAAAA/////wAAAAAAAAAA/////wEAAAFo/////wAAAAAAAAAA/"
       "////wAAAAAA/////wAAAAAAAAAA/////wAAAAAA/////wAAAAAAAAAA/////wAAAAAA/////wAAAAAAAAAA/////wEAAANR/////wAAAAAAAAAA/"
@@ -204,9 +384,9 @@ Model {
   ModifiedByFormat	  "%<Auto>"
   LastModifiedBy	  "controls"
   ModifiedDateFormat	  "%<Auto>"
-  LastModifiedDate	  "Tue Sep 08 17:25:20 2026"
-  RTWModifiedTimeStamp	  710789113
-  ModelVersionFormat	  "1.%<AutoIncrement:231>"
+  LastModifiedDate	  "Thu Dec 17 19:49:43 2026"
+  RTWModifiedTimeStamp	  719437767
+  ModelVersionFormat	  "1.%<AutoIncrement:234>"
   SampleTimeColors	  off
   SampleTimeAnnotations	  off
   LibraryLinkDisplay	  "none"
@@ -1269,7 +1449,7 @@ Model {
     ShowPageBoundaries	    off
     ZoomFactor		    "80"
     ReportName		    "simulink-default.rpt"
-    SIDHighWatermark	    "1265"
+    SIDHighWatermark	    "1299"
     SimulinkSubDomain	    "Simulink"
     Block {
       BlockType		      Reference
@@ -1719,7 +1899,7 @@ Model {
       ContentPreviewEnabled   on
       System {
 	Name			"OUTS"
-	Location		[11, 39, 1306, 841]
+	Location		[231, 36, 1746, 954]
 	Open			on
 	PortBlocksUseCompactNotation off
 	SetExecutionDomain	off
@@ -1734,7 +1914,7 @@ Model {
 	TiledPaperMargins	[0.500000, 0.500000, 0.500000, 0.500000]
 	TiledPageScale		1
 	ShowPageBoundaries	off
-	ZoomFactor		"100"
+	ZoomFactor		"150"
 	SimulinkSubDomain	"Simulink"
 	Block {
 	  BlockType		  Inport
@@ -1890,6 +2070,831 @@ Model {
 	  DisplayOption		  "bar"
 	}
 	Block {
+	  BlockType		  Demux
+	  Name			  "Demux1"
+	  SID			  "1293"
+	  Ports			  [1, 9]
+	  Position		  [-245, 500, -240, 690]
+	  ZOrder		  472
+	  ShowName		  off
+	  Outputs		  "9"
+	  DisplayOption		  "bar"
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV"
+	  SID			  "1292"
+	  Tag			  "cdsFunctionCall"
+	  Description		  "inline GOVERN /opt/rtcds/userapps/mastqg/src/govern.c"
+	  Ports			  [1, 1]
+	  Position		  [-445, 564, -355, 626]
+	  ZOrder		  471
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.4"
+	  SourceBlock		  "cdsFunctionCall/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_AGE"
+	  SID			  "1299"
+	  Tag			  "cdsEpicsOutput"
+	  Description		  "Purpose:                                          \nOutput a FE signal to an EPICS channel.        "
+	  "   \n                                                  \nOperation:                                        \nTakes "
+	  "input value and passes it to EPICS record.  \n                                                  \nUsage:           "
+	  "                                 \nName the part with the desired EPICS rrecord name."
+	  Ports			  [1, 1]
+	  Position		  [-35, 890, 45, 920]
+	  ZOrder		  478
+	  BackgroundColor	  "[0.686275, 0.372549, 0.313725]"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.2"
+	  SourceBlock		  "cdsEpicsOut/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_DIR"
+	  SID			  "1273"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 620, -755, 650]
+	  ZOrder		  452
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_ENABLE"
+	  SID			  "1272"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 550, -755, 580]
+	  ZOrder		  451
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_FMEAN"
+	  SID			  "1295"
+	  Tag			  "cdsEpicsOutput"
+	  Description		  "Purpose:                                          \nOutput a FE signal to an EPICS channel.        "
+	  "   \n                                                  \nOperation:                                        \nTakes "
+	  "input value and passes it to EPICS record.  \n                                                  \nUsage:           "
+	  "                                 \nName the part with the desired EPICS rrecord name."
+	  Ports			  [1, 1]
+	  Position		  [-35, 610, 45, 640]
+	  ZOrder		  474
+	  BackgroundColor	  "[0.686275, 0.372549, 0.313725]"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.2"
+	  SourceBlock		  "cdsEpicsOut/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_FMIN"
+	  SID			  "1280"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1110, -755, 1140]
+	  ZOrder		  459
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_FTARGET"
+	  SID			  "1274"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 690, -755, 720]
+	  ZOrder		  453
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_GAIN"
+	  SID			  "1297"
+	  Tag			  "cdsEpicsOutput"
+	  Description		  "Purpose:                                          \nOutput a FE signal to an EPICS channel.        "
+	  "   \n                                                  \nOperation:                                        \nTakes "
+	  "input value and passes it to EPICS record.  \n                                                  \nUsage:           "
+	  "                                 \nName the part with the desired EPICS rrecord name."
+	  Ports			  [1, 1]
+	  Position		  [-35, 750, 45, 780]
+	  ZOrder		  476
+	  BackgroundColor	  "[0.686275, 0.372549, 0.313725]"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.2"
+	  SourceBlock		  "cdsEpicsOut/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_LEADN"
+	  SID			  "1278"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 970, -755, 1000]
+	  ZOrder		  457
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_LEADP"
+	  SID			  "1277"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 900, -755, 930]
+	  ZOrder		  456
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_LEVEL"
+	  SID			  "1275"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 760, -755, 790]
+	  ZOrder		  454
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_MAP_C16"
+	  SID			  "1286"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1530, -755, 1560]
+	  ZOrder		  465
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_MAP_C8"
+	  SID			  "1284"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1390, -755, 1420]
+	  ZOrder		  463
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_MAP_K0"
+	  SID			  "1283"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1320, -755, 1350]
+	  ZOrder		  462
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_MAP_S16"
+	  SID			  "1287"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1600, -755, 1630]
+	  ZOrder		  466
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_MAP_S8"
+	  SID			  "1285"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1460, -755, 1490]
+	  ZOrder		  464
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_MINPUSH"
+	  SID			  "1282"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1250, -755, 1280]
+	  ZOrder		  461
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_NACC"
+	  SID			  "1298"
+	  Tag			  "cdsEpicsOutput"
+	  Description		  "Purpose:                                          \nOutput a FE signal to an EPICS channel.        "
+	  "   \n                                                  \nOperation:                                        \nTakes "
+	  "input value and passes it to EPICS record.  \n                                                  \nUsage:           "
+	  "                                 \nName the part with the desired EPICS rrecord name."
+	  Ports			  [1, 1]
+	  Position		  [-35, 820, 45, 850]
+	  ZOrder		  477
+	  BackgroundColor	  "[0.686275, 0.372549, 0.313725]"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.2"
+	  SourceBlock		  "cdsEpicsOut/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_OMEGA"
+	  SID			  "1269"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 340, -755, 370]
+	  ZOrder		  448
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_PBAND"
+	  SID			  "1276"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 830, -755, 860]
+	  ZOrder		  455
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_SEQ"
+	  SID			  "1270"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 410, -755, 440]
+	  ZOrder		  449
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_SHIFT_A"
+	  SID			  "1288"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1670, -755, 1700]
+	  ZOrder		  467
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_SHIFT_B"
+	  SID			  "1289"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1740, -755, 1770]
+	  ZOrder		  468
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_SHIFT_C"
+	  SID			  "1290"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1810, -755, 1840]
+	  ZOrder		  469
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_STATE"
+	  SID			  "1296"
+	  Tag			  "cdsEpicsOutput"
+	  Description		  "Purpose:                                          \nOutput a FE signal to an EPICS channel.        "
+	  "   \n                                                  \nOperation:                                        \nTakes "
+	  "input value and passes it to EPICS record.  \n                                                  \nUsage:           "
+	  "                                 \nName the part with the desired EPICS rrecord name."
+	  Ports			  [1, 1]
+	  Position		  [-35, 680, 45, 710]
+	  ZOrder		  475
+	  BackgroundColor	  "[0.686275, 0.372549, 0.313725]"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.2"
+	  SourceBlock		  "cdsEpicsOut/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_TFRAME"
+	  SID			  "1271"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 480, -755, 510]
+	  ZOrder		  450
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_THETA"
+	  SID			  "1268"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 270, -755, 300]
+	  ZOrder		  447
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_THP"
+	  SID			  "1294"
+	  Tag			  "cdsEpicsOutput"
+	  Description		  "Purpose:                                          \nOutput a FE signal to an EPICS channel.        "
+	  "   \n                                                  \nOperation:                                        \nTakes "
+	  "input value and passes it to EPICS record.  \n                                                  \nUsage:           "
+	  "                                 \nName the part with the desired EPICS rrecord name."
+	  Ports			  [1, 1]
+	  Position		  [-35, 540, 45, 570]
+	  ZOrder		  473
+	  BackgroundColor	  "[0.686275, 0.372549, 0.313725]"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.2"
+	  SourceBlock		  "cdsEpicsOut/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_WCAP"
+	  SID			  "1281"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1180, -755, 1210]
+	  ZOrder		  460
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
+	  BlockType		  Reference
+	  Name			  "GOV_WDOG_S"
+	  SID			  "1279"
+	  Tag			  "cdsEpicsIn"
+	  Description		  "Purpose:                                                                              \nCreate an E"
+	  "PICS input channel connection to the FE realtime controls.                 \n                                      "
+	  "                                                \nOperation:                                                       "
+	  "                     \nOutputs value from an EPICS ai record. Value is floating point with a precision of 3..\n    "
+	  "                                                                                  \nUsage:                         "
+	  "                                                       \nName the part with the desired EPICS channel name.        "
+	  "                            "
+	  Ports			  [0, 1]
+	  Position		  [-820, 1040, -755, 1070]
+	  ZOrder		  458
+	  BackgroundColor	  "green"
+	  DropShadow		  on
+	  AttributesFormatString  "%<Tag>"
+	  LibraryVersion	  "1.3"
+	  SourceBlock		  "cdsEpicsIn/Subsystem"
+	  SourceType		  "SubSystem"
+	  ShowPortLabels	  "FromPortIcon"
+	  SystemSampleTime	  "-1"
+	  GeneratePreprocessorConditionals off
+	  AllowZeroVariantControls off
+	  PropagateVariantConditions off
+	  ContentPreviewEnabled	  off
+	}
+	Block {
 	  BlockType		  Ground
 	  Name			  "Ground"
 	  SID			  "1229"
@@ -1953,6 +2958,17 @@ Model {
 	  DisplayOption		  "bar"
 	}
 	Block {
+	  BlockType		  Mux
+	  Name			  "Mux1"
+	  SID			  "1291"
+	  Ports			  [23, 1]
+	  Position		  [-640, 412, -615, 1758]
+	  ZOrder		  470
+	  ShowName		  off
+	  Inputs		  "23"
+	  DisplayOption		  "bar"
+	}
+	Block {
 	  BlockType		  Sum
 	  Name			  "Sum"
 	  SID			  "1214"
@@ -1970,12 +2986,12 @@ Model {
 	  BlockType		  Sum
 	  Name			  "Sum1"
 	  SID			  "1218"
-	  Ports			  [2, 1]
+	  Ports			  [3, 1]
 	  Position		  [25, 125, 45, 145]
 	  ZOrder		  425
 	  ShowName		  off
 	  IconShape		  "round"
-	  Inputs		  "|++"
+	  Inputs		  "|+++"
 	  InputSameDT		  off
 	  OutDataTypeStr	  "Inherit: Inherit via internal rule"
 	  SaturateOnIntegerOverflow off
@@ -1984,12 +3000,12 @@ Model {
 	  BlockType		  Sum
 	  Name			  "Sum2"
 	  SID			  "1226"
-	  Ports			  [2, 1]
+	  Ports			  [3, 1]
 	  Position		  [25, 235, 45, 255]
 	  ZOrder		  433
 	  ShowName		  off
 	  IconShape		  "round"
-	  Inputs		  "|++"
+	  Inputs		  "|+++"
 	  InputSameDT		  off
 	  OutDataTypeStr	  "Inherit: Inherit via internal rule"
 	  SaturateOnIntegerOverflow off
@@ -1998,12 +3014,12 @@ Model {
 	  BlockType		  Sum
 	  Name			  "Sum3"
 	  SID			  "1227"
-	  Ports			  [2, 1]
+	  Ports			  [3, 1]
 	  Position		  [25, 345, 45, 365]
 	  ZOrder		  434
 	  ShowName		  off
 	  IconShape		  "round"
-	  Inputs		  "|++"
+	  Inputs		  "|+++"
 	  InputSameDT		  off
 	  OutDataTypeStr	  "Inherit: Inherit via internal rule"
 	  SaturateOnIntegerOverflow off
@@ -2330,6 +3346,7 @@ Model {
 	  ZOrder		  401
 	  SrcBlock		  "In2"
 	  SrcPort		  1
+	  Points		  [44, 0]
 	  DstBlock		  "Sum1"
 	  DstPort		  1
 	}
@@ -2344,6 +3361,7 @@ Model {
 	  ZOrder		  406
 	  SrcBlock		  "In3"
 	  SrcPort		  1
+	  Points		  [44, 0]
 	  DstBlock		  "Sum2"
 	  DstPort		  1
 	}
@@ -2358,6 +3376,7 @@ Model {
 	  ZOrder		  412
 	  SrcBlock		  "In4"
 	  SrcPort		  1
+	  Points		  [44, 0]
 	  DstBlock		  "Sum3"
 	  DstPort		  1
 	}
@@ -2408,7 +3427,7 @@ Model {
 	  ZOrder		  444
 	  SrcBlock		  "Demux"
 	  SrcPort		  2
-	  Points		  [9, 0; 0, -75; 141, 0]
+	  Points		  [9, 0; 0, -75; 120, 0]
 	  DstBlock		  "Sum1"
 	  DstPort		  2
 	}
@@ -2416,7 +3435,7 @@ Model {
 	  ZOrder		  445
 	  SrcBlock		  "Demux"
 	  SrcPort		  3
-	  Points		  [150, 0]
+	  Points		  [129, 0]
 	  DstBlock		  "Sum2"
 	  DstPort		  2
 	}
@@ -2424,9 +3443,279 @@ Model {
 	  ZOrder		  446
 	  SrcBlock		  "Demux"
 	  SrcPort		  4
-	  Points		  [22, 0; 0, 99; 128, 0]
+	  Points		  [22, 0; 0, 99; 107, 0]
 	  DstBlock		  "Sum3"
 	  DstPort		  2
+	}
+	Line {
+	  ZOrder		  448
+	  SrcBlock		  "GOV_THETA"
+	  SrcPort		  1
+	  Points		  [81, 0; 0, 140]
+	  DstBlock		  "Mux1"
+	  DstPort		  1
+	}
+	Line {
+	  ZOrder		  449
+	  SrcBlock		  "GOV_OMEGA"
+	  SrcPort		  1
+	  Points		  [56, 0; 0, 99; 39, 0]
+	  DstBlock		  "Mux1"
+	  DstPort		  2
+	}
+	Line {
+	  ZOrder		  450
+	  SrcBlock		  "GOV_SEQ"
+	  SrcPort		  1
+	  Points		  [42, 0; 0, 48; 34, 0; 0, 72]
+	  DstBlock		  "Mux1"
+	  DstPort		  3
+	}
+	Line {
+	  ZOrder		  451
+	  SrcBlock		  "GOV_TFRAME"
+	  SrcPort		  1
+	  Points		  [42, 0; 0, 110]
+	  DstBlock		  "Mux1"
+	  DstPort		  4
+	}
+	Line {
+	  ZOrder		  452
+	  SrcBlock		  "GOV_ENABLE"
+	  SrcPort		  1
+	  Points		  [18, 0; 0, 58; 77, 0]
+	  DstBlock		  "Mux1"
+	  DstPort		  5
+	}
+	Line {
+	  ZOrder		  453
+	  SrcBlock		  "GOV_DIR"
+	  SrcPort		  1
+	  Points		  [42, 0; 0, 90]
+	  DstBlock		  "Mux1"
+	  DstPort		  6
+	}
+	Line {
+	  ZOrder		  454
+	  SrcBlock		  "GOV_FTARGET"
+	  SrcPort		  1
+	  Points		  [19, 0; 0, 80]
+	  DstBlock		  "Mux1"
+	  DstPort		  7
+	}
+	Line {
+	  ZOrder		  455
+	  SrcBlock		  "GOV_LEVEL"
+	  SrcPort		  1
+	  Points		  [0, 34; 47, 0; 0, 36]
+	  DstBlock		  "Mux1"
+	  DstPort		  8
+	}
+	Line {
+	  ZOrder		  456
+	  SrcBlock		  "GOV_PBAND"
+	  SrcPort		  1
+	  Points		  [21, 0; 0, 60]
+	  DstBlock		  "Mux1"
+	  DstPort		  9
+	}
+	Line {
+	  ZOrder		  457
+	  SrcBlock		  "GOV_LEADP"
+	  SrcPort		  1
+	  Points		  [21, 0; 0, 50]
+	  DstBlock		  "Mux1"
+	  DstPort		  10
+	}
+	Line {
+	  ZOrder		  458
+	  SrcBlock		  "GOV_LEADN"
+	  SrcPort		  1
+	  Points		  [65, 0; 0, 40]
+	  DstBlock		  "Mux1"
+	  DstPort		  11
+	}
+	Line {
+	  ZOrder		  459
+	  SrcBlock		  "GOV_WDOG_S"
+	  SrcPort		  1
+	  Points		  [53, 0; 0, 30]
+	  DstBlock		  "Mux1"
+	  DstPort		  12
+	}
+	Line {
+	  ZOrder		  460
+	  SrcBlock		  "GOV_FMIN"
+	  SrcPort		  1
+	  Points		  [52, 0; 0, 20]
+	  DstBlock		  "Mux1"
+	  DstPort		  13
+	}
+	Line {
+	  ZOrder		  461
+	  SrcBlock		  "GOV_WCAP"
+	  SrcPort		  1
+	  Points		  [52, 0; 0, 10]
+	  DstBlock		  "Mux1"
+	  DstPort		  14
+	}
+	Line {
+	  ZOrder		  462
+	  SrcBlock		  "GOV_MINPUSH"
+	  SrcPort		  1
+	  DstBlock		  "Mux1"
+	  DstPort		  15
+	}
+	Line {
+	  ZOrder		  463
+	  SrcBlock		  "GOV_MAP_K0"
+	  SrcPort		  1
+	  Points		  [53, 0; 0, -10]
+	  DstBlock		  "Mux1"
+	  DstPort		  16
+	}
+	Line {
+	  ZOrder		  464
+	  SrcBlock		  "GOV_MAP_C8"
+	  SrcPort		  1
+	  Points		  [43, 0; 0, -20]
+	  DstBlock		  "Mux1"
+	  DstPort		  17
+	}
+	Line {
+	  ZOrder		  465
+	  SrcBlock		  "GOV_MAP_S8"
+	  SrcPort		  1
+	  Points		  [52, 0; 0, -30]
+	  DstBlock		  "Mux1"
+	  DstPort		  18
+	}
+	Line {
+	  ZOrder		  466
+	  SrcBlock		  "GOV_MAP_C16"
+	  SrcPort		  1
+	  Points		  [52, 0; 0, -40]
+	  DstBlock		  "Mux1"
+	  DstPort		  19
+	}
+	Line {
+	  ZOrder		  467
+	  SrcBlock		  "GOV_MAP_S16"
+	  SrcPort		  1
+	  Points		  [53, 0; 0, -50]
+	  DstBlock		  "Mux1"
+	  DstPort		  20
+	}
+	Line {
+	  ZOrder		  469
+	  SrcBlock		  "GOV_SHIFT_A"
+	  SrcPort		  1
+	  Points		  [81, 0; 0, -60]
+	  DstBlock		  "Mux1"
+	  DstPort		  21
+	}
+	Line {
+	  ZOrder		  470
+	  SrcBlock		  "GOV_SHIFT_B"
+	  SrcPort		  1
+	  Points		  [20, 0; 0, -41; 75, 0]
+	  DstBlock		  "Mux1"
+	  DstPort		  22
+	}
+	Line {
+	  ZOrder		  471
+	  SrcBlock		  "GOV_SHIFT_C"
+	  SrcPort		  1
+	  Points		  [65, 0; 0, -80]
+	  DstBlock		  "Mux1"
+	  DstPort		  23
+	}
+	Line {
+	  ZOrder		  472
+	  SrcBlock		  "Mux1"
+	  SrcPort		  1
+	  Points		  [80, 0; 0, -490]
+	  DstBlock		  "GOV"
+	  DstPort		  1
+	}
+	Line {
+	  ZOrder		  475
+	  SrcBlock		  "GOV"
+	  SrcPort		  1
+	  DstBlock		  "Demux1"
+	  DstPort		  1
+	}
+	Line {
+	  ZOrder		  476
+	  SrcBlock		  "Demux1"
+	  SrcPort		  1
+	  Points		  [152, 0; 0, -355]
+	  DstBlock		  "Sum1"
+	  DstPort		  3
+	}
+	Line {
+	  ZOrder		  487
+	  SrcBlock		  "Demux1"
+	  SrcPort		  2
+	  Points		  [186, 0; 0, -115; 84, 0]
+	  DstBlock		  "Sum3"
+	  DstPort		  3
+	}
+	Line {
+	  ZOrder		  488
+	  SrcBlock		  "Demux1"
+	  SrcPort		  3
+	  Points		  [161, 0; 0, -236; 109, 0]
+	  DstBlock		  "Sum2"
+	  DstPort		  3
+	}
+	Line {
+	  ZOrder		  480
+	  SrcBlock		  "Demux1"
+	  SrcPort		  4
+	  Points		  [184, 0; 0, -20]
+	  DstBlock		  "GOV_THP"
+	  DstPort		  1
+	}
+	Line {
+	  ZOrder		  481
+	  SrcBlock		  "Demux1"
+	  SrcPort		  5
+	  Points		  [97, 0; 0, 30]
+	  DstBlock		  "GOV_FMEAN"
+	  DstPort		  1
+	}
+	Line {
+	  ZOrder		  482
+	  SrcBlock		  "Demux1"
+	  SrcPort		  6
+	  Points		  [90, 0; 0, 80]
+	  DstBlock		  "GOV_STATE"
+	  DstPort		  1
+	}
+	Line {
+	  ZOrder		  483
+	  SrcBlock		  "Demux1"
+	  SrcPort		  7
+	  Points		  [78, 0; 0, 130]
+	  DstBlock		  "GOV_GAIN"
+	  DstPort		  1
+	}
+	Line {
+	  ZOrder		  484
+	  SrcBlock		  "Demux1"
+	  SrcPort		  8
+	  Points		  [64, 0; 0, 180]
+	  DstBlock		  "GOV_NACC"
+	  DstPort		  1
+	}
+	Line {
+	  ZOrder		  485
+	  SrcBlock		  "Demux1"
+	  SrcPort		  9
+	  Points		  [54, 0; 0, 230]
+	  DstBlock		  "GOV_AGE"
+	  DstPort		  1
 	}
       }
     }
