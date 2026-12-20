@@ -14,6 +14,39 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-20 (local, EST) — Spin-up toward 2 Hz, free coast from 1.88 Hz, laser off (live, worker2 session on Molly's typed go)
+
+- Ran (worker2 driver `spin2hz_go.sh`, md5 8467cdeb, copy in the data folder): night spin-up recipe to 0.5 Hz, then `govern_feed.py run --enable --enable-outputs --dir 1 --ftarget 2.0 --fmin 0.4 --lead 0.03,0.03 --level 1600 --pband 0.15 --wdog 1.0 --w-cap 790 --jump 5 --ncc-min 0.7 --duration 1200 --live`, then outputs off and free coast. 14:13-16:08; coast from FE GPS 1481850159.
+- Saw (M): 0.51 -> 1.88 Hz in 340 s; the block's speed cap tripped at 1.88 Hz (one 791 deg/s sample vs WCAP 790) and the outputs went off as designed. Free coast 1.88 -> 0.40 Hz in 6413 s. Damping flat ~210 µHz from 1.1 to 1.8 Hz; drag peaks at 12.77 Hz/n continue (n = 10, 12 new); extra peaks at 1.49 and 1.70 Hz unexplained.
+- Data: Dropbox `spinup/2026-12-20/spin2hz/` (16 files, rclone check 0 differences). Analysis `analysis/spin2hz_20261220/README.md`.
+- Also: cgov (e9c8732) and cgov-pattern (d491feb) pushed from worker2 on Molly's typed go. The running front-end model (`/opt/rtcds/userapps/mastqg/y1rds.mdl`, md5 563a9308, saved 12-17 19:49) committed as `models/y1rds.mdl` (bed4d99). Background MATLAB on worker2 (since 12-17) stopped by Molly.
+
+### 2026-12-19/20 (local, EST) — Interleaved governor on/off night at 0.48 Hz, 40 pairs (live, worker2 session on Molly's typed go)
+
+- Ran (worker2 `night_govpat_go_v3.sh`, cgov-pattern d491feb): `coast_series.py` with `--gov-pattern` (period 8: governor on×4/off×4 pairs; laser off,on,on,off; alternating order), `--gov-wdog 1.0`, governed coasts as check 2 (level 1600, pband 0.30). 12-20 00:09:37-10:42:16; command in the data folder's `run_log.txt`.
+- Saw (M): 80/80 coasts, no trips. Governor on vs off laser effect +0.8 ± 1.8 µHz (joint fit). Swap refilled to 964 MB by 09:20; Molly cleared it with swapoff/swapon afterwards.
+- Data: Dropbox `spinup/2026-12-19/laser/night_govpat/` (359 files, rclone check 0 differences). Analysis `analysis/weekend_gov_20261219/README.md`.
+
+### 2026-12-19 (local, EST) — No-governor day block at 0.48 Hz, 43 pairs (live, worker2 session on Molly's typed go)
+
+- Ran (worker2): the no-governor night recipe (`coast_series.py`, brake_offsets spin-up/reversal) as a day block; command in the data folder's `run_log.txt`.
+- Saw (M): 86/86 coasts on target. Laser effect +5.44 ± 0.85 µHz with the speed term (sd 2.74), +6.96 ± 1.53 without (sd 5.01). Laser PD wander as on 12-18.
+- Data: Dropbox `spinup/2026-12-19/laser/day_nogov/`. Analysis `analysis/weekend_gov_20261219/README.md`.
+
+### 2026-12-18/19 (local, EST) — Check 2 passed; governed night at 0.48 Hz, 17 pairs, stopped 03:52 on a watchdog trip (live, worker2 session on Molly's typed go)
+
+- Ran: check 2 (below) passed; the night auto-started (first launch 23:04 stopped by the pre-launch rotor gate, rotor still coasting), 23:09-03:52. Stopped by the governor watchdog (4 consecutive missed updates); afterwards `--gov-wdog 1.0` (cgov e9c8732). Dropout survey: Dropbox `spinup/2026-12-18/laser/gov_dropouts_20261219.md`.
+- Saw (M): 35 coasts, 17 pairs; pair speed-difference sd 0.4 mHz; laser effect +3.74 ± 1.28 µHz (sd 2.63). Laser PD within-block sd 1.1 (vs ~0.6 on earlier nights); cause not known.
+- Data: Dropbox `spinup/2026-12-18/laser/night_gov048/`. Analysis `analysis/weekend_gov_20261219/README.md`.
+
+### 2026-12-18 (local, EST) — Governor check at 0.48 Hz, 2 pairs, laser 0: NOT ALL PASS, night not started (live, worker2 session on Molly's typed go)
+
+- Ran (worker2 `~/wt_gov`, cgov 5d68abf): `coast_series.py --spin-fast --coast 420 --pairs 2 --order alt --laser-pattern off --level 3200 --c-assumed-by-motion 0.030,0.0 --gov-to 0.48 --gov-fmin 0.40 --gov-ncc-min 0.7 --gov-brake-lead 0.10,0.10 --gov-brake-s 0 --first-dir 1 --no-final-brake --live`, 18:30:42–19:07:38. Night (conditional on ALL PASS) not started.
+- Saw: see `CHECK_RESULT.md` in the data folder; not analysed on the Mac yet.
+- Data: Dropbox `spinup/2026-12-18/laser/gov048_check/` (rclone check 0 differences).
+- Then (Molly's typed go, worker2): governor gain scan 21:06–21:18, dir +1, laser 0, govern_feed standalone 30 s + 90 s coast at (LEVEL, PBAND) = (3200, 0.12), (1600, 0.30), (800, 0.30), (1600, 0.50), (800, 0.50); taper step not run (script bug, nothing driven). Data: Dropbox `spinup/2026-12-18/laser/gov048_scan/`; per-step table in its `run_log.txt`. Check 1's 3200/0.12 behaviour did not recur.
+- Then check 2 from 22:30:12: same as check 1 plus `--gov-level 1600 --gov-pband 0.30` (cgov 97b04d1 on worker2, not pushed); pass adds |field-off step| < 0.01 Hz; night auto-starts only on ALL PASS. Outdir `/home/controls/spinup/2026-12-18/laser/gov048_check2`.
+
 ### 2026-12-18 (local, EST) — Blind re-derivation of the 12-18 results 1 and 3; 1 Hz night notes corrected (Mac, analysis only)
 
 - Did: two reviewer agents re-derived the drag peaks (12-17 free coast + 12-17/18 night) and the 33.5 Hz bounce vs pair Δγ (12-04/05) from raw Dropbox data with their own code, without reading the earlier analysis. No hardware, no FE fetch.
