@@ -23,13 +23,13 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ### 2026-12-19/20 (local, EST) — Interleaved governor on/off night at 0.48 Hz, 40 pairs (live, worker2 session on Molly's typed go)
 
-- Ran (worker2 `night_govpat_go_v3.sh`, cgov-pattern d491feb): `coast_series.py` with `--gov-pattern` (period 8: governor on×4/off×4 pairs; laser off,on,on,off; alternating order), `--gov-wdog 1.0`, governed coasts as check 2 (level 1600, pband 0.30). 12-20 00:09:37-10:42:16; command in the data folder's `run_log.txt`.
+- Ran (worker2, cgov-pattern d491feb): `coast_series.py --spin-fast --coast 420 --pairs 40 --order alt --laser-pattern off,on,on,off --laser-on 1000 --laser-off 0 --laser-settle 30 --ncc-min 0.62 --level 3200 --c-assumed-by-motion 0.030,0.0 --gov-to 0.48 --gov-fmin 0.40 --gov-ncc-min 0.7 --gov-brake-lead 0.10,0.10 --gov-brake-s 0 --gov-level 1600 --gov-pband 0.30 --gov-wdog 1.0 --gov-pattern on,on,on,on,off,off,off,off --first-dir 1 --no-final-brake --live`. First launch 12-19 19:40:53 (FE GPS 1481782861) stopped at O01: govern_feed read the previous night's latched trip bit 85 ms after ENABLE (files in `aborted_launch_1940`); relaunched with `night_govpat_go_v3.sh` (pulses ENABLE 1->0 with outputs off when the trip bit is set), 12-20 00:09:37-10:42:16.
 - Saw (M): 80/80 coasts, no trips. Governor on vs off laser effect +0.8 ± 1.8 µHz (joint fit). Swap refilled to 964 MB by 09:20; Molly cleared it with swapoff/swapon afterwards.
 - Data: Dropbox `spinup/2026-12-19/laser/night_govpat/` (359 files, rclone check 0 differences). Analysis `analysis/weekend_gov_20261219/README.md`.
 
 ### 2026-12-19 (local, EST) — No-governor day block at 0.48 Hz, 43 pairs (live, worker2 session on Molly's typed go)
 
-- Ran (worker2): the no-governor night recipe (`coast_series.py`, brake_offsets spin-up/reversal) as a day block; command in the data folder's `run_log.txt`.
+- Ran (worker2, cgov e9c8732): `coast_series.py --spin-fast --coast 420 --pairs 43 --order alt --laser-pattern off,on,on,off --laser-on 1000 --laser-off 0 --laser-settle 30 --ncc-min 0.62 --level 3200 --c-assumed-by-motion 0.030,0.0 --live`, 08:28:38 (FE GPS 1481742480) - 19:39:25.
 - Saw (M): 86/86 coasts on target. Laser effect +5.44 ± 0.85 µHz with the speed term (sd 2.74), +6.96 ± 1.53 without (sd 5.01). Laser PD wander as on 12-18.
 - Data: Dropbox `spinup/2026-12-19/laser/day_nogov/`. Analysis `analysis/weekend_gov_20261219/README.md`.
 
