@@ -48,7 +48,20 @@ Observations
   Governed: no significant start-speed slope; the uncorrected number stands. Ungoverned: the slope is the same on either speed and
   the f_start version reads 0.2-0.25 µHz higher (the same effect, diluted by the 11 mHz start spread). D, not applied: the earlier
   nights' speed-corrected numbers (method B, d_f_mean) carry the same small bias.
+- Earlier nights refitted with the start-speed term (`earlier_nights_speed.py` -> `earlier_nights_speed.csv`, from the
+  `scatter_budget_20261218` pair tables; the f_mean column reproduces the numbers above) (M):
+
+  | Night | Pairs | No term | Term on f_mean (old) | Term on start speed | sd old / new |
+  |---|---|---|---|---|---|
+  | 11-27 | 52 | +5.99 ± 1.58 | +4.69 ± 0.74 | +4.97 ± 0.77 | 2.64 / 2.75 |
+  | 11-28 | 52 | +7.16 ± 1.36 | +6.36 ± 0.68 | +6.64 ± 0.69 | 2.43 / 2.49 |
+  | 12-04 | 52 | +5.92 ± 1.32 | +5.84 ± 0.75 | +6.06 ± 0.77 | 2.71 / 2.78 |
+  | 12-06 | 52 | +5.56 ± 1.39 | +5.39 ± 0.70 | +5.55 ± 0.72 | 2.52 / 2.61 |
+  | 12-17/18 (1 Hz, governed) | 26 | +2.68 ± 0.88 | +2.66 ± 0.90 | +2.66 ± 0.90 | 2.29 / 2.29 |
+
+  At 0.48 Hz the start-speed version reads +0.16 to +0.28 µHz higher and its scatter is 0.06-0.11 higher (part of the old
+  scatter reduction was the f_mean term fitting Δγ against itself) (M/D). Speed slopes −358 to −445 µHz/Hz on start speed.
 - 12-18 night: no time-clustered pair residuals (−3.3 to +4.5 µHz over 23:09-03:44); Molly recalls a disturbance outside the
   lab that night, time not yet known.
 
-Files: `speed_term.py` + `speed_term.png` (speed-term check), `coasts_s1_{1218,1219d,1220n}.csv`, `pairs_{1218,1219d,1220n}.csv`. `cache/` is gitignored.
+Files: `speed_term.py` + `speed_term.png` (speed-term check), `earlier_nights_speed.py/.csv`, `coasts_s1_{1218,1219d,1220n}.csv`, `pairs_{1218,1219d,1220n}.csv`. `cache/` is gitignored.
