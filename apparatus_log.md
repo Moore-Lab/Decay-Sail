@@ -27,8 +27,16 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   changed (Molly).
 - Reference images of the old rotor before the swap, at rest, no drive or laser, chamber not at vacuum (turbo off, pressure
   rising): requested from the worker2 side-camera session 12-21 ~13:40; Basler still + ~30 s clip, IDS full-frame still + 30 s
-  clip at AOI 388,312,200,100 (~425 fps). To `spinup/2026-12-21/rotor_before_swap/`. **Not captured yet** as of 13:44 (waiting
-  for Molly's go there, which must name the Basler). File paths, FE GPS times and gauge voltage: ____.
+  clip at AOI 388,312,200,100 (~425 fps). Captured by the worker2 side-camera session on Molly's "go including basler",
+  13:45:36-13:47:31 EST, FE GPS 1481934530-1481934645 (caget before each step; `capture_log.txt` has each). Dropbox
+  `spinup/2026-12-21/rotor_before_swap/` (18 files, 88.5 MiB, rclone check 0 differences, reported by worker2; not yet synced to
+  the Mac when logged). Side: full-frame stills at 0.73 and 5 ms, AOI still, 30 s AOI clip (424.75 fps, 12744 frames, FE
+  1481934535-1481934570). Basler: full and ROI stills at 2 and 20 ms, 30 s ROI clip (544,432,256x292, 50 fps, 1501 frames, FE
+  1481934585-1481934615). File-name gps numbers are the worker2 clock, not the front end. Not done: sail orientation read off the
+  Basler images; bounce-clip analysis.
+- Gauge at capture (Molly, ~13:47-13:48): panel Err12, **voltage 1.005 V** (M). That is an error level, not a pressure: 1.000 V is
+  the Pirani-fail level (Err21) in `wrg_gauge.md`, and Err12 is < 0.95 V. Earlier today the voltage read 3.279 V. Pressure at
+  capture unknown. Cause not established (cable contact suspected, A).
 - Why: charge tests with a plain rotor. The old rotor's z resonance, Q, k and V_r do not carry over (`docs/STATUS.md`).
 
 ### 2026-12-21 (local, EST) — Notes pages: 1.88 Hz coast, z resonance at 33.5 Hz, 1 Hz night across speeds (Mac, analysis only)
