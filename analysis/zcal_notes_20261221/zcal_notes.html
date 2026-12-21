@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotor z calibration notes</title>
+<meta name="claude:search" content="Physics notes on measuring the vertical displacement of a diamagnetically levitated rotor: the spring constant from the resonance, the electrostatic force from a centre electrode, the driven response, and how to calibrate an optical lever (LES) in micrometres with a magnified high-speed camera. Includes a side-view diagram, the equations with numbers, an amplitude calculator and a step-by-step procedure. A lab datasheet-style note.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#111318,#e8ebf5);--mute:light-dark(#5a6070,#9aa2b8);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d5dbef,#2a3352);--cob:#1240e0;--acc:light-dark(#1240e0,#7d9bff);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:600}
+h2{font-size:clamp(22px,3vw,28px);font-weight:600;margin-bottom:14px}
+h3{font-size:18px;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--acc)}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--cob);color:#fff;padding-block:18px}
+.strip p{color:#dfe6ff;margin:8px 0 0;max-width:80ch}
+.strip h1{color:#fff}
+nav.scroll{display:flex;gap:18px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
+nav a{text-decoration:none;font-weight:600}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}
+.zone{background:var(--zone)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:clamp(18px,3vw,36px)}
+.eq{font-family:"Times New Roman",Georgia,serif;font-size:21px;background:var(--zone);border-left:3px solid var(--cob);padding:10px 14px;margin:8px 0 12px;overflow-x:auto;white-space:nowrap}
+.zone .eq{background:var(--bg)}
+.eq i{font-style:italic}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:2px solid var(--ink);margin:14px 0}
+.figs div{padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.figs b{display:block;font:600 26px/1.1 "Space Grotesk",sans-serif;color:var(--acc)}
+.figs span{font-size:14px;color:var(--mute)}
+.tag{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+.bar{height:12px;background:var(--acc);border-radius:2px;min-width:2px}
+.barcell{width:38%}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+ol.steps li{counter-increment:s;position:relative;padding:12px 0 12px 46px;border-bottom:1px solid var(--line)}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--cob);color:#fff;font:600 16px/32px "Space Grotesk",sans-serif;text-align:center}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:10px 0}
+label{font-size:14px;color:var(--mute);display:block}
+input{font:16px Inter,sans-serif;width:100%;padding:10px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-top:2px solid var(--ink)}
+.out div{padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.out b{display:block;font:600 24px/1.15 "Space Grotesk",sans-serif}
+.out span{font-size:14px;color:var(--mute)}
+pre{background:var(--zone);padding:14px;border-radius:4px;font-size:14px;line-height:1.45;overflow-x:auto;margin:0}
+.copyrow{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px;gap:10px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--cob);background:var(--cob);color:#fff;border-radius:4px;cursor:pointer}
+.warn{color:var(--warn);font-weight:600}
+.lbl{fill:var(--ink);font:13px Inter,sans-serif}
+.lblb{fill:var(--ink);font:600 14px Inter,sans-serif}
+.lblm{fill:var(--mute);font:12px Inter,sans-serif}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.barcell{width:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band strip">
+ <div class="wrap">
+  <h1>Rotor z calibration notes</h1>
+  <p>The rotor bounces like a mass on a spring. The LES finds the resonance, Q and the rotor potential in counts. The camera's only job is to turn LES counts into micrometres. Written 2026-12-21; labels: <b>M</b> measured, <b>D</b> derived, <b>A</b> assumed. Not reviewed.</p>
+ </div>
+</header>
+<nav class="scroll" aria-label="Sections">
+ <a href="#spring">Spring</a><a href="#force">Force</a><a href="#response">Response</a><a href="#charge">Charge</a><a href="#calc">Calculator</a><a href="#camera">Camera</a><a href="#steps">Procedure</a><a href="#code">Code</a>
+</nav>
+
+<section class="band">
+ <div class="wrap hero">
+  <figure style="margin:0">
+   <svg viewBox="0 0 640 400" role="img" aria-label="Side view: rotor plate floating above the stator board and magnet, with the spring, the LES beam and the camera">
+    <defs>
+     <linearGradient id="mag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8d96ad"/><stop offset="1" stop-color="#5b6378"/></linearGradient>
+     <linearGradient id="rot" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a4f5c"/><stop offset="1" stop-color="#22252d"/></linearGradient>
+     <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1240e0"/></marker>
+     <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e0392b"/></marker>
+    </defs>
+    <!-- magnet -->
+    <rect x="200" y="300" width="240" height="70" rx="4" fill="url(#mag)"/>
+    <rect x="200" y="300" width="240" height="6" fill="#b9c0d2"/>
+    <text class="lblm" x="320" y="342" text-anchor="middle" fill="#fff" style="fill:#fff">magnet</text>
+    <!-- board -->
+    <rect x="170" y="286" width="300" height="14" fill="#c9962c"/>
+    <rect x="292" y="282" width="56" height="5" fill="#1240e0"/>
+    <text class="lbl" x="480" y="298">stator board</text>
+    <text class="lbl" x="352" y="272" style="fill:#1240e0">CTR (V1)</text>
+    <!-- gap marker -->
+    <line x1="150" y1="232" x2="150" y2="284" stroke="var(--mute)" stroke-width="1.5" marker-start="url(#ah)" marker-end="url(#ah)" style="stroke:var(--mute)"/>
+    <text class="lbl" x="58" y="262">gap g ≈ 0.37 mm</text>
+    <!-- spring -->
+    <path d="M320 282 l0 -6 l-14 -5 l28 -8 l-28 -8 l28 -8 l-14 -5 l0 -6" fill="none" stroke="var(--mute)" stroke-width="2" style="stroke:var(--mute)"/>
+    <text class="lbl" x="250" y="262">k<tspan dy="4" font-size="10">z</tspan></text>
+    <!-- rotor -->
+    <ellipse cx="320" cy="238" rx="150" ry="9" fill="#00000022"/>
+    <rect x="180" y="214" width="280" height="18" rx="3" fill="url(#rot)"/>
+    <rect x="180" y="214" width="280" height="4" rx="2" fill="#8a91a3"/>
+    <text class="lblb" x="190" y="205">rotor, m ≈ 7 mg</text>
+    <!-- z arrow -->
+    <line x1="490" y1="250" x2="490" y2="196" stroke="#1240e0" stroke-width="3" marker-start="url(#ah)" marker-end="url(#ah)"/>
+    <text class="lblb" x="500" y="228" style="fill:#1240e0">z</text>
+    <text class="lbl" x="500" y="246">33.5 Hz bounce</text>
+    <!-- LES beam -->
+    <line x1="20" y1="110" x2="260" y2="214" stroke="#e0392b" stroke-width="2.5"/>
+    <line x1="260" y1="214" x2="420" y2="120" stroke="#e0392b" stroke-width="2.5" marker-end="url(#ar)"/>
+    <rect x="420" y="98" width="58" height="34" rx="3" fill="#2b2f3a"/>
+    <text class="lbl" x="420" y="90">LES (PIT, YAW, SUM)</text>
+    <text class="lbl" x="20" y="98">laser</text>
+    <!-- camera -->
+    <rect x="540" y="200" width="88" height="46" rx="4" fill="#2b2f3a"/>
+    <rect x="500" y="210" width="40" height="26" fill="#3b404d"/>
+    <text class="lbl" x="536" y="270">side camera +</text>
+    <text class="lbl" x="536" y="287">zoom lens</text>
+    <!-- screw ref -->
+    <rect x="120" y="250" width="20" height="36" fill="#9aa1b3"/>
+    <rect x="112" y="244" width="36" height="8" fill="#b8bfcf"/>
+    <text class="lbl" x="40" y="314">fixed screw (reference)</text>
+   </svg>
+  </figure>
+  <div>
+   <div class="figs">
+    <div><b>33.53–33.57 Hz</b><span>f<sub>0</sub>, 12-17 (M); 34.0 Hz on 12-16</span></div>
+    <div><b>270–350</b><span>Q, 12-17 (M)</span></div>
+    <div><b>0.31 N/m</b><span>k<sub>z</sub> = m(2πf<sub>0</sub>)² (D)</span></div>
+    <div><b>−1 ± 3 V</b><span>V<sub>r</sub>, V<sub>dc</sub> ladder (M/D)</span></div>
+   </div>
+   <p><b>What to do next:</b> film the driven bounce with a magnified camera at ≥150 fps while the LES (or, if they can't share the port, the LES in a second run) sees the same drive. Camera µm ÷ LES counts gives µm per LES count.</p>
+   <p class="tag">Sources: <code>analysis/ctr_s2_20261217/README.md</code> (S2, S3), <code>docs/STATUS.md</code>, <code>analysis/t0_fz_20261204/README.md</code>.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band zone" id="spring">
+ <div class="wrap grid2">
+  <div>
+   <h2>The rotor is a mass on a spring</h2>
+   <p>The magnet holds the rotor at a height where lift balances weight. A small push moves it by Δz and it springs back. The resonance gives the stiffness:</p>
+   <div class="eq"><i>k<sub>z</sub></i> = <i>m</i> (2π <i>f</i><sub>0</sub>)²</div>
+   <p>With <i>m</i> ≈ 7 mg (weighed assembly, M) and <i>f</i><sub>0</sub> ≈ 33.55 Hz (M): <b>k<sub>z</sub> ≈ 0.31 N/m</b> (D). A 5 % error in f<sub>0</sub> is a 10 % error in k.</p>
+   <p>A steady force <i>F</i> moves it by</p>
+   <div class="eq">Δ<i>z</i> = <i>F</i> / <i>k<sub>z</sub></i></div>
+   <p>Gravity is already balanced, so <i>F</i> is only the extra force. This holds while Δz ≪ g.</p>
+  </div>
+  <div>
+   <h2>Cross-checks</h2>
+   <p><b>Magnet model:</b> the magpylib model (<code>levitation_model.ipynb</code>) gives 31–35 Hz for 2.5–4 mm graphite disks, so 33.5 Hz is in the expected range (D).</p>
+   <p><b>Electrostatic softening:</b> the electrode pull gets stronger as the rotor gets closer, so it lowers k:</p>
+   <div class="eq"><i>k</i><sub>eff</sub> = <i>k<sub>z</sub></i> − ½ <i>C</i>″(<i>V</i> − <i>V<sub>r</sub></i>)²&nbsp;&nbsp;⇒&nbsp;&nbsp;Δ<i>f</i>/<i>f</i><sub>0</sub> ≈ −<i>C</i>″(<i>V</i> − <i>V<sub>r</sub></i>)² / 4<i>k<sub>z</sub></i></div>
+   <p>Parallel plate, C″ ≈ 2C′/g ≈ 3.8e-7 F/m² (A): at V<sub>dc</sub> 4000 counts (≈ 54 V) this predicts Δf ≈ −29 mHz (D). S3 measured −2.3 mHz per (1000 counts)², i.e. <b>−37 mHz at 4000</b> (M). They agree to ~25 %, a useful check on C′ and k together.</p>
+   <p class="warn">Old value to avoid: <code>stator_flex/generate_flex_revG.py</code> uses 9.89 mg and 15 Hz, which gives k ≈ 0.088 N/m (3.5× too soft).</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="force">
+ <div class="wrap grid2">
+  <div>
+   <h2>The centre electrode pulls with (V − V<sub>r</sub>)²</h2>
+   <p>The CTR electrode and the rotor form a capacitor. Its vertical force is</p>
+   <div class="eq"><i>F<sub>z</sub></i> = ½ <i>C</i>′ (<i>V</i><sub>1</sub> − <i>V<sub>r</sub></i>)²</div>
+   <p><i>C</i>′ = |dC/dz| ≈ 7e-11 F/m (r 0.58 mm disk at 0.37 mm, A). <i>V<sub>r</sub></i> is the rotor's potential: charge over its capacitance, plus contact and patch potentials.</p>
+   <p>With <i>V</i><sub>1</sub> = <i>V</i><sub>dc</sub> + <i>v</i> sin ωt the force splits into three parts:</p>
+   <div class="eq"><i>F</i><sub>DC</sub> = ½<i>C</i>′[(<i>V</i><sub>dc</sub> − <i>V<sub>r</sub></i>)² + <i>v</i>²/2]</div>
+   <div class="eq"><i>F</i><sub>ω</sub> = <i>C</i>′ (<i>V</i><sub>dc</sub> − <i>V<sub>r</sub></i>) <i>v</i></div>
+   <div class="eq"><i>F</i><sub>2ω</sub> = ¼ <i>C</i>′ <i>v</i>²</div>
+  </div>
+  <div>
+   <h2>What each part is for</h2>
+   <table class="stack">
+    <thead><tr><th>Term</th><th>Depends on charge?</th><th>Use</th></tr></thead>
+    <tbody>
+     <tr><td>F<sub>ω</sub></td><td>Yes, linear, flips sign at V<sub>r</sub></td><td>Rotor potential and charge (lock-in)</td></tr>
+     <tr><td>F<sub>2ω</sub></td><td>No</td><td>Checks that coupling and height didn't change</td></tr>
+     <tr><td>F<sub>DC</sub></td><td>Yes, quadratic</td><td>Static height shift; tiny (~0.3 µm for 1200 → 4000 counts, D)</td></tr>
+    </tbody>
+   </table>
+   <h3>Counts to volts</h3>
+   <p>V = counts × 0.0134 V/count. This was measured on the old AC path; the DC-coupled path is not yet calibrated (A). So 4000 counts ≈ 54 V, 800 counts ≈ 11 V.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band zone" id="response">
+ <div class="wrap grid2">
+  <div>
+   <h2>Near 33.5 Hz the motion is Q times bigger</h2>
+   <p>For a force at drive frequency <i>f</i>, with <i>r</i> = <i>f</i>/<i>f</i><sub>0</sub>:</p>
+   <div class="eq"><i>z</i>(<i>f</i>) = (<i>F</i><sub>ω</sub>/<i>k<sub>z</sub></i>) / √[(1 − <i>r</i>²)² + (<i>r</i>/<i>Q</i>)²]</div>
+   <div class="eq">tan φ = (<i>r</i>/<i>Q</i>) / (1 − <i>r</i>²)</div>
+   <p>Well below f<sub>0</sub>, z = F/k. On resonance, z = Q·F/k and the phase is 90°. The half-power width is f<sub>0</sub>/Q ≈ 0.1 Hz, about the size of the day-to-day drift of f<sub>0</sub>, so measure f<sub>0</sub> before each run.</p>
+  </div>
+  <div>
+   <h2>S2 drive, in micrometres</h2>
+   <p>V<sub>dc</sub> 4000 counts, v 800 counts, V<sub>r</sub> ≈ 0 (D):</p>
+   <div class="eq"><i>F</i><sub>ω</sub> ≈ 7e-11 × 54 × 11 ≈ 4e-8 N</div>
+   <div class="eq"><i>F</i><sub>ω</sub>/<i>k</i> ≈ 0.13 µm&nbsp;&nbsp;→&nbsp;&nbsp;× Q ≈ <b>35–45 µm</b> peak</div>
+   <p>LES saw ≈ 6 PIT counts peak (M), so roughly <b>6–8 µm per PIT count</b> (D). That rests on C′, which is assumed, so it is only a target for the camera to check.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="charge">
+ <div class="wrap grid2">
+  <div>
+   <h2>The charge reading needs no µm</h2>
+   <p>The in-phase LES lock-in amplitude at ω is proportional to F<sub>ω</sub>:</p>
+   <div class="eq"><i>A</i> ∝ <i>C</i>′ <i>v</i> (<i>V</i><sub>dc</sub> − <i>V<sub>r</sub></i>)</div>
+   <p>Step V<sub>dc</sub>, plot the signed amplitude, fit a line. It crosses zero at <b>V<sub>dc</sub> = V<sub>r</sub></b>. The gain (LES µm/count, k, Q, C′) only changes the slope.</p>
+   <div class="eq">Δ<i>q</i> ≈ <i>C</i><sub>rotor</sub> Δ<i>V<sub>r</sub></i>,&nbsp;&nbsp;<i>C</i><sub>rotor</sub> ≈ 0.2 pF ⇒ 1 V ≈ 1.2 × 10⁶ e</div>
+  </div>
+  <div>
+   <h2>Caveats</h2>
+   <p><b>Positive-only amp:</b> V<sub>r</sub> near 0 is extrapolated from ≥ 1000 counts, hence ±3 V.</p>
+   <p><b>Polarisation:</b> a force on a neutral but polarisable rotor scales the same way, so V<sub>r</sub> ≈ 0 is not yet proof of zero charge.</p>
+   <p><b>Contact potentials:</b> trust changes in V<sub>r</sub> (after UV or the filament) more than its absolute value.</p>
+   <p><b>Pickup:</b> the LES DC level steps with V<sub>dc</sub> about 100× more than the predicted pull; run the drive with the beam blocked to measure electrical pickup.</p>
+   <p><b>Off resonance:</b> for tracking charge, drive a little off f<sub>0</sub> (e.g. 30 Hz gives ≈ 5× gain) so drift in f<sub>0</sub> doesn't change the gain.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band zone" id="calc">
+ <div class="wrap">
+  <h2>Amplitude calculator</h2>
+  <p>Peak z at the drive frequency, and the static shift from V<sub>dc</sub>. Starts at the S2 settings.</p>
+  <div class="calc">
+   <div><label for="vdc">V<sub>dc</sub> (counts)</label><input id="vdc" type="number" value="4000" step="100"></div>
+   <div><label for="vac">v, sine amplitude (counts)</label><input id="vac" type="number" value="800" step="50"></div>
+   <div><label for="vr">V<sub>r</sub> (V)</label><input id="vr" type="number" value="0" step="1"></div>
+   <div><label for="fd">drive f (Hz)</label><input id="fd" type="number" value="33.55" step="0.01"></div>
+   <div><label for="f0">f<sub>0</sub> (Hz)</label><input id="f0" type="number" value="33.55" step="0.01"></div>
+   <div><label for="q">Q</label><input id="q" type="number" value="300" step="10"></div>
+   <div><label for="cp">C′ (pF/mm)</label><input id="cp" type="number" value="0.07" step="0.01"></div>
+   <div><label for="vpc">V per count</label><input id="vpc" type="number" value="0.0134" step="0.0001"></div>
+  </div>
+  <div class="out" aria-live="polite">
+   <div><b id="o_k">–</b><span>k<sub>z</sub> (m = 7 mg)</span></div>
+   <div><b id="o_f">–</b><span>F<sub>ω</sub> peak</span></div>
+   <div><b id="o_g">–</b><span>resonant gain</span></div>
+   <div><b id="o_z">–</b><span>peak z at drive f</span></div>
+   <div><b id="o_s">–</b><span>static shift vs V<sub>1</sub> = 0</span></div>
+   <div><b id="o_px">–</b><span>peak z in px at 7.4 µm/px</span></div>
+  </div>
+  <p class="tag" style="margin-top:10px">C′ and V per count are assumptions; treat the µm outputs as estimates until the camera calibration is done.</p>
+ </div>
+</section>
+
+<section class="band" id="camera">
+ <div class="wrap grid2">
+  <div>
+   <h2>What the camera has to see</h2>
+   <table>
+    <thead><tr><th>Motion</th><th>Peak size</th><th class="barcell">Scale (log)</th></tr></thead>
+    <tbody id="sizes"></tbody>
+   </table>
+   <p class="tag" style="margin-top:8px">Driven: S2 estimate (D). Free bounce: 12-16 side cam (M). 0.72 Hz: vertical part at the tab (M). Static: model (D).</p>
+  </div>
+  <div>
+   <h2>Camera and lens</h2>
+   <table class="stack">
+    <thead><tr><th>Need</th><th>Why</th><th>IDS + 0.7–4.5× zoom, 1× adapter</th></tr></thead>
+    <tbody>
+     <tr><td>≥ 150 fps (best ≥ 400)</td><td>see 33.5 Hz without aliasing</td><td>425 fps at 200×100 px; ~170 fps at ~700×170 (estimate, test it)</td></tr>
+     <tr><td>2–10 µm/px</td><td>bounce spans pixels</td><td>≈ 7.4 µm/px at 0.7×, 5.2 at 1× (5.2 µm pixels)</td></tr>
+     <tr><td>Rotor edge + fixed screw in view</td><td>subtract camera shake</td><td>needs a wider window</td></tr>
+     <tr><td>Exposure ≲ 1 ms</td><td>peak speed ≈ 9 mm/s</td><td>0.76 ms blurs ≤ 7 µm, amplitude loss ≈ 0.1 %</td></tr>
+     <tr><td>Working distance</td><td>focus through the window</td><td>100–115 mm from lens front</td></tr>
+     <tr><td>LES beam clear</td><td>record both together</td><td>check at the chamber</td></tr>
+    </tbody>
+   </table>
+   <p class="tag" style="margin-top:8px">The HAYEAR 41MP body (60 fps max) is too slow for the bounce. If the IDS is CS-mount, a C-mount lens needs a 5 mm spacer.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band zone" id="steps">
+ <div class="wrap">
+  <h2>Procedure: µm per LES count</h2>
+  <ol class="steps">
+   <li><b>Before touching the view:</b> save a reference clip with the current side camera setup.</li>
+   <li><b>Bench test:</b> lens on the IDS camera, ruler at the rotor's distance. Check focus, then count px per mm (expect ~135 px/mm at 0.7×).</li>
+   <li><b>Mount at the chamber:</b> lowest zoom, rotor edge and screw both in the window, LES beam clear. Lock or tape the zoom and focus rings.</li>
+   <li><b>Calibrate µm/px in place:</b> move the camera a known distance vertically on the micrometer stage (e.g. 100 µm) and measure the image shift. Or image a target of known size at the rotor plane.</li>
+   <li><b>Find today's f<sub>0</sub>:</b> free line in LES PIT (Welch PSD, Lorentz fit), since it moves by up to ~0.5 Hz between days.</li>
+   <li><b>Drive:</b> S2 settings (V<sub>dc</sub> 4000, v 800) at today's f<sub>0</sub>, rotor at rest. Record camera and LES together, with drive on and drive off blocks.</li>
+   <li><b>Camera amplitude:</b> per frame, edge height of the rotor minus the screw. Fit a sine at the known drive frequency to get amplitude and phase in µm. Drive-off blocks give the free bounce, for comparison.</li>
+   <li><b>LES amplitude:</b> same sine fit (or <code>ctr_lockin.py</code>) on PIT and YAW for the same time span, in counts.</li>
+   <li><b>Ratio:</b> µm per count = camera amplitude ÷ LES amplitude. Check the phase difference is constant across blocks.</li>
+   <li><b>If the two can't record together:</b> camera run, then LES run, same drive, same day, f<sub>0</sub> re-measured. The drive is the transfer standard; the result is weaker because f<sub>0</sub> and Q can drift between runs.</li>
+  </ol>
+  <h3>Uncertainty to report</h3>
+  <p>µm/px scale (calibration), sine-fit errors on both amplitudes, f<sub>0</sub> drift between blocks, and the tilt part (compare two rotor points apart, or the left and right tab).</p>
+ </div>
+</section>
+
+<section class="band" id="code">
+ <div class="wrap">
+  <h2>Code</h2>
+  <div class="copyrow"><b>Amplitude at a known frequency</b><button id="cp1" type="button">Copy</button></div>
+<pre id="c1">import numpy as np
+
+def sine_amp(t, y, f):
+    # fit y = a cos + b sin + offset at frequency f
+    w = 2 * np.pi * f
+    X = np.column_stack([np.cos(w * t), np.sin(w * t), np.ones_like(t)])
+    a, b, c = np.linalg.lstsq(X, y, rcond=None)[0]
+    return np.hypot(a, b), np.degrees(np.arctan2(b, a))
+
+# camera: t in s, z in um (rotor edge minus screw)
+# les:    t in s, PIT in counts, same time span
+amp_um, ph_cam = sine_amp(t_cam, z_um, f_drive)
+amp_ct, ph_les = sine_amp(t_les, pit, f_drive)
+print(amp_um / amp_ct, "um per count", ph_cam - ph_les, "deg")</pre>
+  <div class="copyrow"><b>Spring constant and response</b><button id="cp2" type="button">Copy</button></div>
+<pre id="c2">import numpy as np
+
+m = 7e-6        # kg
+f0 = 33.55      # Hz
+Q = 300
+dCdz = 7e-11    # F/m, assumed
+Vdc = 4000 * 0.0134
+v = 800 * 0.0134
+
+k = m * (2 * np.pi * f0) ** 2
+F = dCdz * Vdc * v
+f = 33.55
+r = f / f0
+z = F / k / np.sqrt((1 - r**2) ** 2 + (r / Q) ** 2)
+print(k, "N/m", z * 1e6, "um")</pre>
+ </div>
+</section>
+
+<script>
+{
+ const $ = i => document.getElementById(i);
+ const sizes = [
+  ["Driven bounce, S2 drive", 45, "20–45 µm"],
+  ["Free bounce (building)", 9, "5–9 µm"],
+  ["Static pull 1200 → 4000", 0.3, "~0.3 µm"],
+  ["0.72 Hz mode, vertical part", 0.4, "0.2–0.4 µm"]
+ ];
+ const lo = Math.log10(0.1), hi = Math.log10(100);
+ $("sizes").innerHTML = sizes.map(([n, v, s]) =>
+  `<tr><td>${n}</td><td>${s}</td><td class="barcell"><div class="bar" style="width:${(Math.log10(v) - lo) / (hi - lo) * 100}%"></div></td></tr>`).join("");
+
+ const fmt = (x, d) => Number.isFinite(x) ? x.toPrecision(d) : "–";
+ const calc = () => {
+  const n = i => parseFloat($(i).value);
+  const vpc = n("vpc"), Vdc = n("vdc") * vpc, v = n("vac") * vpc, Vr = n("vr");
+  const f = n("fd"), f0 = n("f0"), Q = n("q"), Cp = n("cp") * 1e-12 / 1e-3;
+  const k = 7e-6 * (2 * Math.PI * f0) ** 2;
+  const F = Cp * (Vdc - Vr) * v;
+  const r = f / f0;
+  const G = 1 / Math.sqrt((1 - r * r) ** 2 + (r / Q) ** 2);
+  const z = Math.abs(F) / k * G * 1e6;
+  const Fs = 0.5 * Cp * ((Vdc - Vr) ** 2 + v * v / 2 - Vr * Vr);
+  $("o_k").textContent = fmt(k, 3) + " N/m";
+  $("o_f").textContent = fmt(Math.abs(F), 2) + " N";
+  $("o_g").textContent = fmt(G, 3) + "×";
+  $("o_z").textContent = fmt(z, 3) + " µm";
+  $("o_s").textContent = fmt(Fs / k * 1e6, 2) + " µm";
+  $("o_px").textContent = fmt(z / 7.4, 2) + " px";
+ };
+ document.querySelectorAll(".calc input").forEach(e => e.addEventListener("input", calc));
+ calc();
+
+ const copy = (b, p) => $(b).addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($(p).textContent); $(b).textContent = "Copied"; }
+  catch { $(b).textContent = "Select and copy"; }
+  setTimeout(() => $(b).textContent = "Copy", 1500);
+ });
+ copy("cp1", "c1"); copy("cp2", "c2");
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
