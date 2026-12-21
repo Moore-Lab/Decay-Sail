@@ -20,8 +20,7 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   voltage read **3.279 V** (M), i.e. P = 10^(1.5·3.279 − 12) ≈ 8e-8 mbar (D), the usual ~1e-7 baseline. The panel still showed Err12
   in mbar: panel code and voltage disagree, which `docs/reference/wrg_gauge.md` reads as a contact fault between head and controller
   (A, not checked). Not fixed before venting.
-- Turbo stopped by Molly ~5 min after the Err12 (time: ____). Turbo–chamber valve: ____ (closed / open). Vent with the SpeediValve:
-  start ____, chamber open ____.
+- Turbo stopped by Molly ~5 min after the Err12, **12:05 EST**. Turbo–chamber valve: ____ (closed / open). Vent: see below.
 - Sample swap **planned, not yet done** (as of this entry): old rotor (Snowflake V1.3 with sail, 7 mg assembly) out; in:
   **Snowflake design rotor, graphite, no sail and no sail slots**. Swap done: ____. Mass ____ mg (if weighed). Nothing else
   changed (Molly).
@@ -37,7 +36,7 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 - Gauge at capture (Molly, ~13:47-13:48): panel Err12, **voltage 1.005 V** (M). That is an error level, not a pressure: 1.000 V is
   the Pirani-fail level (Err21) in `wrg_gauge.md`, and Err12 is < 0.95 V. Earlier today the voltage read 3.279 V. Pressure at
   capture unknown. Cause not established (cable contact suspected, A).
-- Vented with the SpeediValve after the captures (Molly; time ____). At atmosphere the gauge read normally again: **1e3 mbar**
+- Vented with the SpeediValve after the captures (Molly), **14:29 EST**. At atmosphere the gauge read normally again: **1e3 mbar**
   (M), no error, cable not touched. So the head works; an intermittent contact is the likely cause (A). Reseat or swap the cable
   before pump-down.
 - Why: charge tests with a plain rotor. The old rotor's z resonance, Q, k and V_r do not carry over (`docs/STATUS.md`).
