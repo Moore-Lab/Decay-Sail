@@ -31,10 +31,24 @@ Observations
 - Order term ≈ 0 in every fit (M). worker2's quick fit split by order (+2.6 vs +7.6) is not reproduced.
 - worker2's quick fit for the governed pairs on 12-19/20 gave +4.28 ± 1.30; this readout gives +6.51 ± 1.26. Not traced
   (different per-coast fit; not compared).
-- On both governed nights the speed slope is 7-10× the ungoverned one (−3910 ± 1550 and −2970 ± 1540 vs −398/−427), fitted on
-  a pair df spread of only 0.4-0.6 mHz, and the speed-corrected laser effect drops by 1.8-2.4 µHz. Two nights at ~2σ each
-  point the same way (M). Cause unknown; which governed number to quote is open.
+- On both governed nights the speed slope on df_mean is 7-10× the ungoverned one (−3910 ± 1550, −2970 ± 1540 vs −398/−427 µHz/Hz).
+  **Traced (`speed_term.py`, `speed_term.png`, M/D):** f_mean is the mean rate over the ~395 s fit window, so a coast that decays
+  faster has a lower f_mean: d f_mean/dγ = −f·T/2 = −0.094 mHz per µHz (D). On governed pairs the start speeds agree to 0.36-0.39 mHz,
+  so most of df_mean comes from Δγ itself: df_mean − df_start vs Δγ has r = −0.94 / −0.92 and follows the expected −0.094 line
+  (figure row 1). The f_mean "speed term" then partly fits Δγ against itself and absorbs part of the laser effect.
+  With the speed term on the start speed instead (df_start = f_start(−) − f_start(+), phase-fit rate at the window start):
+
+  | Run | No term | Term on f_mean | Term on f_start (slope µHz/Hz) |
+  |---|---|---|---|
+  | 12-18 governed | +3.74 ± 1.28 | +1.95 ± 1.31 | +3.91 ± 1.33 (+1305 ± 1903) |
+  | 12-19/20 governor on | +6.51 ± 1.26 | +4.09 ± 1.73 | +6.47 ± 1.26 (+1766 ± 1676) |
+  | 12-19/20 governor off | +7.38 ± 2.47 | +5.73 ± 1.26 | +5.94 ± 1.30 (−418 ± 59) |
+  | 12-19 day, no governor | +6.96 ± 1.53 | +5.44 ± 0.85 | +5.69 ± 0.87 (−386 ± 41) |
+
+  Governed: no significant start-speed slope; the uncorrected number stands. Ungoverned: the slope is the same on either speed and
+  the f_start version reads 0.2-0.25 µHz higher (the same effect, diluted by the 11 mHz start spread). D, not applied: the earlier
+  nights' speed-corrected numbers (method B, d_f_mean) carry the same small bias.
 - 12-18 night: no time-clustered pair residuals (−3.3 to +4.5 µHz over 23:09-03:44); Molly recalls a disturbance outside the
   lab that night, time not yet known.
 
-Files: `coasts_s1_{1218,1219d,1220n}.csv`, `pairs_{1218,1219d,1220n}.csv`. `cache/` is gitignored.
+Files: `speed_term.py` + `speed_term.png` (speed-term check), `coasts_s1_{1218,1219d,1220n}.csv`, `pairs_{1218,1219d,1220n}.csv`. `cache/` is gitignored.
