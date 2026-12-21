@@ -43,6 +43,14 @@ Harmonics of the tracker angle at 1× and 2× the rotation, after a cubic in tim
   modulation above 1.2 Hz is in the angle readout, not in the rotor's speed. That is what tripped WCAP (a single 791 deg/s sample at
   a 677 deg/s mean).
 
+## Noise vs speed at a fixed time window (2026-12-21, `notes_figs.py OUTDIR`; M/D)
+- The 15-turn local γ above is 37 s of data at 0.4 Hz but 8 s at 1.88 Hz, so its scatter grows with speed even at a constant
+  timing jitter (D). In fixed 30-s blocks, between the peaks (blocks > 0.012 Hz from a known peak), the robust scatter of γ is
+  1-10 µHz in every 0.1 Hz band from 0.6 to 1.8 Hz, no trend; 28 µHz at 1.8-1.9 Hz (4 blocks, next to n = 7) (M).
+- Turn-period jitter (robust sd about a 31-turn running mean): 0.10-0.15 ms at 0.55-1.35 Hz, 0.16-0.18 ms at 1.4-1.8 Hz,
+  0.21 ms at 1.8-1.9 Hz (M). Cause of the ~1.5× rise not separated (fewer frames per turn: 125 at 0.4 Hz, 27 at 1.88 Hz, D).
+- Notes page: `../notes_20261221/build_pages.py` (private claude.ai page "Free coast from 1.88 Hz").
+
 ## Open
 - Identify the 1.49 and 1.70 Hz peaks; check the video at those speeds.
 - For a 2 Hz hold: WCAP headroom (~900-950 deg/s) or a cap on a smoothed rate; not decided.

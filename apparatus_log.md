@@ -14,6 +14,27 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-21 (local, EST) — Notes pages: 1.88 Hz coast, z resonance at 33.5 Hz, 1 Hz night across speeds (Mac, analysis only)
+
+- Ran: `analysis/spin2hz_20261220/notes_figs.py`, `analysis/zres_notes_20261221/zres_figs.py`, `analysis/night_gov1hz_20261217/speeds_fig.py`,
+  page text `analysis/notes_20261221/build_pages.py` (three private claude.ai pages for Molly).
+- Saw (M/D, not reviewed): on the 1.88 Hz coast the damping scatter in fixed 30-s blocks is flat with speed (the 15-turn local γ only
+  looked noisier because 15 turns is a shorter time at high speed); at rest on 12-04 the 33.6 Hz LES line has ±0.62 Hz sidebands and YAW
+  shows a weak 12.85 Hz line; laser effect × f at 1 Hz 2.56 ± 0.84 vs 2.69 ± 0.14 (10⁻⁶ Hz/s) at 0.45-0.47 Hz.
+- Links: the three READMEs above, `analysis/zres_notes_20261221/README.md`.
+
+### 2026-12-21 (local, EST) — Governor 1.40 Hz check, run b (NEG lead 0.0): dir −1 stalls at ~1.02 Hz; night not launched (live, worker2 session on Molly's typed go)
+
+- Ran (worker2 driver `gov140_go_b.sh`, md5 d80369dc): `coast_series.py --spin-fast --coast 300 --pairs 2 --order alt --laser-pattern off --laser-on 1000 --laser-off 0 --laser-settle 30 --ncc-min 0.62 --level 3200 --c-assumed-by-motion 0.030,0.0 --gov-to 1.40 --gov-s 240 --gov-fmin 0.40 --gov-ncc-min 0.7 --gov-lead 0.03,0.0 --gov-brake-to 0.45 --gov-brake-lead 0.03,0.0 --gov-brake-s 150 --gov-brake-max 0.60 --gov-level 1600 --gov-pband 0.12 --gov-wdog 1.0 --gov-wcap 950 --first-dir 1 --no-final-brake --live` (cgov-wcap 3da7aac, local on worker2, not pushed; watchdog RMAX 1.60, output-on limit 600 s). Launched 08:21:45, FE GPS 1481915080; ended 08:48:30, FE GPS 1481916685.
+- Saw (M): dir +1 to 1.40 Hz in 83 s; dir −1 plateaued at 1.00-1.05 Hz twice (lower than run a's 1.12-1.18 Hz with lead 0.03); series stopped itself at O03, no final brake, rotor left coasting dir −1 from ~1.02 Hz. Brake and reversals fine, no trips. Coast O01 γ 207 µHz.
+- Data: Dropbox `spinup/2026-12-20/gov140_check_b/` (36 files, rclone check 0 differences). Analysis `analysis/gov140_20261220/README.md`.
+
+### 2026-12-20 (local, EST) — Governor 1.40 Hz check, run a (lead 0.03,0.03): dir −1 stalls at 1.12-1.18 Hz (live, worker2 session on Molly's typed go)
+
+- Ran (worker2): `coast_series.py` as run b above but `--gov-lead 0.03,0.03 --gov-brake-lead 0.03,0.03` (cgov-wcap 53d1164, local on worker2). Launched 22:14:59, FE GPS 1481878624; ended 22:45 on the watchdog's 420-s output-on rule (brake_offsets writing zero voltages after the second stall).
+- Saw (M): dir +1 reached 1.406 Hz; dir −1 stalled at 1.12 and 1.18 Hz; governor brake 1.39 -> 0.45 Hz in ~90 s and the reversal worked. Coast O01 1.405 -> 1.324 Hz, γ 204 µHz. worker2 then added `--gov-wcap`, `--gov-brake-max` and a watchdog output-on limit argument (cgov-wcap 3da7aac).
+- Data: Dropbox `spinup/2026-12-20/gov140_check/`. Analysis `analysis/gov140_20261220/README.md`.
+
 ### 2026-12-20 (local, EST) — Spin-up toward 2 Hz, free coast from 1.88 Hz, laser off (live, worker2 session on Molly's typed go)
 
 - Ran (worker2 driver `spin2hz_go.sh`, md5 8467cdeb, copy in the data folder): night spin-up recipe to 0.5 Hz, then `govern_feed.py run --enable --enable-outputs --dir 1 --ftarget 2.0 --fmin 0.4 --lead 0.03,0.03 --level 1600 --pband 0.15 --wdog 1.0 --w-cap 790 --jump 5 --ncc-min 0.7 --duration 1200 --live`, then outputs off and free coast. 14:13-16:08; coast from FE GPS 1481850159.

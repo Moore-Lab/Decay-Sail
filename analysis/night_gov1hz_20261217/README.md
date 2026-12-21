@@ -38,5 +38,14 @@ skipped). `../coast_length_20261130/readout_fixed_f.py` with `F_E=0.95` (method 
   Mode not identified (A: a ~12.8 Hz mode driven by the n-th rotation harmonic).
 - Notes with figures: `notes_20261218.html` (from `notes.py`, template `template.html`).
 
+## Across speeds (2026-12-21, `speeds_fig.py OUT.png`; D, not reviewed)
+- Laser effect × f (10⁻⁶ Hz/s), 0.45-0.47 Hz runs (11-27, 11-28, 12-04, 12-06 start-speed term; 12-18 governed, 12-19 day,
+  12-19/20 on/off from `../weekend_gov_20261219/README.md`): weighted mean 2.69 ± 0.14, χ² 6.2/7. 1 Hz: 2.56 ± 0.84. A 1/f effect
+  predicts +2.81 ± 0.15 µHz at 0.955 Hz. Against a speed-independent +5.75 ± 0.31 µHz: 3.3σ (headline fit), 2.3σ (whole-coast +2.0 ± 1.6).
+- Pair scatter × f: 2.15 at 1 Hz vs 1.18-1.35 at 0.47 Hz.
+- All nine runs: laser setpoint 1000 counts (`laser.csv`); ND2 in the Nov-Dec run names, the weekend filter not recorded in the names.
+  The PD value logged at each switch does not check the power (read at the switching moment; PD wander unexplained).
+- Notes page: `../notes_20261221/build_pages.py` (private claude.ai page "Laser night at 1 Hz").
+
 ## Not done
 Identify the ~12.8 Hz mode (LES/PD spectra during a crossing); c-O17's early dip; per-direction gamma from the LES; PD-scaled laser effect.
