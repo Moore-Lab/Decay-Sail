@@ -14,6 +14,23 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-21 (local, EST) — Gauge Err12 after replugging its cable; turbo stopped; venting to swap in a no-sail rotor for charge tests (hardware, Molly)
+
+- Gauge: Molly unplugged and replugged the WRG gauge cable (RJ45); the T-Station then showed **Err12** (under-range). Units set to
+  voltage read **3.279 V** (M), i.e. P = 10^(1.5·3.279 − 12) ≈ 8e-8 mbar (D), the usual ~1e-7 baseline. The panel still showed Err12
+  in mbar: panel code and voltage disagree, which `docs/reference/wrg_gauge.md` reads as a contact fault between head and controller
+  (A, not checked). Not fixed before venting.
+- Turbo stopped by Molly ~5 min after the Err12 (time: ____). Turbo–chamber valve: ____ (closed / open). Vent with the SpeediValve:
+  start ____, chamber open ____.
+- Sample swap **planned, not yet done** (as of this entry): old rotor (Snowflake V1.3 with sail, 7 mg assembly) out; in:
+  **Snowflake design rotor, graphite, no sail and no sail slots**. Swap done: ____. Mass ____ mg (if weighed). Nothing else
+  changed (Molly).
+- Reference images of the old rotor before the swap, at rest, no drive or laser, chamber not at vacuum (turbo off, pressure
+  rising): requested from the worker2 side-camera session 12-21 ~13:40; Basler still + ~30 s clip, IDS full-frame still + 30 s
+  clip at AOI 388,312,200,100 (~425 fps). To `spinup/2026-12-21/rotor_before_swap/`. **Not captured yet** as of 13:44 (waiting
+  for Molly's go there, which must name the Basler). File paths, FE GPS times and gauge voltage: ____.
+- Why: charge tests with a plain rotor. The old rotor's z resonance, Q, k and V_r do not carry over (`docs/STATUS.md`).
+
 ### 2026-12-21 (local, EST) — Notes pages: 1.88 Hz coast, z resonance at 33.5 Hz, 1 Hz night across speeds (Mac, analysis only)
 
 - Ran: `analysis/spin2hz_20261220/notes_figs.py`, `analysis/zres_notes_20261221/zres_figs.py`, `analysis/night_gov1hz_20261217/speeds_fig.py`,

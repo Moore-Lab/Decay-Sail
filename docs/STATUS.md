@@ -6,7 +6,20 @@ The goal these serve is in `measurement_objective.md`.
 
 ## Open
 
-- **Vertical (z) resonance and rotor charge (Molly, 2026-12-16).** **Driven z resonance found 2026-12-17 (S2)**
+- **New rotor for charge tests (Molly, 2026-12-21).** Snowflake design, graphite, no sail and no sail slots. Chamber being
+  vented 12-21; **swap not yet done** as of that entry (log 2026-12-21). Once it is in, the rotor-specific values below (old
+  rotor, with sail) need re-measuring:
+  1. Mass (weigh; old assembly 7 mg) and dimensions; I (DECISIONS 1.1e-11 is the old rotor).
+  2. Levitation height and gap over the board (design h ≈ 0.37 mm, never measured).
+  3. z resonance f0 and Q: S2-style CTR sweep (`ctr_probe.py sweep`); find the free LES line first. Old rotor: 33.5-34.1 Hz, Q 270-350.
+  4. V_r: V_dc ladder at f0, as S3.
+  5. LES alignment, LES divisor and tracker centre, if the view or beam moved.
+  6. Gauge: Err12 in mbar with a normal voltage (3.279 V) after replugging the cable; reseat or swap the cable (proper part
+     D400-01-010) before pumping down (`docs/reference/wrg_gauge.md`).
+  Next session: talk through charge calibration methods with Molly (Kelvin null, UV/filament, what sets the absolute scale), then the
+  z-resonance sweep. Notes: `analysis/zcal_notes_20261221/zcal_notes.html` (equations, camera µm/count calibration).
+
+- **Vertical (z) resonance and rotor charge (Molly, 2026-12-16).** *Old rotor (with sail); a no-sail rotor is to replace it (12-21).* **Driven z resonance found 2026-12-17 (S2)**
   (`analysis/ctr_s2_20261217/README.md`, log 2026-12-17): V1 (CTR) drive, amp 800, V_dc 4000: **f0 33.528 ± 0.007 Hz,
   Q 350 ± 50**, 6.0σ in PIT and YAW (pass mark ≥ 5σ met); V_dc 1200: f0 33.575 ± 0.022, 2.8σ. Peak 1200/4000 = 0.29 with
   the same phase (force ∝ V_dc, effective rotor potential near 0 V; not yet separable from a polarisation force).
