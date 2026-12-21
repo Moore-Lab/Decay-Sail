@@ -48,6 +48,12 @@ at the plug, not the cable type. Reseating only catches the loud failures; a mar
 contact can also brown out into a plausible wrong reading (the 08-20 fault). Cheap
 mitigations: strain-relieve the lead, check the RJ45 latch tab.
 
+2026-12-21: after the cable was unplugged and replugged, the panel showed **Err12 while the voltage read a normal
+3.279 V** (≈ 8e-8 mbar), then 1.005 V with Err12 (rising pressure, turbo off). After venting it read 1e3 mbar with no
+error and no cable change. An intermittent contact again (A); a panel code that disagrees with the voltage is the sign.
+
+To read the voltage: on the T-Station, set Units to voltage (menu path: ____).
+
 ## Manuals and spares
 
 Gauge D147-01-880 Issue L · TIC D397-22-880 (has the crossover/blend spec) · T-Station 85

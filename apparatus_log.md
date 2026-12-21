@@ -37,6 +37,9 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 - Gauge at capture (Molly, ~13:47-13:48): panel Err12, **voltage 1.005 V** (M). That is an error level, not a pressure: 1.000 V is
   the Pirani-fail level (Err21) in `wrg_gauge.md`, and Err12 is < 0.95 V. Earlier today the voltage read 3.279 V. Pressure at
   capture unknown. Cause not established (cable contact suspected, A).
+- Vented with the SpeediValve after the captures (Molly; time ____). At atmosphere the gauge read normally again: **1e3 mbar**
+  (M), no error, cable not touched. So the head works; an intermittent contact is the likely cause (A). Reseat or swap the cable
+  before pump-down.
 - Why: charge tests with a plain rotor. The old rotor's z resonance, Q, k and V_r do not carry over (`docs/STATUS.md`).
 
 ### 2026-12-21 (local, EST) — Notes pages: 1.88 Hz coast, z resonance at 33.5 Hz, 1 Hz night across speeds (Mac, analysis only)
