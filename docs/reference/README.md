@@ -10,3 +10,4 @@ its content was established.
 | `hv_amp_design_files.md` | The stator HV amp's Fusion 360 Electronics files: how to read them without the app, and what the netlist shows |
 | `daq_chain_dcc.md` | Public LIGO DCC schematics for the DAQ chain that feeds the HV amp |
 | `markowitz_labutils.md` | Alma's `labutils` repo (GitHub `aaronmarkowitz`): the CDS template for driving the Y1 front end |
+| `charge_sources.md` | UV LED and filament in the chamber: polarity (BNC centre = anode), feedthrough pins, board, drive settings |

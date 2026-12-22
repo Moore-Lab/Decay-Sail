@@ -106,6 +106,8 @@ is extrapolated, not crossed.
   - 4.86 eV is near the work functions of gold and graphite (~4.5-5.3 eV, A, surface-dependent), so photoemission is
     marginal and photoelectrons leave with ≲ 0.5 eV: UV should pull V_r toward a value within ~1 V set by emission
     balance (D, rough). The old setup's UV did neutralise (Molly's slide).
+  - **Polarity found 2026-12-22: BNC centre = anode** (LED flashed at 0 → +7 V); wiring and settings now in
+    `docs/reference/charge_sources.md`. The rest of this bullet is the 12-03 plan, kept as written.
   - Already in the chamber on a BNC; old drive by function generator (Molly), polarity and settings not recorded in
     the repo (grep 12-03). If the old drive was a sine about 0 V it was reverse-biased each half cycle: output unknown
     until the first UV test. Polarity test: AFG DC → 10 kΩ series → BNC, meter across the BNC, +2/4/6/8 V; the reading

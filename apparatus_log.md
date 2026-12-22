@@ -14,6 +14,82 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-22 (local, EST) — LES beam re-centred on the new rotor; z-line candidate 33.69 Hz (hardware, Molly; read-only checks by the worker2 helper)
+
+- Molly re-centred the imaging beam on the new (no-sail) rotor ~11:00-12:15 and removed one imaging-side ND filter (leaving ND0.5),
+  then put it back ~12:20 because YAW froze at a limit whenever SUM > ~150 (M: never frozen at SUM < 60, 92-100 % frozen above 150;
+  cause, beam vs electronics, not established). She also moved the chamber by hand earlier to excite the rotor (her statement).
+- Filter-off windows (FE 1482014980-250, 1482015394-544): SUM 488 and 314, YAW pinned at +5781 / −7407, PIT line at 33.4-34.1 Hz
+  23-36 counts rms (partly excited by the chamber move) (M).
+- Filter back, FE 1482016006-126 (120 s, all V outputs 0): SUM 27.0, PIT 1406, YAW −3141, no clipping; **line at 33.69 Hz** in
+  PIT (1.38 counts rms), YAW (5.58) and SUM, PIT-YAW coherence 1.00; no 0.67-0.72 Hz line; floor as 12-21 evening (M). Whether it
+  is the z line is not established. Files worker2 `~/wt_charge_out/2026-12-22_align/`.
+- **CTR sweep (live, worker2 helper on Molly's typed go):** `ctr_probe.py sweep --vdc 4000 --amp 600 --f1 33.3 --f2 34.2 --df 0.05
+  --dwell 10 --band 32.5 35 --enable-outputs --live` (up then down; `ctr-probe` c00a531, not pushed). Output on FE 1482016749, AC
+  1482016767-1482017147 (38 segments), output off 1482017154. Output bit on throughout; auto-stop max 4.40 (limit 6), not tripped;
+  readback after OFFSET 0, SW2R 768 (M).
+- Saw: **driven resonance at 33.342 ± 0.007 Hz, Q 220 ± 21 (PIT; YAW 33.340 ± 0.006, Q 236 ± 21)**, up and down agree; peak 5.9 PIT /
+  23.5 YAW counts, same phase in PIT and YAW (D, driven-oscillator fit; M lock-in). Only 33.30 Hz lies below the peak, so f0 and Q
+  lean on the high side (errors do not cover that). The undriven line at 33.69-33.94 Hz is still present during the run (V_dc 4000)
+  and shows no driven response. Why the driven peak sits 0.35-0.6 Hz below it is not established; z identity not established.
+  Files worker2 `~/wt_charge_out/2026-12-22_sweep/` (summary, per-frequency csv/png, fe/ h5).
+- **Interleaved CTR sweep (live, Molly's typed go):** `sweep --vdc 1200 4000 --interleave --amp 600 --f1 32.9 --f2 33.8 --df 0.05
+  --dwell 10 --band 32.5 35 --enable-outputs --live`; output on FE 1482018584, AC 1482018602-1482019362 (76 segments), off
+  1482019370; output bit on throughout, auto-stop max 4.40, readback OFFSET 0 / SW2R 768 (M). Both sides of the peak covered.
+  Fit (D): **f0 33.336 ± 0.006 Hz, Q 246 ± 20 at V_dc 4000; 33.356 ± 0.012, Q 284 ± 57 at 1200 (PIT; YAW agrees)**; shift
+  −0.020 ± 0.013 Hz (not significant). Peak ratio 4000/1200 PIT 2.34 ± 0.34, YAW 2.56 ± 0.37 (3.33 if V* = 0), i.e. V* ≈ −600 to
+  −900 counts under the linear model (range ~−1500 to −300; A: model, V/count). Molly saw a step and ring at each V_dc change. The
+  0.02 Hz shift does not explain the undriven clump at 33.4-34.0 Hz sitting above the driven f0. Files worker2
+  `~/wt_charge_out/2026-12-22_sweep/ctr_sweep_summary_20261222_130441.txt` and siblings.
+- **Filament charge run (live, Molly's typed go):** `ctr_probe.py kelvin --freq 33.34 --amp 400 --step-s 15 --band 32.5 35
+  --enable-outputs --live`, levels 1000/4000 ×4, 1000 ×20, 1000/4000 ×4 (steps took 18 s, not 15). Output on FE 1482019811, AC
+  1482019829-1482020480, off 1482020483; output bit on throughout; auto-stop max 4.83, not tripped; readback OFFSET 0, SW2R 768 (M).
+  Same-value OFFSET writes confirmed no-ops (no ramp bit, OUT_DQ unchanged) (M).
+- Filament (Molly; times are when her messages reached the worker2 session, not exact): set **2.1 V with a 2.5 A limit** (the 12-03
+  plan's limit was 0.41 A), turned on, "current too large", off by ~13:29:41; electrical tape put on the jacket; at 13:32 Molly:
+  **filament needs replacing**. Whether it emitted at all is not known. No UV during the run.
+- Saw (M/D): 4000/1000 amplitude ratio |ρ| PIT 2.69 ± 0.29 before, 3.17 ± 0.35 after (~2σ, ~4 independent pairs per side); YAW
+  2.90 → 3.17 (~1σ). Fixed V_dc 1000 section: no sustained change or sign flip at 10 s resolution; two short transients (FE ~1482020224,
+  1482020304-306) not tied to any event, unexplained. SUM drifted 27.8 → 28.6 → 27.9 with no on/off edge. Free line 33.8-33.9 Hz, no
+  trend. So the run does not test filament charging (filament state unknown). Files worker2 `~/wt_charge_out/2026-12-22_filament/`.
+- UV LED polarity: BNC centre = anode (LED flashed at 0 → +7 V, Molly by eye ~14:20); wiring and settings in
+  `docs/reference/charge_sources.md`. A pre-run flash (time and length not recorded) left no 4 Hz trace in the LES (M).
+- **UV kelvin run (live, Molly's typed go):** same command as the filament run. Output on FE 1482023245, AC 1482023263-1482023914,
+  off 1482023917; output bit on throughout; auto-stop max 3.45; readback OFFSET 0, SW2R 768 (M). LED 4 Hz square 0 → +7 V on from
+  FE ~1482023436-450 to ~1482023622-653 (~3 min, inside the fixed V_dc 1000 section; edges from cue/message times, not measured).
+- Saw (M): ratio |A(4000)/A(1000)| PIT 2.80 → 3.10 (+0.30), YAW 2.99 → 3.30 (+0.31), ~1.5σ; the filament run (no effective source)
+  moved +0.48 / +0.27. Amplitude fell at both levels and did not recover: 4000 −7 % (PIT 3.76 → 3.48), 1000 −19 % (1.39 → 1.13);
+  fixed section on 1.15, post 1.15. No phase flip. Transient (2 s amplitude to 5 PIT, phase rotating) at FE 1482023434-458, at the
+  LED-on moment or Molly's handling. No 4 Hz light in the LES (< ~0.05 % of SUM; expected: notch filter for the blue imaging beam, LED not facing the LES, Molly), no DC step at LED on; free line 33.75-33.79 Hz.
+  No UV-attributable change established (D). Files worker2 `~/wt_charge_out/2026-12-22_uv/`.
+- **Sham + UV kelvin run (live, Molly's typed go):** levels pairs A / fixed 1000 sham / pairs B / fixed 1000 UV / pairs C, 33.34 Hz,
+  amp 400, 15 s steps (18 s actual). Output on FE 1482026915, AC 1482026933-1482028088, off 1482028091; output bit on throughout;
+  auto-stop max 3.20; readback OFFSET 0, SW2R 768 (M). LED 4 Hz square 0 → +9 V, typed on FE 1482027594, off 1482027846 (~4 min).
+- Saw (M/D): ratio |A(4000)/A(1000)| unchanged across UV (PIT −0.11 ± 0.26, YAW +0.03 ± 0.21) and across the sham (+0.14 ± 0.17,
+  +0.08 ± 0.16): **no V* shift resolved at about ±170 counts (~±2 V, A)**. The first UV run's uneven drop (−19 % at 1000, −7 % at
+  4000) did not repeat. Repeated in both UV runs: the V_dc 4000 amplitude fell 7-9 % across UV and not across the sham (YAW −9.2 ±
+  2.5 %, PIT −7.8 ± 4.2 %), phase −4 deg; the 1000 level fell by a compatible fraction. A common drop like this is a gain-like change,
+  not a V* shift under the linear model; cause not established. No 4 Hz light in the LES (< 0.01 % of SUM). Free line 33.80-33.90 Hz,
+  no trend. Files worker2 `~/wt_charge_out/2026-12-22_uv2/`.
+- Data uploaded by the worker2 helper on Molly's go: Dropbox `spinup/2026-12-22/zres_newrotor/` and `charge_newrotor/` (115 files,
+  rclone check 0 differences). V1-V4 at rest 15:48 (M).
+- **Venting started 15:52 EST** (Molly) to replace the filament.
+- T-Station showed **Err 41** after venting began (turbo isolated from the chamber by its valve, Molly). Err 41 = "Turbo pump
+  fault" (T-Station 85 manual D395-94-880, Table 11, p. 29; details in the turbo status word, shown by holding ENTER). The message
+  then went away; the status word and podule LEDs were not recorded, so the cause is unknown.
+- Filament replaced (new Pella 1403). Meter checks (M, Molly): bare filament 0-0.9 Ω (meter limit; ~0.1-0.2 Ω expected, D);
+  filament BNC centre → jacket < 1 Ω; filament jacket, LED jacket and LED centre → chamber all OL; LED centre → LED jacket OL. So
+  both circuits float with no shorts (the 12-03 ground link for the filament's − side is at the BNC adapter on the supply side).
+  An earlier set of "0 Ω" readings from the filament centre is inconsistent with these and is taken as a probe-contact error (A).
+- Chamber closed and pump-down started by Molly, ~16:xx EST (time not recorded).
+- Passive LES survey (worker2 helper, read-only): undriven W1 FE 1482016006-745 and W2 1482017274-1482018423 (filters on, SUM ~26),
+  against the 12-21 evening window (beam taken as off the rotor, A) and the two filter-off windows. With filters on, the only line
+  > 4× the floor below 400 Hz that is absent in the no-rotor window is the **33.4-34.0 Hz clump** (peak bin 33.69-33.75), in both
+  windows (M). Nothing above 4× below 2 Hz (0.01 Hz resolution), nothing at 0.67-0.72 Hz. 12.4-12.5, 21, 25, 29.19, 37.4, 46 and 67 Hz
+  exceed 4× only in the filter-off windows (12-19× more light and after Molly moved the chamber; the two can't be separated); 29.19 Hz
+  sits at 3.6× in YAW with filters on (M). 473 Hz YAW candidate near Nyquist, not investigated. Files worker2
+  `~/wt_charge_out/2026-12-22_survey/les_survey_provisional.*`.
+
 ### 2026-12-21 (local, EST) — Gauge Err12 after replugging its cable; turbo stopped; venting to swap in a no-sail rotor for charge tests (hardware, Molly)
 
 - Gauge: Molly unplugged and replugged the WRG gauge cable (RJ45); the T-Station then showed **Err12** (under-range). Units set to
@@ -22,7 +98,7 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   (A, not checked). Not fixed before venting.
 - Turbo stopped by Molly ~5 min after the Err12, **12:05 EST**. Turbo–chamber valve: **closed** (Molly). Vent: see below.
 - Sample swap **planned, not yet done** (as of this entry): old rotor (Snowflake V1.3 with sail, 7 mg assembly) out; in:
-  **Snowflake design rotor, graphite, no sail and no sail slots**. Swap done: **yes, before ~15:45 EST** (Molly; exact time not recorded); pump-down restarted, **3.2e-3 mbar** at ~15:45 (M, gauge reading normally). Mass ____ mg (if weighed). Nothing else changed (Molly).
+  **Snowflake design rotor, graphite, no sail and no sail slots**. Swap done: **yes, before ~15:45 EST** (Molly; exact time not recorded); pump-down restarted, **3.2e-3 mbar** at ~15:45 (M, gauge reading normally). Mass **0.007 g = 7 mg** (M, Molly, reported 12-22; balance resolution not recorded), the same as the old assembly. Nothing else changed (Molly).
 - Next (brief sent ~15:45 to the worker2 charge-state helper; nothing live without Molly's typed go there): (a) passive LES
   spectrum at rest for the new rotor's z line and beam check; (b) `ctr_probe.py` auto-stop band made a `--band` option
   (was hard-coded 33-35 Hz, `ctr-probe` branch); (c) CTR sweep across the found line prepared as a dry run only.

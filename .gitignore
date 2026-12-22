@@ -38,3 +38,4 @@ analysis/rotor_centering/__pycache__/
 camera_utils/tracking/blob_gps*.csv
 !camera_utils/tracking/template_*.npz
 analysis/weekend_gov_20261219/cache/
+analysis/zres_newrotor_*/*.png
