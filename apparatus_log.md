@@ -22,8 +22,36 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   (A, not checked). Not fixed before venting.
 - Turbo stopped by Molly ~5 min after the Err12, **12:05 EST**. Turbo–chamber valve: **closed** (Molly). Vent: see below.
 - Sample swap **planned, not yet done** (as of this entry): old rotor (Snowflake V1.3 with sail, 7 mg assembly) out; in:
-  **Snowflake design rotor, graphite, no sail and no sail slots**. Swap done: ____. Mass ____ mg (if weighed). Nothing else
-  changed (Molly).
+  **Snowflake design rotor, graphite, no sail and no sail slots**. Swap done: **yes, before ~15:45 EST** (Molly; exact time not recorded); pump-down restarted, **3.2e-3 mbar** at ~15:45 (M, gauge reading normally). Mass ____ mg (if weighed). Nothing else changed (Molly).
+- Next (brief sent ~15:45 to the worker2 charge-state helper; nothing live without Molly's typed go there): (a) passive LES
+  spectrum at rest for the new rotor's z line and beam check; (b) `ctr_probe.py` auto-stop band made a `--band` option
+  (was hard-coded 33-35 Hz, `ctr-probe` branch); (c) CTR sweep across the found line prepared as a dry run only.
+- Molly excited the rotor by hand while aligning (her statement; she set these herself): V2 at 1000 counts 16:41:37-16:44:09 EST (FE
+  1481945108.76-1481945259.97), V1 at 1000 counts from 16:50:23 (FE 1481945633.89), still on at 16:56 (M, OUT_DQ, read by the
+  worker2 helper); set back to 0 by Molly before she left the lab (her statement, time not recorded).
+  V1_OUT_DQ 1000 → 0 at FE 1481946033 (~16:57 EST) (M). V1_SWSTAT: output bit on only twice for ~1 s (FE 1481945636.5-637.6,
+  1481945639.6-640.6) and off for the rest of the 1000-count hold (M); whether the electrode saw 1000 counts with the bit off is
+  not established (same pattern as 12-03). Evening, all outputs 0: SUM 2.26-2.46 steady from 16:54 to 20:56 (0.15× this morning),
+  PIT ~1190; 10 min window FE 1481959787-1481960387: no line in 25-45 Hz in PIT or YAW, floor 0.19 counts/√Hz as this morning (M).
+  So no f0 from the LES in the state left; beam on the rotor not confirmed (A). Files: worker2 same folder, `les_rest10min_SUM2p4_*`.
+- Coarse CTR sweep, started on Molly's typed go in the worker2 charge-state helper, **stopped early** at her request (side-camera
+  recording to fix): `ctr_probe.py sweep --vdc 4000 --amp 200 --f1 30 --f2 36 --df 0.05 --dwell 15 --one-way --band 29 37
+  --enable-outputs --live` (branch `ctr-probe` c00a531, local on worker2, not pushed). Output on FE 1481963868, AC 1481963886-979
+  (only 30.00-30.25 Hz played), output off 1481963982 (caget times, ~3 s late). Output bit confirmed on (V1_SWSTAT) (M). Auto-stop
+  0.49-0.63 counts in 29-37 Hz, as undriven (M). Teardown clean: OFFSET 0, SW2R 768. No resonance result. Files worker2
+  `~/wt_charge_out/ctr_probe_sweep_20261221_215352*.csv`, log `2026-12-21_newrotor_rest/ctr_probe_live_coarse_20261221.log`.
+- Side camera (worker2 side-camera session, Molly's typed instructions, cameras only). Old rotor after vent, 14:32-14:34 EST: same
+  captures as before the swap, Dropbox `spinup/2026-12-21/rotor_after_vent/` (18 files, rclone check 0 differences; side clip FE
+  1481937346-376, Basler FE 1481937386-416). New rotor, evening: IDS recording 21:52:51-22:07:12 EST (FE 1481963803-1481964668,
+  with a restart at 1481963909), **stopped and deleted on Molly's instruction, never uploaded**. In the new view the screw and
+  plate sit ~10 px from the afternoon position (cause unknown), a wire crosses the background, and the rotor could not be
+  identified (Molly, by eye; the candidate "sliver" is a brightness fall-off, not an edge, M). Lines at 111-118 Hz are common to
+  the whole window, screw included (M). Stills kept on worker2 `~/wt_sidecam/camera_utils/side_camera/zmotion/view_20261221_newsample/`.
+- End of day: neither the LES (SUM 2.4, no line) nor the side camera currently sees the new rotor (M); the reason is not established. LES SUM 15.8 (07:30) → 20.2 (16:00) → 35.2 (16:45) → 2.4 (16:55) (M), the beam/view changing in between (A).
+  Candidate line in the only undriven quiet stretch, 16:44:29-16:47:29 (FE 1481945280-460, 180 s): PIT 33.938 ± 0.011, YAW
+  33.970 ± 0.007 Hz, FWHM 0.09 Hz (Q ~380, rough) (M); absent at 16:09-16:19 (SUM 20.2). Not yet established as the new rotor's
+  z line. Files worker2 `~/wt_charge_out/2026-12-21_newrotor_rest/`. `--band` option for `ctr_probe.py` edited in worker2
+  `~/wt_ctrprobe`, uncommitted. Undriven line reaches 2.2-3.4 counts of the 6-count auto-stop (M), so amp 800 would likely trip.
 - Reference images of the old rotor before the swap, at rest, no drive or laser, chamber not at vacuum (turbo off, pressure
   rising): requested from the worker2 side-camera session 12-21 ~13:40; Basler still + ~30 s clip, IDS full-frame still + 30 s
   clip at AOI 388,312,200,100 (~425 fps). Captured by the worker2 side-camera session on Molly's "go including basler",
