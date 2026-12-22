@@ -40,8 +40,8 @@ V1 = 'Y1:RDS-OUTS_V1'
 CAP = 4800          # counts (~60 V) until Molly raises it
 TRAMP = 2.0         # s, V_dc ramp between steps
 OUT_DIR = '/home/controls/wt_charge_out'
-AUTOSTOP = 6.0      # LES_PIT counts rms in BAND, 2 readings in a row, stops the run (12-16 no drive: median 0.9, max 4.5)
-BAND = (33.0, 35.0)
+AUTOSTOP = 6.0      # LES_PIT counts rms in the --band, 2 readings in a row, stops the run (12-16 no drive: median 0.9, max 4.5)
+BAND = (33.0, 35.0) # Hz, default --band: the old (sail) rotor's z line. Set --band around the line of the rotor in the chamber
 NOREAD_S = 60       # stop if LES could not be read for this long
 GAP = TRAMP + 8     # s of silent AC between sweep blocks: V_dc ramp plus the ~3 s lag of the FE GPS PV
 SCHED_COLS = 'block,vdc,direction,freq,fe_gps_start,duration'
@@ -212,8 +212,8 @@ def band_rms(x, fs, lo, hi):
     return float(np.sqrt(2 * np.sum(abs(X[m]) ** 2) / (len(x) * np.sum(w ** 2))))
 
 
-def watch(stopper, trip, limit):
-    """every ~5 s: LES_PIT rms in BAND over the last 8 s from NDS. trip: stop the run if it is over limit twice
+def watch(stopper, trip, limit, band):
+    """every ~5 s: LES_PIT rms in band (Hz, lo hi) over the last 8 s from NDS. trip: stop the run if it is over limit twice
     in a row, or if LES cannot be read for NOREAD_S."""
     import nds2
     conn = nds2.connection('192.168.1.11', 8088)
@@ -222,10 +222,10 @@ def watch(stopper, trip, limit):
         try:
             g = int(fe_gps()) - 4
             b = conn.fetch(g - 8, g, ['Y1:RDS-LES_PIT_IN1_DQ'])[0]
-            r = band_rms(np.asarray(b.data, float), b.sample_rate, *BAND)
+            r = band_rms(np.asarray(b.data, float), b.sample_rate, *band)
             last_ok = time.time()
             over = over + 1 if r > limit else 0
-            print(f'  watch: LES_PIT {BAND[0]:g}-{BAND[1]:g} Hz rms {r:.2f} counts (stop at {limit:g})')
+            print(f'  watch: LES_PIT {band[0]:g}-{band[1]:g} Hz rms {r:.2f} counts (stop at {limit:g})')
         except Exception as err:
             print(f'  watch: LES read failed ({err})')
         if trip and (over >= 2 or time.time() - last_ok > NOREAD_S):
@@ -293,10 +293,14 @@ def main():
     p.add_argument('--live', action='store_true'); p.add_argument('--enable-outputs', action='store_true')
     p.add_argument('--autostop', type=float, default=AUTOSTOP, help='LES_PIT band rms that stops a live run (counts)')
     p.add_argument('--no-autostop', action='store_true', help='live run without the LES watcher')
+    p.add_argument('--band', type=float, nargs=2, default=list(BAND), metavar=('F1', 'F2'),
+                   help='Hz: the band the LES watcher integrates over (default 33 35); put it around the z line')
     a = p.parse_args()
+    if not 0 < a.band[0] < a.band[1]:
+        p.error('--band needs 0 < F1 < F2')
     if a.mode == 'watch':       # read-only: print the watcher's readings for --step-s s, change nothing
         stopper = threading.Event()
-        threading.Thread(target=watch, args=(stopper, False, a.autostop), daemon=True).start()
+        threading.Thread(target=watch, args=(stopper, False, a.autostop, a.band), daemon=True).start()
         time.sleep(a.step_s); stopper.set()
         return
     if a.levels is None:
@@ -309,6 +313,8 @@ def main():
     for vdc, ac, s in plan:
         print(f'  V_dc {vdc:6.0f}  AC {"on " if ac else "off"}  {s:.0f} s')
     print(f'outputs {"ON: reaches the electrode" if a.enable_outputs else "OFF: nothing reaches the chamber"}')
+    print('LES auto-stop: ' + ('OFF (--no-autostop)' if a.no_autostop else
+          f'LES_PIT rms in {a.band[0]:g}-{a.band[1]:g} Hz over {a.autostop:g} counts, twice in a row') + ' (live runs only)')
     if a.mode == 'sweep':
         sched = sweep_schedule(a)
         print(f'sweep schedule: {len(sched)} segments, AC span {(sched[-1]["t_rel"] + a.dwell) / 60:.1f} min; '
@@ -320,7 +326,7 @@ def main():
         return
     stopper = threading.Event()
     if a.live and not a.no_autostop:
-        threading.Thread(target=watch, args=(stopper, True, a.autostop), daemon=True).start()
+        threading.Thread(target=watch, args=(stopper, True, a.autostop, a.band), daemon=True).start()
 
     f = open(time.strftime(f'{OUT_DIR}/ctr_probe_{a.mode}_%Y%m%d_%H%M%S.csv'), 'w') if a.live else None
     if f:
