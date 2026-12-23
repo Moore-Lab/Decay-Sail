@@ -41,8 +41,8 @@ def build_parser():
         p.add_argument('--source', choices=['filament', 'uv', 'both'], required=True)
         p.add_argument('--heat-ch', type=int, default=2, help='NGE channel of the heater (default 2)')
         p.add_argument('--bias-ch', type=int, default=1, help='NGE channel of the bias (default 1)')
-        p.add_argument('--current', type=float, default=0.2, help='heater current limit setpoint, A (max 2.5)')
-        p.add_argument('--ceiling', type=float, default=0.65, help='heater voltage ceiling, V (max 2.5)')
+        p.add_argument('--current', type=float, default=0.2, help='heater current limit setpoint, A (max 1.9)')
+        p.add_argument('--ceiling', type=float, default=0.65, help='heater voltage ceiling, V (max 0.65)')
         p.add_argument('--bias-v', type=float, default=0.0,
                        help='bias magnitude V (max 30); 0 = bias stays off. Sign is set by the wiring')
         p.add_argument('--bias-ma', type=float, default=10.0, help='bias current limit, mA (max 20)')

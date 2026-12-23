@@ -18,7 +18,7 @@ Run as `python3 -m lab_utils.charge_source.cli ...` from the repo root (or `lab_
   every 1 s. UV has no readback (set only). `--start-at-fe-gps` reads the front-end GPS once with
   `caget -t Y1:DAQ-DC0_GPS` and converts to host time (not run).
 - `plan.blocks_schedule(baseline_s, on_s, off_s, cycles, t0)` returns `[(t, 'ON'|'OFF')]` for ctr_probe alignment.
-- Limits (code refuses with exit 2, nothing sent): heater I <= 2.5 A, ceiling <= 2.5 V, ramp >= 10 steps and
+- Limits (code refuses with exit 2, nothing sent): heater I <= 1.9 A, ceiling <= 0.65 V (Molly's lab operating point, 12-22), ramp >= 10 steps and
   first step >= 1 mA; bias |V| <= 30 V, limit <= 20 mA; UV level+1 mV <= 9.0 V, level-1 mV >= 0.
   Bias sign is set by wiring (NGE output is 0..+32 V): `--bias-v -10` is accepted and sent as 10.000 V.
 - Cleanup (finally + SIGINT/SIGTERM): UV OUTP1 OFF; bias OFF; heater current limit stepped down over 2 s (5 steps)

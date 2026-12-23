@@ -85,7 +85,7 @@ def test_limits_refused(kw):
 
 
 def test_limits_edges_accepted():
-    plan_on(Params(current=2.5, ceiling=2.5, bias_v=30, bias_ma=20), ['filament'])
+    plan_on(Params(current=nge.I_HEAT_MAX, ceiling=nge.V_CEIL_MAX, bias_v=30, bias_ma=20), ['filament'])
     plan_on(Params(uv_level=8.99), ['uv'])
 
 
