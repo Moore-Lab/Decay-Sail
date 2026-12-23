@@ -34,7 +34,7 @@ def run_cli(argv, nge_tr=None, afg_tr=None, clk=None):
 
 
 def uv_answers():
-    return {'OUTP1:LOAD?': 'INF', 'SOUR1:AMPL?': '+2.0000E-03', 'SOUR1:DCO?': '+6.5000E+00'}
+    return {'OUTP2:LOAD?': 'INF', 'SOUR2:AMPL?': '+2.0000E-03', 'SOUR2:DCO?': '+6.5000E+00'}
 
 
 # ---- ramp shape ----------------------------------------------------------
@@ -70,8 +70,8 @@ def test_bias_after_heater_and_off_first():
 
 def test_afg_never_enabled_before_prepare():
     c = cmds(plan_on(Params(uv_level=6.5), ['uv']))
-    assert c[0] == 'OUTP1 OFF' and c[1] == 'OUTP1:LOAD INF'
-    assert c.index('OUTP1 ON') > c.index('SOUR1:DCO 6.500')
+    assert c[0] == 'OUTP2 OFF' and c[1] == 'OUTP2:LOAD INF'
+    assert c.index('OUTP2 ON') > c.index('SOUR2:DCO 6.500')
     assert not any('APPL' in x for x in c)     # APPLy would switch the output on
 
 
@@ -97,9 +97,9 @@ def test_cli_refuses_and_sends_nothing():
 
 
 def test_uv_verify_refuses_bad_readback():
-    a = FakeTransport({'OUTP1:LOAD?': 'DEF', 'SOUR1:AMPL?': '0.002', 'SOUR1:DCO?': '6.5'})
+    a = FakeTransport({'OUTP2:LOAD?': 'DEF', 'SOUR2:AMPL?': '0.002', 'SOUR2:DCO?': '6.5'})
     rc, _ = run_cli(['--live', 'on', '--source', 'uv', '--level', '6.5', '--hold-s', '1'], afg_tr=a)
-    assert rc == 2 and 'OUTP1 ON' not in a.log and a.log[-2:] == ['OUTP1 OFF', 'SYST:LOC']
+    assert rc == 2 and 'OUTP2 ON' not in a.log and a.log[-2:] == ['OUTP2 OFF', 'SYST:LOC']
 
 
 # ---- dry run -------------------------------------------------------------
@@ -108,7 +108,7 @@ def test_dry_run_sends_nothing_and_prints_plan():
     rc, lines = run_cli(['on', '--source', 'both', '--hold-s', '5'], nge_tr=n, afg_tr=a)
     txt = '\n'.join(lines)
     assert rc == 0 and n.log == [] and a.log == []
-    assert 'DRY-RUN' in txt and 'VOLT 0.650' in txt and 'OUTP1 ON' in txt
+    assert 'DRY-RUN' in txt and 'VOLT 0.650' in txt and 'OUTP2 ON' in txt
 
 
 def test_status_dry_and_live_read_only():
@@ -192,7 +192,7 @@ def test_uv_cleanup_off_on_failure():
         with s:
             s.run(plan_on(p, ['uv']))
             raise RuntimeError('x')
-    assert a.log[-2:] == ['OUTP1 OFF', 'SYST:LOC'] and 'OUTP1 ON' in a.log
+    assert a.log[-2:] == ['OUTP2 OFF', 'SYST:LOC'] and 'OUTP2 ON' in a.log
     assert s.state['uv'] == 'OFF'
 
 

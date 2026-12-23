@@ -28,7 +28,7 @@ from .nge102 import LimitError, f3
 LEVEL_MAX = 9.0       # V, peak including ripple
 AMP_VPP = 0.002       # V, minimum amplitude into High Z (manual spec table)
 FREQ_HZ = 1000.0
-CH = 1
+CH = 2   # UV LED on AFG CH2: Molly 'I believe' + front panel showing the UV square on CH2 (2026-12-22); confirm by cable
 
 
 def check_level(level, amp_vpp=AMP_VPP):
@@ -77,4 +77,4 @@ def verify(replies, level, ch=CH):
     check_level(d, a)
 
 
-STATUS_QUERIES = ['*IDN?', 'SYST:ERR?', f'OUTP{CH}?', f'OUTP{CH}:LOAD?', f'SOUR{CH}:APPL?']
+STATUS_QUERIES = ['*IDN?', 'SYST:ERR?'] + [q for c in (1, 2) for q in (f'OUTP{c}?', f'OUTP{c}:LOAD?', f'SOUR{c}:APPL?')]
