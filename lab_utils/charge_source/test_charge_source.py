@@ -42,12 +42,13 @@ def test_ramp_up_shape_ceiling_first():
     p = Params(ceiling=0.65, current=0.2, ramp_s=20)
     steps = plan_on(p, ['filament'])
     c = cmds(steps)
-    assert c[:5] == ['INST:NSEL 2', 'VOLT 0.650', 'CURR 0.020', 'OUTP:SEL ON', 'OUTP:GEN ON']
+    # bias channel deselected before the master goes on, then heater ceiling first
+    assert c[:7] == ['INST:NSEL 1', 'OUTP:SEL OFF', 'INST:NSEL 2', 'VOLT 0.650', 'CURR 0.020', 'OUTP:SEL ON', 'OUTP:GEN ON']
     curr = [float(x.split()[1]) for x in c if x.startswith('CURR')]
     assert len(curr) >= 10 and curr[-1] == pytest.approx(0.2)
     assert all(b > a for a, b in zip(curr, curr[1:]))
     assert steps[-1].t == pytest.approx(20.0) and steps[-1].state == 'ON'
-    assert 'OUTP:SEL ON' not in c[5:]      # enabled exactly once
+    assert 'OUTP:SEL ON' not in c[7:]      # enabled exactly once
 
 
 def test_ramp_down_ends_with_output_off():
@@ -116,7 +117,8 @@ def test_status_dry_and_live_read_only():
     assert n.log == [] and a.log == []
     rc, _ = run_cli(['--live', 'status'], nge_tr=n, afg_tr=a)
     writes = n.log + a.log
-    assert all(w.endswith('?') or w.startswith('INST:NSEL ') for w in writes) and writes
+    assert all(w.endswith('?') or w.startswith('INST:NSEL ') or w == 'SYST:LOC' for w in writes) and writes
+    assert 'SYST:LOC' in writes
 
 
 # ---- live sequences and cleanup -----------------------------------------
@@ -132,7 +134,7 @@ def test_on_hold_off_live():
 def test_leave_on_keeps_output():
     n = FakeTransport()
     rc, _ = run_cli(['--live', 'on', '--source', 'filament', '--leave-on'], nge_tr=n)
-    assert rc == 0 and 'OUTP:SEL OFF' not in n.log and n.log[-1] == 'SYST:LOC'
+    assert rc == 0 and 'OUTP:SEL OFF' not in n.log[2:] and n.log[-1] == 'SYST:LOC'
 
 
 def test_on_without_hold_refused():
@@ -150,7 +152,7 @@ def test_cleanup_on_exception_mid_ramp():
             s.run(plan_on(p, ['filament']))
     # heater was touched, so it is ramped down and switched off; master off; local
     assert 'OUTP:SEL OFF' in n.log and 'OUTP:GEN OFF' in n.log and n.log[-1] == 'SYST:LOC'
-    assert n.log.index('OUTP:SEL OFF') > n.log.index('OUTP:SEL ON')
+    assert n.log.index('OUTP:SEL OFF', 2) > n.log.index('OUTP:SEL ON')
 
 
 def test_cleanup_fast_rampdown_under_3s_and_bias_first():
@@ -163,7 +165,7 @@ def test_cleanup_fast_rampdown_under_3s_and_bias_first():
             t = clk.t
             raise RuntimeError('boom')
     assert clk.t - t <= 3.0
-    off_idx = [i for i, c in enumerate(n.log) if c == 'OUTP:SEL OFF']
+    off_idx = [i for i, c in enumerate(n.log) if c == 'OUTP:SEL OFF' and i > 1]   # skip the pre-enable deselect
     assert len(off_idx) == 2 and n.log[off_idx[0] - 1] == 'INST:NSEL 1'    # bias (CH1) off first
 
 

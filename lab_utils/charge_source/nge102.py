@@ -60,9 +60,12 @@ def sel(ch):
     return f'INST:NSEL {ch}'
 
 
-def heater_setup(ch, ceiling, first_current):
-    """Voltage ceiling first, then a small current limit, then enable the channel and the master."""
-    return [sel(ch), f'VOLT {f3(ceiling)}', f'CURR {f3(first_current)}', 'OUTP:SEL ON', 'OUTP:GEN ON']
+def heater_setup(ch, ceiling, first_current, other_ch_off=None):
+    """Voltage ceiling first, then a small current limit, then enable the channel and the master.
+    other_ch_off: a channel to deselect BEFORE the master goes on, so a channel left selected by hand
+    (e.g. the bias) is not switched on by OUTP:GEN ON (worker2 review, 2026-12-22)."""
+    pre = [sel(other_ch_off), 'OUTP:SEL OFF'] if other_ch_off else []
+    return pre + [sel(ch), f'VOLT {f3(ceiling)}', f'CURR {f3(first_current)}', 'OUTP:SEL ON', 'OUTP:GEN ON']
 
 
 def set_current(ch, amps):

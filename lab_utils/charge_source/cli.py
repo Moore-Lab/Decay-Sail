@@ -91,19 +91,37 @@ def cmd_status(a, out=print, nge_tr=None, afg_tr=None):
     out('UNVERIFIED: INST:NSEL, OUTP:SEL/GEN spellings come from the NGE100 (not NGE100B) manual; AFG has no DC function, '
         'UV "DC" = 2 mVpp sine + offset; neither checked on the instruments.')
     s = Session(Params(), nge_tr, afg_tr, live=a.live, echo=out)
+    rc = 0
     for dev, tr, qs in ((NGE, nge_tr, nge.STATUS_QUERIES), (AFG, afg_tr, afg.STATUS_QUERIES)):
         if a.live and tr is None:
             continue
-        for q in qs:
-            s.ask(dev, q)
-        if dev == NGE:
-            for ch in (1, 2):
-                if a.live:
-                    tr.write(nge.sel(ch))       # channel select is not an output change
-                out(f'  channel {ch}:')
-                for q in nge.CHANNEL_QUERIES:
-                    s.ask(NGE, q)
-    return 0
+        orig_ch = None
+        try:
+            for q in qs:
+                r = s.ask(dev, q)
+                if dev == NGE and q == 'INST:NSEL?' and a.live:
+                    orig_ch = (r or '').strip()
+            if dev == NGE:
+                for ch in (1, 2):
+                    if a.live:
+                        tr.write(nge.sel(ch))       # channel select is not an output change
+                    out(f'  channel {ch}:')
+                    for q in nge.CHANNEL_QUERIES:
+                        s.ask(NGE, q)
+        except Exception as e:                      # a rejected/timed-out query must not skip the cleanup below
+            out(f'  {dev}: query failed: {e}')
+            rc = 1
+        finally:
+            # hand the instrument back as found: re-select the original channel, unlock the front panel
+            # (worker2 review, 2026-12-22)
+            if a.live and tr is not None:
+                try:
+                    if dev == NGE and orig_ch in ('1', '2'):
+                        tr.write(nge.sel(int(orig_ch)))
+                    tr.write('SYST:LOC')
+                except Exception as e:
+                    out(f'  {dev}: restore failed: {e}')
+    return rc
 
 
 def main(argv=None, nge_tr=None, afg_tr=None, out=print, clock=time.time, sleep=time.sleep, fe_gps=read_fe_gps):

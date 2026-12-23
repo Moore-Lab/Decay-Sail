@@ -53,7 +53,8 @@ def plan_on(p, sources, t0=0.0):
         cur = nge.ramp_currents(p.current, p.n_steps)
         dt = p.ramp_s / (p.n_steps - 1)
         steps.append(Step(t0, 'filament', 'heater setup + enable (ceiling first)',
-                          _c(NGE, nge.heater_setup(p.heat_ch, p.ceiling, cur[0])), 'RAMP_UP', p.ceiling, cur[0]))
+                          _c(NGE, nge.heater_setup(p.heat_ch, p.ceiling, cur[0], other_ch_off=p.bias_ch)), 'RAMP_UP',
+                          p.ceiling, cur[0]))
         for k in range(1, p.n_steps):
             last = k == p.n_steps - 1
             steps.append(Step(t0 + k * dt, 'filament', f'ramp {k + 1}/{p.n_steps}',
