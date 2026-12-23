@@ -1,0 +1,164 @@
+"""Tests for charge_track_loop.Loop with a fake outside world (no EPICS, no NDS, no subprocess)."""
+import charge_track_loop as ctl
+
+REST = 'readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON 0.0\n'
+OK = '  watch: LES_PIT 28.5-37.5 Hz rms 3.10 counts (stop at 30)\n' + REST
+TRIP = '  watch: LES_PIT 28.5-37.5 Hz rms 41.00 counts (stop at 30)\n!!! AUTOSTOP: LES_PIT too large. Stopping\n' + REST
+
+
+class Fake:
+    def __init__(self, segs, watch=None, sums=None, v1=None, stop_at=None):
+        self.t = 0.0
+        self.segs = list(segs)              # (rc, text) per segment run
+        self.watch = list(watch or [])      # successive read_watch results (list or None); last one repeats
+        self.sums = list(sums or [40.0])    # successive read_sum results; last one repeats
+        self.v1 = list(v1 or [(0.0, 768.0, 0.0)])
+        self.stop_at = stop_at or {}        # {'STOP': time} file appears at fake time
+        self.ran = []
+
+    def now(self): return self.t
+    def sleep(self, s): self.t += s
+    def exists(self, name): return name in self.stop_at and self.t >= self.stop_at[name]
+    def _pop(self, lst): return lst.pop(0) if len(lst) > 1 else lst[0]
+    def read_watch(self): return self._pop(self.watch)
+    def read_sum(self): return self._pop(self.sums)
+    def read_v1(self): return self._pop(self.v1)
+    def fetch_segment(self, i, g0, g1): return 'fe (fake)'
+
+    def run_segment(self, i):
+        self.ran.append(i); self.t += 1362
+        rc, text = self.segs.pop(0) if len(self.segs) > 1 else self.segs[0]
+        return rc, text, 1e9 + self.t - 1362, 1e9 + self.t
+
+
+def run(fake, nseg=3, live=True):
+    a = ctl.parse(['--out', '/tmp/x', '--freq', '33.05', '--amp', '800', '--nseg', str(nseg)] + (['--live'] if live else []))
+    log = []
+    why = ctl.Loop(a, fake, say=log.append).run()
+    return why, log
+
+
+def test_clean_run_does_all_segments():
+    f = Fake([(0, OK)])
+    why, log = run(f)
+    assert why == 'all segments done' and f.ran == [1, 2, 3]
+
+
+def test_trip_pauses_then_resumes_after_five_quiet_minutes():
+    f = Fake([(0, OK), (0, TRIP), (0, OK)], watch=[[9, 9, 9], [5, 5, 5], [8, 8, 8], [5] * 3, [5] * 3, [5] * 3, [5] * 3, [4] * 3])
+    why, log = run(f)
+    assert why == 'all segments done' and f.ran == [1, 2, 3]
+    checks = [l for l in log if 'pause check' in l]
+    assert len(checks) == 8                      # a loud minute resets the count: 9, 5, 8, then five quiet in a row
+    assert any('RESUME after pause 1' in l for l in log)
+
+
+def test_repeated_trips_never_stop_the_run():
+    f = Fake([(0, TRIP)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=6)
+    assert why == 'all segments done' and len(f.ran) == 6 and sum('RESUME' in l for l in log) == 6
+
+
+def test_autostop_with_nonzero_exit_is_still_a_pause():
+    f = Fake([(130, TRIP), (0, OK)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done'
+
+
+def test_long_pause_writes_a_note_and_keeps_waiting():
+    f = Fake([(0, TRIP), (0, OK)], watch=[[9, 9, 9]] * 130 + [[3, 3, 3]])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and any('NOTE: pause 1 has lasted 2 h' in l for l in log)
+
+
+def test_nonzero_exit_without_autostop_stops():
+    f = Fake([(0, OK), (1, OK)])
+    why, log = run(f)
+    assert 'exit code 1 without an auto-stop' in why and f.ran == [1, 2]
+
+
+def test_traceback_stops():
+    f = Fake([(0, 'Traceback (most recent call last):\n' + REST)])
+    why, log = run(f)
+    assert 'Traceback' in why and f.ran == [1]
+
+
+def test_v1_not_at_rest_stops_even_after_a_trip():
+    f = Fake([(0, TRIP)], v1=[(0.0, 768.0, 0.0), (0.0, 1792.0, 0.0)], watch=[[3, 3, 3]])
+    why, log = run(f)
+    assert 'NOT AT REST' in why and f.ran == [1] and not any('PAUSE' in l for l in log)
+
+
+def test_missing_ctr_probe_readback_line_stops_a_live_run():
+    f = Fake([(0, '  watch: LES_PIT 28.5-37.5 Hz rms 3.10 counts (stop at 30)\n')])
+    why, log = run(f)
+    assert 'readback line' in why
+
+
+def test_stop_file_between_segments():
+    f = Fake([(0, OK)], stop_at={'STOP': 1500})
+    why, log = run(f, nseg=5)
+    assert 'STOP file' in why and f.ran == [1, 2]      # the file appears during segment 2, which finishes
+
+
+def test_stop_file_during_pause():
+    f = Fake([(0, TRIP)], watch=[[9, 9, 9]], stop_at={'STOP': 1362 + 200})
+    why, log = run(f)
+    assert why == 'STOP file during pause' and f.ran == [1]
+
+
+def test_les_pit_unreadable_during_pause_stops_after_60_s():
+    f = Fake([(0, TRIP)], watch=[[9, 9, 9], None])
+    why, log = run(f)
+    assert 'no LES_PIT reading for 60 s' in why
+
+
+def test_one_failed_read_is_retried():
+    f = Fake([(0, TRIP), (0, OK)], watch=[None, None, [3, 3, 3]])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done'
+
+
+def test_sum_below_half_for_five_minutes_stops_during_pause():
+    f = Fake([(0, TRIP)], watch=[[9, 9, 9]], sums=[40.0, 40.0, 10.0])
+    why, log = run(f)
+    assert 'LES_SUM 10.00 below 0.5 x launch value 40.00' in why
+
+
+def test_sum_low_before_a_segment_waits_then_stops_or_recovers():
+    f = Fake([(0, OK)], sums=[40.0, 10.0, 10.0, 39.0])           # recovers after two low minutes
+    why, log = run(f, nseg=1)
+    assert why == 'all segments done' and sum('LES_SUM low' in l for l in log) == 2
+    f = Fake([(0, OK)], sums=[40.0, 10.0])                        # never recovers
+    why, log = run(f, nseg=1)
+    assert 'LES lost' in why and f.ran == []
+
+
+def test_no_sum_at_launch_stops_before_any_segment():
+    f = Fake([(0, OK)], sums=[None])
+    why, log = run(f)
+    assert 'at launch' in why and f.ran == []
+
+
+def test_v1_not_at_rest_at_launch_stops():
+    f = Fake([(0, OK)], v1=[(1000.0, 1792.0, 0.0)])
+    why, log = run(f)
+    assert why == 'V1 not at rest at launch' and f.ran == []
+
+
+def test_sim_trip_is_refused_with_live():
+    import pytest
+    with pytest.raises(SystemExit):
+        ctl.parse(['--out', '/tmp/x', '--freq', '33.05', '--amp', '800', '--nseg', '1', '--sim-trip', '1', '--live'])
+
+
+def test_dry_run_does_not_enforce_v1_at_rest():
+    f = Fake([(0, OK)], v1=[(1000.0, 1792.0, 400.0)])
+    why, log = run(f, nseg=2, live=False)
+    assert why == 'all segments done' and f.ran == [1, 2]
+
+
+def test_amp_above_lowest_level_is_refused():
+    import pytest
+    with pytest.raises(SystemExit):
+        ctl.parse(['--out', '/tmp/x', '--freq', '33.05', '--amp', '1200', '--nseg', '1'])

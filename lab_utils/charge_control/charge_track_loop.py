@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Long charge-tracking run: back-to-back ctr_probe.py kelvin segments, with pause-and-resume on an LES auto-stop.
+
+This loop never writes EPICS itself. Every hardware write is made by ctr_probe.py, which returns V1 to rest at the end of
+each segment (and on an auto-stop, Ctrl-C, SIGTERM). The loop only starts segments, reads LES over NDS, and reads V1 back
+with caget.
+
+Policy (Molly, 2026-12-23, via the Mac session):
+  - A segment that trips its auto-stop PAUSES the run. With V1 at rest the loop reads the undriven watcher once a minute
+    and resumes after RESUME_N consecutive minutes with median < RESUME_BELOW. No limit on the number of pauses; a pause
+    longer than 2 h writes a line to the log and keeps waiting.
+  - PERMANENT stop only when: LES is lost (no reading for NOREAD_S, or LES_SUM below SUM_FRAC of its launch value for
+    SUM_MIN consecutive minutes); a segment ends with a Traceback, 'NOT SAFE', or a non-zero exit that is not an
+    auto-stop; V1 does not read at rest after a segment; or a STOP file appears.
+  - STOP file in the output folder: the running segment finishes, then the loop ends. STOP_NOW: the running segment gets
+    SIGTERM (ctr_probe tears down), then the loop ends.
+
+Usage:
+  charge_track_loop.py --out DIR --freq 33.05 --amp 800 --nseg 450 [--live]
+Without --live every segment is a ctr_probe dry run (prints, writes nothing) and the waits are shortened.
+"""
+import argparse
+import os
+import re
+import signal
+import statistics
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PY = sys.executable
+NDS = ('192.168.1.11', 8088)
+RESUME_BELOW = 6.0      # counts: undriven watcher median must be below this ...
+RESUME_N = 5            # ... for this many consecutive one-minute checks
+NOREAD_S = 60           # no LES reading for this long = LES lost
+SUM_FRAC = 0.5          # LES_SUM below this fraction of the launch value ...
+SUM_MIN = 5             # ... for this many consecutive minutes = LES lost
+PAUSE_NOTE_S = 7200     # note in the log every time a pause has lasted another 2 h
+V1 = 'Y1:RDS-OUTS_V1'
+
+
+class RealIO:
+    """everything that touches the outside world; tests replace it."""
+
+    def __init__(self, a):
+        self.a = a
+
+    def now(self):
+        return time.time()
+
+    def sleep(self, s):
+        time.sleep(s)
+
+    def exists(self, name):
+        return os.path.exists(os.path.join(self.a.out, name))
+
+    def fe_gps(self):
+        out = subprocess.run(['caget', '-t', '-f3', 'Y1:DAQ-DC0_GPS'], capture_output=True, text=True, timeout=10)
+        v = float(out.stdout.strip())
+        if not v > 1e9:
+            raise RuntimeError(f'implausible FE GPS {out.stdout.strip()!r}')
+        return v + 3.0      # caget lags the data by ~3 s on worker2 (2026-12-22)
+
+    def _fetch(self, seconds, chans):
+        import nds2
+        g = int(self.fe_gps()) - 8
+        return nds2.connection(*NDS).fetch(g - seconds, g, chans)
+
+    def read_watch(self):
+        """undriven watcher over the last 60 s: list of LES_PIT band rms (8 s windows every 5 s), or None if unreadable."""
+        try:
+            import numpy as np
+            b = self._fetch(60, ['Y1:RDS-LES_PIT_IN1_DQ'])[0]
+            x, fs = np.asarray(b.data, float), b.sample_rate
+            n, hop = int(8 * fs), int(5 * fs)
+            out = []
+            for i in range(0, len(x) - n + 1, hop):
+                seg = x[i:i + n]
+                w = np.hanning(n)
+                X = np.fft.rfft((seg - seg.mean()) * w)
+                f = np.fft.rfftfreq(n, 1 / fs)
+                m = (f >= self.a.band[0]) & (f <= self.a.band[1])
+                out.append(float(np.sqrt(2 * np.sum(abs(X[m]) ** 2) / (n * np.sum(w ** 2)))))
+            return out if out and all(v == v for v in out) else None
+        except Exception as err:
+            print(f'  LES_PIT read failed ({str(err)[:80]})', flush=True)
+            return None
+
+    def read_sum(self):
+        """mean LES_SUM over the last 60 s, or None if unreadable."""
+        try:
+            b = self._fetch(60, ['Y1:RDS-LES_SUM_IN1_DQ'])[0]
+            v = float(sum(b.data) / len(b.data))
+            return v if v == v else None
+        except Exception as err:
+            print(f'  LES_SUM read failed ({str(err)[:80]})', flush=True)
+            return None
+
+    def read_v1(self):
+        """(OFFSET, SW2R, EXCMON) by caget, read-only; None for a value that cannot be read."""
+        out = []
+        for pv in ('_OFFSET', '_SW2R', '_EXCMON'):
+            try:
+                r = subprocess.run(['caget', '-t', V1 + pv], capture_output=True, text=True, timeout=10)
+                out.append(float(r.stdout.strip()))
+            except Exception:
+                out.append(None)
+        return tuple(out)
+
+    def run_segment(self, i):
+        """run one ctr_probe kelvin segment; returns (exit code, log text, FE GPS at start, FE GPS at end)."""
+        a = self.a
+        logp = os.path.join(a.out, f'seg{i:04d}_{"live" if a.live else "dry"}.log')
+        cmd = [PY, '-u', os.path.join(HERE, 'ctr_probe.py'), 'kelvin', '--freq', str(a.freq), '--amp', str(a.amp),
+               '--levels'] + [str(v) for v in a.levels] * (a.steps // len(a.levels)) + \
+              ['--step-s', str(a.step_s), '--band', str(a.band[0]), str(a.band[1]), '--autostop', str(a.autostop),
+               '--enable-outputs'] + (['--live'] if a.live else [])
+        g0 = self._gps_or_nan()
+        with open(logp, 'w') as lf:
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=lf, stderr=subprocess.STDOUT, cwd=a.out, text=True)
+            try:
+                p.stdin.write('yes\n'); p.stdin.close()
+            except Exception:
+                pass
+            termed = False
+            while p.poll() is None:
+                if not termed and self.exists('STOP_NOW'):
+                    print('  STOP_NOW: sending SIGTERM to the segment (ctr_probe tears down)', flush=True)
+                    p.send_signal(signal.SIGTERM); termed = True
+                time.sleep(1)
+        text = open(logp).read()
+        if not a.live and i == a.sim_trip:      # dry runs only: pretend this segment tripped, to exercise the pause
+            text += '!!! AUTOSTOP: simulated (--sim-trip)\n'
+        return p.returncode, text, g0, self._gps_or_nan()
+
+    def _gps_or_nan(self):
+        try:
+            return self.fe_gps()
+        except Exception:
+            return float('nan')
+
+    def fetch_segment(self, i, g0, g1):
+        """best effort: save the segment's LES and V1 data as h5 (same layout as the 12-22/23 runs). Never stops the run."""
+        try:
+            import numpy as np, h5py, nds2, datetime
+            fe = os.path.join(self.a.out, 'fe'); os.makedirs(fe, exist_ok=True)
+            G0, G1 = int(g0) - 20, min(int(g1) + 5, int(self.fe_gps()) - 8)
+            conn = nds2.connection(*NDS)
+            for ch in ('Y1:RDS-LES_PIT_IN1_DQ', 'Y1:RDS-LES_YAW_IN1_DQ', 'Y1:RDS-LES_SUM_IN1_DQ', 'Y1:RDS-OUTS_V1_OUT_DQ',
+                       'Y1:RDS-OUTS_V1_SWSTAT'):
+                b = conn.fetch(G0, G1, [ch])[0]
+                x = np.asarray(b.data, 'float32')
+                with h5py.File(os.path.join(fe, f'seg{i:04d}_{ch.replace(":", "_")}_{G0}_{G1}.h5'), 'w') as f:
+                    f.attrs['channel'] = ch; f.attrs['gps_start'] = G0; f.attrs['gps_end'] = G1
+                    f.attrs['sample_rate'] = b.sample_rate
+                    f.attrs['created_utc'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+                    f.create_dataset('data', data=x, compression='gzip', compression_opts=4)
+                    g = f.create_group('segments')
+                    g.create_dataset('index_start', data=np.array([0], 'int64'))
+                    g.create_dataset('length', data=np.array([x.size], 'int64'))
+                    g.create_dataset('gps_start', data=np.array([float(G0)]))
+            return f'fe saved FE {G0}-{G1}'
+        except Exception as err:
+            return f'fe fetch failed ({str(err)[:100]})'
+
+
+class Loop:
+    def __init__(self, a, io, say=None):
+        self.a, self.io = a, io
+        self.say = say or self._say
+        self.sum0 = None
+        self.low_sum = 0
+        self.pauses = 0
+
+    def _say(self, msg):
+        line = f'{time.strftime("%Y-%m-%d %H:%M:%S")} {msg}'
+        print(line, flush=True)
+        with open(os.path.join(self.a.out, 'track_loop.log'), 'a') as f:
+            f.write(line + '\n')
+
+    # ---- small helpers -------------------------------------------------------------------------------------------
+    def stop_requested(self):
+        return self.io.exists('STOP') or self.io.exists('STOP_NOW')
+
+    def read_retry(self, fn):
+        """one reading; on failure retry every 10 s until NOREAD_S has passed. None = LES lost."""
+        t0 = self.io.now()
+        while True:
+            v = fn()
+            if v is not None:
+                return v
+            if self.io.now() - t0 >= NOREAD_S:
+                return None
+            self.io.sleep(10)
+
+    def sum_lost(self, s):
+        """count consecutive minutes with SUM below SUM_FRAC of launch; True once that reaches SUM_MIN."""
+        self.low_sum = self.low_sum + 1 if s < SUM_FRAC * self.sum0 else 0
+        return self.low_sum >= SUM_MIN
+
+    def v1_at_rest(self):
+        off, sw2, exc = self.io.read_v1()
+        ok = off == 0 and sw2 is not None and not int(sw2) & 1024 and exc is not None and abs(exc) < 1
+        txt = f'V1_OFFSET {off}, SW2R {sw2}, EXCMON {exc}'
+        if not ok and not self.a.live:      # a dry run touches nothing, so another run may be driving V1 meanwhile
+            return True, txt + ' (dry run: not enforced)'
+        return ok, txt
+
+    # ---- pause after a trip ----------------------------------------------------------------------------------------
+    def pause(self, seg):
+        """wait with V1 at rest until the undriven watcher is quiet. Returns None to resume, or a reason to stop."""
+        self.pauses += 1
+        t0 = self.io.now(); good = 0; peak = 0.0; noted = 0
+        self.say(f'PAUSE {self.pauses} after segment {seg}: waiting for {RESUME_N} consecutive minutes with undriven '
+                 f'watcher median < {RESUME_BELOW:g}')
+        while True:
+            if self.stop_requested():
+                return 'STOP file during pause'
+            r = self.read_retry(self.io.read_watch)
+            if r is None:
+                return f'LES lost: no LES_PIT reading for {NOREAD_S} s during pause'
+            s = self.read_retry(self.io.read_sum)
+            if s is None:
+                return f'LES lost: no LES_SUM reading for {NOREAD_S} s during pause'
+            if self.sum_lost(s):
+                return f'LES lost: LES_SUM {s:.2f} below {SUM_FRAC:g} x launch value {self.sum0:.2f} for {SUM_MIN} min'
+            med = statistics.median(r); peak = max(peak, max(r))
+            good = good + 1 if med < RESUME_BELOW else 0
+            self.say(f'  pause check: median {med:.2f}, max {max(r):.2f}, SUM {s:.2f}; quiet minutes {good}/{RESUME_N}')
+            if good >= RESUME_N:
+                self.say(f'RESUME after pause {self.pauses}: paused {(self.io.now() - t0) / 60:.1f} min, '
+                         f'max reading {peak:.2f}')
+                return None
+            if self.io.now() - t0 >= (noted + 1) * PAUSE_NOTE_S:
+                noted += 1
+                self.say(f'  NOTE: pause {self.pauses} has lasted {noted * PAUSE_NOTE_S / 3600:.0f} h; still waiting')
+            self.io.sleep(self.a.poll_s)
+
+    # ---- main loop -------------------------------------------------------------------------------------------------
+    def run(self):
+        a = self.a
+        self.say(f'charge_track_loop start ({"LIVE" if a.live else "dry"}): {a.nseg} segments, kelvin --freq {a.freq} '
+                 f'--amp {a.amp}, levels {a.levels} x{a.steps // len(a.levels)}, --step-s {a.step_s}, band '
+                 f'{a.band[0]:g}-{a.band[1]:g}, autostop {a.autostop:g}; first segment number {a.first}')
+        self.sum0 = self.read_retry(self.io.read_sum)
+        if self.sum0 is None:
+            return self.end(f'LES lost: no LES_SUM reading for {NOREAD_S} s at launch')
+        ok, txt = self.v1_at_rest()
+        self.say(f'launch: LES_SUM {self.sum0:.2f}; {txt}')
+        if not ok:
+            return self.end('V1 not at rest at launch')
+        for seg in range(a.first, a.first + a.nseg):
+            if self.stop_requested():
+                return self.end(f'STOP file before segment {seg}')
+            while True:     # a low LES_SUM is re-read once a minute: it must recover, or it ends the run after SUM_MIN
+                s = self.read_retry(self.io.read_sum)
+                if s is None:
+                    return self.end(f'LES lost: no LES_SUM reading for {NOREAD_S} s before segment {seg}')
+                if self.sum_lost(s):
+                    return self.end(f'LES lost: LES_SUM {s:.2f} below {SUM_FRAC:g} x launch value {self.sum0:.2f} '
+                                    f'for {SUM_MIN} min')
+                if self.low_sum == 0:
+                    break
+                self.say(f'  LES_SUM low before segment {seg}: {s:.2f} ({self.low_sum}/{SUM_MIN} min); waiting')
+                if self.stop_requested():
+                    return self.end(f'STOP file before segment {seg}')
+                self.io.sleep(a.poll_s)
+            self.say(f'segment {seg} starting (LES_SUM {s:.2f})')
+            rc, text, g0, g1 = self.io.run_segment(seg)
+            tripped = 'AUTOSTOP' in text
+            w = [float(x) for x in re.findall(r'watch: .*? rms ([0-9.]+) counts', text)]
+            ok, txt = self.v1_at_rest()
+            self.say(f'segment {seg} ended: exit {rc}, FE {g0:.0f}-{g1:.0f}, {len(w)} watcher readings'
+                     + (f', median {statistics.median(w):.2f}, max {max(w):.2f}' if w else '')
+                     + ('; AUTOSTOP' if tripped else '') + f'; {txt}')
+            if not ok:
+                return self.end(f'V1 NOT AT REST after segment {seg} ({txt}). By hand: caput {V1}_SW2S 768, then '
+                                f'caput {V1}_OFFSET 0')
+            if a.live and 'readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON 0.0' not in text:
+                return self.end(f"segment {seg}: ctr_probe's own readback line is missing or not at rest")
+            if 'Traceback' in text or 'NOT SAFE' in text:
+                return self.end(f'segment {seg}: Traceback or NOT SAFE in its log')
+            if a.fetch and a.live:
+                self.say(f'  {self.io.fetch_segment(seg, g0, g1)}')
+            if self.io.exists('STOP_NOW'):
+                return self.end(f'STOP_NOW during segment {seg}')
+            if tripped:
+                if 'no LES reading' in text:
+                    self.say(f'segment {seg}: auto-stop was a lost LES reading; the pause decides whether LES is back')
+                why = self.pause(seg)
+                if why:
+                    return self.end(why)
+            elif rc != 0:
+                return self.end(f'segment {seg}: exit code {rc} without an auto-stop')
+            else:
+                t_end = self.io.now() + a.gap_s
+                while self.io.now() < t_end and not self.stop_requested():
+                    self.io.sleep(min(5, a.gap_s))
+        return self.end('all segments done')
+
+    def end(self, why):
+        ok, txt = self.v1_at_rest()
+        self.say(f'LOOP ENDED: {why}. Pauses {self.pauses}. Final readback: {txt}' + ('' if ok else '  !!! NOT AT REST'))
+        return why
+
+
+def parse(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--out', required=True, help='output folder: logs, run CSVs, fe/ data, STOP file')
+    p.add_argument('--freq', type=float, required=True)
+    p.add_argument('--amp', type=float, required=True)
+    p.add_argument('--levels', type=float, nargs='+', default=[1000, 4000], help='V_dc pattern, repeated (default 1000 4000)')
+    p.add_argument('--steps', type=int, default=74, help='steps per segment (default 74 = 22.2 min, the tested arm length)')
+    p.add_argument('--step-s', type=float, default=15)
+    p.add_argument('--band', type=float, nargs=2, default=[28.5, 37.5])
+    p.add_argument('--autostop', type=float, default=30.0)
+    p.add_argument('--nseg', type=int, required=True)
+    p.add_argument('--first', type=int, default=1, help='number of the first segment (to continue numbering)')
+    p.add_argument('--gap-s', type=float, default=None, help='wait between segments (default 30 s live, 1 s dry)')
+    p.add_argument('--poll-s', type=float, default=None, help='wait between pause checks (default 60 s live, 1 s dry)')
+    p.add_argument('--no-fetch', dest='fetch', action='store_false', help='do not save fe h5 after each segment')
+    p.add_argument('--live', action='store_true', help='run the segments live; needs Molly\'s go')
+    p.add_argument('--sim-trip', type=int, default=None, help='dry runs only: treat this segment number as tripped')
+    a = p.parse_args(argv)
+    if a.live and a.sim_trip is not None:
+        p.error('--sim-trip is for dry runs only')
+    if a.steps % len(a.levels):
+        p.error('--steps must be a multiple of the number of --levels')
+    if a.amp > min(a.levels):
+        p.error('amp must not exceed the lowest V_dc level (HV amp input must stay positive: dc >= amp)')
+    a.gap_s = a.gap_s if a.gap_s is not None else (30 if a.live else 1)
+    a.poll_s = a.poll_s if a.poll_s is not None else (60 if a.live else 1)
+    a.out = os.path.abspath(a.out)
+    return a
+
+
+def main():
+    a = parse()
+    os.makedirs(a.out, exist_ok=True)
+    why = Loop(a, RealIO(a)).run()
+    sys.exit(0 if why == 'all segments done' else 1)
+
+
+if __name__ == '__main__':
+    main()
