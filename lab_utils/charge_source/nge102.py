@@ -16,8 +16,8 @@ The unit on worker2 (0aad:0197) may be an NGE100B; the command set is believed i
   *IDN?                (p.79)
 """
 
-I_HEAT_MAX = 2.0      # A, hard limit = Molly's lab setting (2026-12-23: 0.73 V / 2.0 A, 'a bit brighter')
-V_CEIL_MAX = 0.73     # V, hard limit = Molly's lab setting (2026-12-23)
+I_HEAT_MAX = 2.05     # A, hard limit = Molly's lab setting (2026-12-23: 0.78 V / 2.05 A; settles CV 0.76 V / 1.94 A)
+V_CEIL_MAX = 0.78     # V, hard limit = Molly's lab setting (2026-12-23)
 V_BIAS_MAX = 30.0     # V, |V| (brief)
 I_BIAS_MAX = 0.020    # A (brief)
 I_MIN = 0.001         # A, smallest current the manual's APPLy range gives (p.85)
