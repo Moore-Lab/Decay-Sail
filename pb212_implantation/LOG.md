@@ -21,6 +21,27 @@ flow-through source, Po-216+ collected on a biased pin, 1 Hz polarity-flipping b
 
 ## Entries
 
+### 2026-12-21 (UTC) — GUI restarted after a lab PC crash; preparing a long load (lab PC)
+
+- After the 12-18 load the setpoint went to 0 V at 22:33:46 UTC and the chamber was vented by 22:36:55 (Baratron over range). The GUI log (`data/2026-12-11/gas_gui_log.csv`) runs to 2026-12-21 07:35:48 UTC, then stops. The lab PC probably crashed (operator) (M).
+- No load-6 recounts recorded for 12-19 to 12-21.
+- GUI restarted read-only at ~14:42 UTC: `anaconda3\pythonw.exe gas_gui.py --gas Ar --csv data/2026-12-21/gas_gui_log.csv`, detached, PID 20392. The repo `.venv` lacks matplotlib, so use the base anaconda Python (it has nifpga). Chamber at 1.96 Torr (2.6 mbar) and pumping down, setpoint 0 V, flow at zero offset (0.89 sccm) (M).
+- Plan (operator): a very long load, with the goal of measuring the charge over the holiday.
+- Collector (operator, M): **3 mm diameter Al foil tape circle** over the wire. Area 7.1 mm², vs 4 mm² for the 2 mm squares (D). Layer order and contact with the wire not yet recorded.
+- Plan (operator): load until Wednesday 12-23, then move the tape to a graphite rotor and measure the rotor's electric charge. A 48 h load reaches 96 % of saturation Pb-212 (D, T½ 10.64 h). After transfer the activity falls to 21 % at +24 h, 4 % at +48 h and 0.2 % at +4 d (D).
+- Ar on: 5 sccm setpoint at 14:44:32 UTC, 50 sccm boost 14:45:48–14:46:03, then 5 sccm; 20.7 mbar by 14:46:09 (M).
+- **Implantation 7 started ~09:47 EST (14:47 UTC, time of the operator's report)** on the 3 mm Al circle. At 14:47:10: 20.53 mbar, 5.08 sccm (M). Settings assumed as loads 4–6: 5 Vpp, 1 Hz, 10 % positive (A). Layer order (on Kapton or bare over the wire) not yet recorded.
+- Ar cylinder: standard large cylinder, 1500 psig left (operator, M). A 2-day load uses ~15 L at 5 sccm (D), so supply is not a limit.
+- Plan (operator): check the activity and look for blackening after a few hours; continue to Wednesday if both look good. Scaled from the load-6 count (33k cpm at 8.7 h), for a count ~10 min after stopping (D, Pb-212 ingrowth only, Bi-212 ingrowth and area difference ignored): 3 h ~14k, 4 h ~17k, 5 h ~21k cpm. At load-4 efficiency, ~2× these.
+- Drift watch (19.2–21.2 mbar, 4.8–5.4 sccm, log < 60 s old) started 14:47:44 UTC: OK.
+- HV stopped ~11:32 EST (16:32 UTC, time of the operator's report) to check the foil. Load **~105 min**. Gas still flowing at 16:31:58: 20.6 mbar, 5.12 sccm (M); no drift alert during the load. Expected count ~10 min after stop (D, scaled as above): ~8k cpm at load-6 efficiency, ~16k at load-4.
+- Setpoint to 0 V at 16:32:07 UTC with the stop (drift watch alert on flow, expected); chamber pumping down.
+- Count over the tape's general vicinity, reported ~11:45 EST (~+13 min): **~14,000 cpm** (operator, M). It may read slightly high if activity lies around the circle (operator). Ratio 0.88 of the load-4 estimate and 1.75× the load-6 estimate (D). Scaled from load 5's whole Al tape (34k after 208 min): ~18k expected, so ratio ~0.8 (D; Bi-212 ingrowth ignored, which would lower the expected count). Collection is comparable to loads 4–5 and above load 6. **No blackening** (operator, M).
+- **HV back on ~11:51 EST (16:51 UTC, time of the operator's report)**; load continues toward Wednesday. At 16:51:08: 20.10 mbar, 5.08 sccm (M). Off-time ~19 min. Drift watch restarted.
+- **Load stopped 12-23 12:20 EST (17:20 UTC, operator)**; MFC setpoint 0 V at 17:16:58 UTC (lab PC clock, M), so the gas went off ~3 min before the reported stop (clock offset or order of steps not known). Second segment 16:51 12-21 to 17:20 12-23 = **48.5 h**; total HV-on time ~50.2 h. Over the second segment (n = 341,473, no log gaps > 5 s): 20.09 ± 0.10 mbar (19.87–20.59), 5.120 ± 0.011 sccm (4.90–5.57) (mean ± sd, M). Drift watch raised no alert.
+- Pb-212 at stop: 0.96 of saturation (D, both segments, T½ 10.64 h). Scaled from the 14k cpm after the first 105 min: ~3.5–4.5 kBq (D, absolute scale ±2×). Bi-212 is now near equilibrium with Pb-212, not partly grown in as on the short check, so a pancake count reads ~2× higher per Pb-212 decay than the simple scaling (D, counter weight 3.6). That implies a pancake count of order 10⁵ cpm, far beyond the GM's linear range (A).
+- Count with the pancake **~0.5 in (13 mm) from the foil: ~100,000 cpm** (operator, M; count time and duration not recorded). Pancake geometry at 13 mm, taken as ~half the contact solid angle (A, 4.5 cm window). Bi-212 at transient equilibrium (Bi/Pb 1.10, D). Efficiencies as 12-14 (A). Together these give ~0.36 counts per Pb-212 decay, so **Pb-212 ~4.6 kBq** at the count (D, ±2×, before GM dead-time correction, which would raise it). Consistent with the 3.5–4.5 kBq projected from the 105 min check.
+
 ### 2026-12-18 (UTC) — Implantation 6: 2 mm Al square on Kapton, long load for the rotor (lab PC)
 
 - Vented until ~08:49 EST (Baratron over range); pump-down ~08:50; at 08:54 20.43 mbar, 5.08 sccm (M, GUI log).
