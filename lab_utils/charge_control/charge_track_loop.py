@@ -9,11 +9,20 @@ Policy (Molly, 2026-12-23, via the Mac session):
   - A segment that trips its auto-stop PAUSES the run. With V1 at rest the loop reads the undriven watcher once a minute
     and resumes after RESUME_N consecutive minutes with median < RESUME_BELOW. No limit on the number of pauses; a pause
     longer than 2 h writes a line to the log and keeps waiting.
-  - PERMANENT stop only when: LES is lost (no reading for NOREAD_S, or LES_SUM below SUM_FRAC of its launch value for
-    SUM_MIN consecutive minutes); a segment ends with a Traceback, 'NOT SAFE', or a non-zero exit that is not an
-    auto-stop; V1 does not read at rest after a segment; or a STOP file appears.
+  - An unreadable NDS is not a lost beam: the loop waits with V1 at rest, retrying once a minute, and stops only after
+    NDS_TRIES consecutive failures (30 min).
+  - A Traceback inside a segment (e.g. an NDS error in ctr_probe's watcher) is treated like a trip if V1 then reads at
+    rest: pause, then resume. TB_MAX consecutive segments ending in a Traceback end the run.
+  - PERMANENT stop only when: the beam is lost (LES_SUM below SUM_FRAC of its launch value for SUM_MIN consecutive
+    minutes); NDS stays unreadable for 30 min; TB_MAX segments in a row end in a Traceback; a segment log says
+    'NOT SAFE', or ends with a non-zero exit that is neither an auto-stop nor a Traceback, or lacks ctr_probe's own
+    at-rest readback line; V1 does not read at rest after a segment; or a STOP file appears.
   - STOP file in the output folder: the running segment finishes, then the loop ends. STOP_NOW: the running segment gets
     SIGTERM (ctr_probe tears down), then the loop ends.
+
+Residual risk, not handled here (true of every ctr_probe run): if worker2 itself crashes or reboots in the middle of a
+segment, nothing returns V1 to rest, and the DC-coupled HV amplifier keeps holding the V_dc level (~50 V) on V1 until
+someone clears it by hand (caput Y1:RDS-OUTS_V1_SW2S 768, then caput Y1:RDS-OUTS_V1_OFFSET 0).
 
 Usage:
   charge_track_loop.py --out DIR --freq 33.05 --amp 800 --nseg 450 [--live]
@@ -33,7 +42,8 @@ PY = sys.executable
 NDS = ('192.168.1.11', 8088)
 RESUME_BELOW = 6.0      # counts: undriven watcher median must be below this ...
 RESUME_N = 5            # ... for this many consecutive one-minute checks
-NOREAD_S = 60           # no LES reading for this long = LES lost
+NDS_TRIES = 30          # consecutive failed NDS reads, one per poll (60 s live), before the run ends: 30 min
+TB_MAX = 3              # consecutive segments ending in a Traceback before the run ends
 SUM_FRAC = 0.5          # LES_SUM below this fraction of the launch value ...
 SUM_MIN = 5             # ... for this many consecutive minutes = LES lost
 PAUSE_NOTE_S = 7200     # note in the log every time a pause has lasted another 2 h
@@ -172,6 +182,8 @@ class Loop:
         self.sum0 = None
         self.low_sum = 0
         self.pauses = 0
+        self.tb_run = 0         # consecutive segments that ended in a Traceback
+        self.why = ''
 
     def _say(self, msg):
         line = f'{time.strftime("%Y-%m-%d %H:%M:%S")} {msg}'
@@ -184,15 +196,22 @@ class Loop:
         return self.io.exists('STOP') or self.io.exists('STOP_NOW')
 
     def read_retry(self, fn):
-        """one reading; on failure retry every 10 s until NOREAD_S has passed. None = LES lost."""
-        t0 = self.io.now()
-        while True:
+        """one reading; an unreadable NDS is retried once per poll, logged, up to NDS_TRIES times (V1 is at rest whenever
+        this is called). Returns the reading, or None if NDS stayed unreadable or a STOP file appeared (see self.why)."""
+        for n in range(1, NDS_TRIES + 1):
             v = fn()
             if v is not None:
+                if n > 1:
+                    self.say(f'  NDS readable again after {n - 1} failed reads')
                 return v
-            if self.io.now() - t0 >= NOREAD_S:
+            self.say(f'  NDS read failed ({n}/{NDS_TRIES}); V1 stays at rest, retrying in {self.a.poll_s:g} s')
+            if self.stop_requested():
+                self.why = 'STOP file while NDS was unreadable'
                 return None
-            self.io.sleep(10)
+            if n < NDS_TRIES:
+                self.io.sleep(self.a.poll_s)
+        self.why = f'NDS unreadable for {NDS_TRIES} consecutive reads ({NDS_TRIES * self.a.poll_s / 60:.0f} min)'
+        return None
 
     def sum_lost(self, s):
         """count consecutive minutes with SUM below SUM_FRAC of launch; True once that reaches SUM_MIN."""
@@ -208,21 +227,21 @@ class Loop:
         return ok, txt
 
     # ---- pause after a trip ----------------------------------------------------------------------------------------
-    def pause(self, seg):
+    def pause(self, seg, cause='auto-stop'):
         """wait with V1 at rest until the undriven watcher is quiet. Returns None to resume, or a reason to stop."""
         self.pauses += 1
         t0 = self.io.now(); good = 0; peak = 0.0; noted = 0
-        self.say(f'PAUSE {self.pauses} after segment {seg}: waiting for {RESUME_N} consecutive minutes with undriven '
+        self.say(f'PAUSE {self.pauses} after segment {seg} ({cause}): waiting for {RESUME_N} consecutive minutes with undriven '
                  f'watcher median < {RESUME_BELOW:g}')
         while True:
             if self.stop_requested():
                 return 'STOP file during pause'
             r = self.read_retry(self.io.read_watch)
             if r is None:
-                return f'LES lost: no LES_PIT reading for {NOREAD_S} s during pause'
+                return self.why + ' (LES_PIT, during pause)'
             s = self.read_retry(self.io.read_sum)
             if s is None:
-                return f'LES lost: no LES_SUM reading for {NOREAD_S} s during pause'
+                return self.why + ' (LES_SUM, during pause)'
             if self.sum_lost(s):
                 return f'LES lost: LES_SUM {s:.2f} below {SUM_FRAC:g} x launch value {self.sum0:.2f} for {SUM_MIN} min'
             med = statistics.median(r); peak = max(peak, max(r))
@@ -245,7 +264,7 @@ class Loop:
                  f'{a.band[0]:g}-{a.band[1]:g}, autostop {a.autostop:g}; first segment number {a.first}')
         self.sum0 = self.read_retry(self.io.read_sum)
         if self.sum0 is None:
-            return self.end(f'LES lost: no LES_SUM reading for {NOREAD_S} s at launch')
+            return self.end(self.why + ' (LES_SUM, at launch)')
         ok, txt = self.v1_at_rest()
         self.say(f'launch: LES_SUM {self.sum0:.2f}; {txt}')
         if not ok:
@@ -256,7 +275,7 @@ class Loop:
             while True:     # a low LES_SUM is re-read once a minute: it must recover, or it ends the run after SUM_MIN
                 s = self.read_retry(self.io.read_sum)
                 if s is None:
-                    return self.end(f'LES lost: no LES_SUM reading for {NOREAD_S} s before segment {seg}')
+                    return self.end(self.why + f' (LES_SUM, before segment {seg})')
                 if self.sum_lost(s):
                     return self.end(f'LES lost: LES_SUM {s:.2f} below {SUM_FRAC:g} x launch value {self.sum0:.2f} '
                                     f'for {SUM_MIN} min')
@@ -277,18 +296,25 @@ class Loop:
             if not ok:
                 return self.end(f'V1 NOT AT REST after segment {seg} ({txt}). By hand: caput {V1}_SW2S 768, then '
                                 f'caput {V1}_OFFSET 0')
-            if a.live and 'readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON 0.0' not in text:
+            if 'NOT SAFE' in text:
+                return self.end(f'segment {seg}: NOT SAFE in its log')
+            crashed = 'Traceback' in text
+            self.tb_run = self.tb_run + 1 if crashed else 0
+            if self.tb_run >= TB_MAX:
+                return self.end(f'{TB_MAX} segments in a row ended in a Traceback (last: segment {seg})')
+            if a.live and not crashed and 'readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON 0.0' not in text:
                 return self.end(f"segment {seg}: ctr_probe's own readback line is missing or not at rest")
-            if 'Traceback' in text or 'NOT SAFE' in text:
-                return self.end(f'segment {seg}: Traceback or NOT SAFE in its log')
             if a.fetch and a.live:
                 self.say(f'  {self.io.fetch_segment(seg, g0, g1)}')
             if self.io.exists('STOP_NOW'):
                 return self.end(f'STOP_NOW during segment {seg}')
-            if tripped:
+            if tripped or crashed:
                 if 'no LES reading' in text:
-                    self.say(f'segment {seg}: auto-stop was a lost LES reading; the pause decides whether LES is back')
-                why = self.pause(seg)
+                    self.say(f'segment {seg}: auto-stop was a lost LES reading; the pause waits for NDS to come back')
+                if crashed:
+                    self.say(f'segment {seg}: Traceback in its log ({self.tb_run} in a row; the run ends at {TB_MAX}); '
+                             f'V1 verified at rest, so this is handled like a trip')
+                why = self.pause(seg, 'Traceback' if crashed else 'auto-stop')
                 if why:
                     return self.end(why)
             elif rc != 0:

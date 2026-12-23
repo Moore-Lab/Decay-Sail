@@ -77,10 +77,38 @@ def test_nonzero_exit_without_autostop_stops():
     assert 'exit code 1 without an auto-stop' in why and f.ran == [1, 2]
 
 
-def test_traceback_stops():
-    f = Fake([(0, 'Traceback (most recent call last):\n' + REST)])
+TB = 'Traceback (most recent call last):\n  nds error\n'
+
+
+def test_one_traceback_with_v1_at_rest_pauses_then_resumes():
+    f = Fake([(0, OK), (1, TB), (0, OK)], watch=[[3, 3, 3]])        # no readback line, non-zero exit: still a pause
     why, log = run(f)
-    assert 'Traceback' in why and f.ran == [1]
+    assert why == 'all segments done' and f.ran == [1, 2, 3]
+    assert any('PAUSE 1 after segment 2 (Traceback)' in l for l in log) and any('RESUME' in l for l in log)
+
+
+def test_three_tracebacks_in_a_row_stop():
+    f = Fake([(1, TB)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=10)
+    assert '3 segments in a row ended in a Traceback' in why and f.ran == [1, 2, 3]
+
+
+def test_traceback_count_resets_after_a_clean_segment():
+    f = Fake([(1, TB), (1, TB), (0, OK), (1, TB), (1, TB), (0, OK)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=6)
+    assert why == 'all segments done' and len(f.ran) == 6
+
+
+def test_traceback_with_v1_not_at_rest_stops_at_once():
+    f = Fake([(1, TB)], v1=[(0.0, 768.0, 0.0), (4000.0, 1792.0, 0.0)], watch=[[3, 3, 3]])
+    why, log = run(f)
+    assert 'NOT AT REST' in why and f.ran == [1] and not any('PAUSE' in l for l in log)
+
+
+def test_not_safe_stops_even_with_a_traceback():
+    f = Fake([(1, TB + '!!! V1 NOT SAFE. By hand: ...\n')], watch=[[3, 3, 3]])
+    why, log = run(f)
+    assert 'NOT SAFE' in why and f.ran == [1]
 
 
 def test_v1_not_at_rest_stops_even_after_a_trip():
@@ -107,10 +135,35 @@ def test_stop_file_during_pause():
     assert why == 'STOP file during pause' and f.ran == [1]
 
 
-def test_les_pit_unreadable_during_pause_stops_after_60_s():
+def test_nds_unreadable_during_pause_stops_only_after_30_tries():
     f = Fake([(0, TRIP)], watch=[[9, 9, 9], None])
     why, log = run(f)
-    assert 'no LES_PIT reading for 60 s' in why
+    assert 'NDS unreadable for 30 consecutive reads (30 min)' in why
+    assert sum('NDS read failed' in l for l in log) == 30
+
+
+def test_nds_outage_of_29_minutes_is_survived():
+    f = Fake([(0, TRIP), (0, OK)], watch=[None] * 29 + [[3, 3, 3]])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and any('NDS readable again after 29 failed reads' in l for l in log)
+
+
+def test_nds_outage_between_segments_waits_then_carries_on():
+    f = Fake([(0, OK)], sums=[40.0, 40.0] + [None] * 10 + [40.0])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and f.ran == [1, 2]
+
+
+def test_nds_outage_is_not_called_a_lost_beam():
+    f = Fake([(0, OK)], sums=[40.0, None])
+    why, log = run(f, nseg=2)
+    assert 'NDS unreadable' in why and 'LES lost' not in why and f.ran == []
+
+
+def test_stop_file_during_an_nds_outage():
+    f = Fake([(0, OK)], sums=[40.0, 40.0, None], stop_at={'STOP': 1362 + 200})
+    why, log = run(f, nseg=3)
+    assert 'STOP file' in why and f.ran == [1]
 
 
 def test_one_failed_read_is_retried():
