@@ -15,6 +15,8 @@ class Fake:
         self.v1 = list(v1 or [(0.0, 768.0, 0.0)])
         self.stop_at = stop_at or {}        # {'STOP': time} file appears at fake time
         self.ran = []
+        self.free = 50.0
+        self.notified = None
 
     def now(self): return self.t
     def sleep(self, s): self.t += s
@@ -24,6 +26,8 @@ class Fake:
     def read_sum(self): return self._pop(self.sums)
     def read_v1(self): return self._pop(self.v1)
     def fetch_segment(self, i, g0, g1): return 'fe (fake)'
+    def disk_free_gb(self): return self.free
+    def notify(self, why, readback): self.notified = (why, readback)
 
     def run_segment(self, i):
         self.ran.append(i); self.t += 1362
@@ -45,7 +49,7 @@ def test_clean_run_does_all_segments():
 
 
 def test_trip_pauses_then_resumes_after_five_quiet_minutes():
-    f = Fake([(0, OK), (0, TRIP), (0, OK)], watch=[[9, 9, 9], [5, 5, 5], [8, 8, 8], [5] * 3, [5] * 3, [5] * 3, [5] * 3, [4] * 3])
+    f = Fake([(0, OK), (3, TRIP), (0, OK)], watch=[[9, 9, 9], [5, 5, 5], [8, 8, 8], [5] * 3, [5] * 3, [5] * 3, [5] * 3, [4] * 3])
     why, log = run(f)
     assert why == 'all segments done' and f.ran == [1, 2, 3]
     checks = [l for l in log if 'pause check' in l]
@@ -54,7 +58,7 @@ def test_trip_pauses_then_resumes_after_five_quiet_minutes():
 
 
 def test_repeated_trips_never_stop_the_run():
-    f = Fake([(0, TRIP)], watch=[[3, 3, 3]])
+    f = Fake([(3, TRIP)], watch=[[3, 3, 3]])
     why, log = run(f, nseg=6)
     assert why == 'all segments done' and len(f.ran) == 6 and sum('RESUME' in l for l in log) == 6
 
@@ -66,7 +70,7 @@ def test_autostop_with_nonzero_exit_is_still_a_pause():
 
 
 def test_long_pause_writes_a_note_and_keeps_waiting():
-    f = Fake([(0, TRIP), (0, OK)], watch=[[9, 9, 9]] * 130 + [[3, 3, 3]])
+    f = Fake([(3, TRIP), (0, OK)], watch=[[9, 9, 9]] * 130 + [[3, 3, 3]])
     why, log = run(f, nseg=2)
     assert why == 'all segments done' and any('NOTE: pause 1 has lasted 2 h' in l for l in log)
 
@@ -112,7 +116,7 @@ def test_not_safe_stops_even_with_a_traceback():
 
 
 def test_v1_not_at_rest_stops_even_after_a_trip():
-    f = Fake([(0, TRIP)], v1=[(0.0, 768.0, 0.0), (0.0, 1792.0, 0.0)], watch=[[3, 3, 3]])
+    f = Fake([(3, TRIP)], v1=[(0.0, 768.0, 0.0), (0.0, 1792.0, 0.0)], watch=[[3, 3, 3]])
     why, log = run(f)
     assert 'NOT AT REST' in why and f.ran == [1] and not any('PAUSE' in l for l in log)
 
@@ -130,20 +134,20 @@ def test_stop_file_between_segments():
 
 
 def test_stop_file_during_pause():
-    f = Fake([(0, TRIP)], watch=[[9, 9, 9]], stop_at={'STOP': 1362 + 200})
+    f = Fake([(3, TRIP)], watch=[[9, 9, 9]], stop_at={'STOP': 1362 + 200})
     why, log = run(f)
     assert why == 'STOP file during pause' and f.ran == [1]
 
 
 def test_nds_unreadable_during_pause_stops_only_after_30_tries():
-    f = Fake([(0, TRIP)], watch=[[9, 9, 9], None])
+    f = Fake([(3, TRIP)], watch=[[9, 9, 9], None])
     why, log = run(f)
     assert 'NDS unreadable for 30 consecutive reads (30 min)' in why
     assert sum('NDS read failed' in l for l in log) == 30
 
 
 def test_nds_outage_of_29_minutes_is_survived():
-    f = Fake([(0, TRIP), (0, OK)], watch=[None] * 29 + [[3, 3, 3]])
+    f = Fake([(3, TRIP), (0, OK)], watch=[None] * 29 + [[3, 3, 3]])
     why, log = run(f, nseg=2)
     assert why == 'all segments done' and any('NDS readable again after 29 failed reads' in l for l in log)
 
@@ -167,13 +171,13 @@ def test_stop_file_during_an_nds_outage():
 
 
 def test_one_failed_read_is_retried():
-    f = Fake([(0, TRIP), (0, OK)], watch=[None, None, [3, 3, 3]])
+    f = Fake([(3, TRIP), (0, OK)], watch=[None, None, [3, 3, 3]])
     why, log = run(f, nseg=2)
     assert why == 'all segments done'
 
 
 def test_sum_below_half_for_five_minutes_stops_during_pause():
-    f = Fake([(0, TRIP)], watch=[[9, 9, 9]], sums=[40.0, 40.0, 10.0])
+    f = Fake([(3, TRIP)], watch=[[9, 9, 9]], sums=[40.0, 40.0, 10.0])
     why, log = run(f)
     assert 'LES_SUM 10.00 below 0.5 x launch value 40.00' in why
 
@@ -215,3 +219,73 @@ def test_amp_above_lowest_level_is_refused():
     import pytest
     with pytest.raises(SystemExit):
         ctl.parse(['--out', '/tmp/x', '--freq', '33.05', '--amp', '1200', '--nseg', '1'])
+
+
+# ---- review fixes 2026-12-23 ---------------------------------------------------------------------------------------
+TRIP_OLD = ('  watch: LES_PIT 28.5-37.5 Hz rms 41.00 counts (stop at 30)\n!!! AUTOSTOP: LES_PIT too large. Stopping\n' + REST +
+            'Traceback (most recent call last):\n  File "ctr_probe.py", line 369, in main\nKeyboardInterrupt\n')
+
+
+def test_old_style_trip_with_keyboardinterrupt_traceback_is_a_pause_not_a_crash():
+    f = Fake([(-2, TRIP_OLD)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=5)                       # five real trips in a row: policy says never stop for that
+    assert why == 'all segments done' and len(f.ran) == 5 and not any('Traceback in its log' in l for l in log)
+
+
+def test_autostop_with_exit_0_means_the_stop_failed_and_ends_the_run():
+    f = Fake([(0, OK), (0, TRIP)], watch=[[3, 3, 3]])
+    why, log = run(f)
+    assert 'did not stop' in why and f.ran == [1, 2] and not any('PAUSE' in l for l in log)
+
+
+def test_overrun_or_timeout_is_counted_like_a_traceback():
+    f = Fake([(4, '!!! TIMEOUT: the run has lasted 1500 s\n' + REST), (0, OK)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and any('overran its time limit' in l for l in log)
+    f = Fake([(-15, REST + '!!! LOOP: segment overran its expected length; SIGTERM sent\n')], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=9)
+    assert '3 segments in a row' in why and f.ran == [1, 2, 3]
+
+
+def test_low_disk_stops_before_the_segment():
+    f = Fake([(0, OK)]); f.free = 4.0
+    why, log = run(f)
+    assert 'disk: 4.0 GB free' in why and f.ran == []
+
+
+def test_one_bad_v1_read_is_retried():
+    f = Fake([(0, OK)], v1=[(0.0, 768.0, 0.0), (None, None, None), (0.0, 768.0, 0.0)])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and sum('reading again' in l for l in log) == 1
+
+
+def test_three_bad_v1_reads_stop():
+    f = Fake([(0, OK)], v1=[(0.0, 768.0, 0.0), (0.0, 1792.0, 0.0)])
+    why, log = run(f)
+    assert 'NOT AT REST' in why and sum('reading again' in l for l in log) >= 2
+
+
+def test_low_sum_at_launch_refuses_to_start():
+    f = Fake([(0, OK)], sums=[12.0])
+    why, log = run(f)
+    assert '--min-sum' in why and f.ran == []
+
+
+def test_every_end_writes_a_notice():
+    f = Fake([(1, OK)])
+    why, log = run(f)
+    assert f.notified is not None and 'exit code 1' in f.notified[0] and 'V1_OFFSET 0.0' in f.notified[1]
+    f = Fake([(0, OK)])
+    run(f)
+    assert f.notified[0] == 'all segments done'
+
+
+def test_segment_command():
+    base = ['--out', '/tmp/x', '--freq', '33.05', '--amp', '800', '--nseg', '1']
+    c = ctl.segment_cmd(ctl.parse(base))
+    assert '--enable-outputs' in c and '--live' not in c and c[c.index('--freq') + 1] == '33.05'
+    assert c[c.index('--levels') + 1:c.index('--step-s')] == ['1000', '4000'] * 37
+    assert c[c.index('--band') + 1:c.index('--band') + 3] == ['28.5', '37.5'] and c[c.index('--autostop') + 1] == '30'
+    c = ctl.segment_cmd(ctl.parse(base + ['--live', '--no-outputs', '--autostop', '0.1', '--steps', '4']))
+    assert '--enable-outputs' not in c and c[-1] == '--live' and c[c.index('--autostop') + 1] == '0.1'
+    assert c[c.index('--levels') + 1:c.index('--step-s')] == ['1000', '4000'] * 2

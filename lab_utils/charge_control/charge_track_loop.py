@@ -13,6 +13,10 @@ Policy (Molly, 2026-12-23, via the Mac session):
     NDS_TRIES consecutive failures (30 min).
   - A Traceback inside a segment (e.g. an NDS error in ctr_probe's watcher) is treated like a trip if V1 then reads at
     rest: pause, then resume. TB_MAX consecutive segments ending in a Traceback end the run.
+  - A segment whose log says AUTOSTOP but which exited 0 means the stop did not act (the 2026-12-23 fault: SIGINT
+    inherited ignored): that ends the run. So does less than MIN_FREE_GB of disk, or an LES_SUM at launch below --min-sum.
+  - A segment that overruns its expected length by 5 min is sent SIGTERM and counted like a Traceback.
+  - Every end of the loop writes STOPPED.txt (reason, time, V1 readback) in the output folder and tries a desktop notice.
   - PERMANENT stop only when: the beam is lost (LES_SUM below SUM_FRAC of its launch value for SUM_MIN consecutive
     minutes); NDS stays unreadable for 30 min; TB_MAX segments in a row end in a Traceback; a segment log says
     'NOT SAFE', or ends with a non-zero exit that is neither an auto-stop nor a Traceback, or lacks ctr_probe's own
@@ -31,10 +35,12 @@ Without --live every segment is a ctr_probe dry run (prints, writes nothing) and
 import argparse
 import os
 import re
+import shutil
 import signal
 import statistics
 import subprocess
 import sys
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,11 +49,41 @@ NDS = ('192.168.1.11', 8088)
 RESUME_BELOW = 6.0      # counts: undriven watcher median must be below this ...
 RESUME_N = 5            # ... for this many consecutive one-minute checks
 NDS_TRIES = 30          # consecutive failed NDS reads, one per poll (60 s live), before the run ends: 30 min
+MIN_FREE_GB = 5.0       # stop before a segment if the output disk has less than this free
+V1_TRIES = 3            # V1 readbacks, 10 s apart, before 'not at rest' is believed (one failed caget must not end a week)
+OVERRUN_S = 300         # a segment this far past its expected length is sent SIGTERM
+NDS_TIMEOUT_S = 60      # nds2 calls have no timeout of their own
 TB_MAX = 3              # consecutive segments ending in a Traceback before the run ends
 SUM_FRAC = 0.5          # LES_SUM below this fraction of the launch value ...
 SUM_MIN = 5             # ... for this many consecutive minutes = LES lost
 PAUSE_NOTE_S = 7200     # note in the log every time a pause has lasted another 2 h
 V1 = 'Y1:RDS-OUTS_V1'
+
+
+def segment_cmd(a):
+    """the ctr_probe command for one segment. Outputs are enabled unless --no-outputs (acceptance test only)."""
+    return ([PY, '-u', os.path.join(HERE, 'ctr_probe.py'), 'kelvin', '--freq', str(a.freq), '--amp', str(a.amp), '--levels']
+            + [f'{v:g}' for v in a.levels] * (a.steps // len(a.levels))
+            + ['--step-s', f'{a.step_s:g}', '--band', f'{a.band[0]:g}', f'{a.band[1]:g}', '--autostop', f'{a.autostop:g}']
+            + (['--enable-outputs'] if a.outputs else []) + (['--live'] if a.live else []))
+
+
+def with_timeout(fn, seconds):
+    """run fn() in a thread; raise TimeoutError if it has not returned in time."""
+    out = {}
+
+    def run():
+        try:
+            out['v'] = fn()
+        except BaseException as err:
+            out['e'] = err
+    t = threading.Thread(target=run, daemon=True)
+    t.start(); t.join(seconds)
+    if t.is_alive():
+        raise TimeoutError(f'no answer in {seconds:g} s')
+    if 'e' in out:
+        raise out['e']
+    return out['v']
 
 
 class RealIO:
@@ -75,7 +111,25 @@ class RealIO:
     def _fetch(self, seconds, chans):
         import nds2
         g = int(self.fe_gps()) - 8
-        return nds2.connection(*NDS).fetch(g - seconds, g, chans)
+        return with_timeout(lambda: nds2.connection(*NDS).fetch(g - seconds, g, chans), NDS_TIMEOUT_S)
+
+    def disk_free_gb(self):
+        return shutil.disk_usage(self.a.out).free / 1e9
+
+    def notify(self, why, readback):
+        """leave a STOPPED.txt in the output folder and try a desktop notice; neither may raise."""
+        try:
+            with open(os.path.join(self.a.out, 'STOPPED.txt'), 'w') as f:
+                f.write(f'{time.strftime("%Y-%m-%d %H:%M:%S")} charge_track_loop ended: {why}\nV1 readback: {readback}\n')
+        except Exception:
+            pass
+        if not self.a.live:     # no desktop notice for a dry run
+            return
+        try:
+            subprocess.run(['notify-send', '-u', 'critical', 'charge_track_loop ended', why[:200]], timeout=5,
+                           env=dict(os.environ, DISPLAY=os.environ.get('DISPLAY', ':0')))
+        except Exception:
+            pass
 
     def read_watch(self):
         """undriven watcher over the last 60 s: list of LES_PIT band rms (8 s windows every 5 s), or None if unreadable."""
@@ -122,27 +176,34 @@ class RealIO:
         """run one ctr_probe kelvin segment; returns (exit code, log text, FE GPS at start, FE GPS at end)."""
         a = self.a
         logp = os.path.join(a.out, f'seg{i:04d}_{"live" if a.live else "dry"}.log')
-        cmd = [PY, '-u', os.path.join(HERE, 'ctr_probe.py'), 'kelvin', '--freq', str(a.freq), '--amp', str(a.amp),
-               '--levels'] + [str(v) for v in a.levels] * (a.steps // len(a.levels)) + \
-              ['--step-s', str(a.step_s), '--band', str(a.band[0]), str(a.band[1]), '--autostop', str(a.autostop),
-               '--enable-outputs'] + (['--live'] if a.live else [])
+        cmd = segment_cmd(a)
         g0 = self._gps_or_nan()
         with open(logp, 'w') as lf:
-            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=lf, stderr=subprocess.STDOUT, cwd=a.out, text=True)
+            # second guard for the auto-stop: the child must not inherit SIGINT ignored (this loop runs under nohup)
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=lf, stderr=subprocess.STDOUT, cwd=a.out, text=True,
+                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
             try:
                 p.stdin.write('yes\n'); p.stdin.close()
             except Exception:
                 pass
-            termed = False
+            termed = overran = False
+            t_kill = time.time() + a.steps * (a.step_s + 3) + 20 + OVERRUN_S
             while p.poll() is None:
                 if not termed and self.exists('STOP_NOW'):
                     print('  STOP_NOW: sending SIGTERM to the segment (ctr_probe tears down)', flush=True)
                     p.send_signal(signal.SIGTERM); termed = True
+                if not termed and a.live and time.time() > t_kill:
+                    print('  segment overran: sending SIGTERM (ctr_probe tears down)', flush=True)
+                    p.send_signal(signal.SIGTERM); termed = overran = True
                 time.sleep(1)
         text = open(logp).read()
+        if overran:
+            text += '!!! LOOP: segment overran its expected length; SIGTERM sent\n'
+        rc = p.returncode
         if not a.live and i == a.sim_trip:      # dry runs only: pretend this segment tripped, to exercise the pause
             text += '!!! AUTOSTOP: simulated (--sim-trip)\n'
-        return p.returncode, text, g0, self._gps_or_nan()
+            rc = 3                              # ctr_probe's exit code for an auto-stop
+        return rc, text, g0, self._gps_or_nan()
 
     def _gps_or_nan(self):
         try:
@@ -219,9 +280,15 @@ class Loop:
         return self.low_sum >= SUM_MIN
 
     def v1_at_rest(self):
-        off, sw2, exc = self.io.read_v1()
-        ok = off == 0 and sw2 is not None and not int(sw2) & 1024 and exc is not None and abs(exc) < 1
-        txt = f'V1_OFFSET {off}, SW2R {sw2}, EXCMON {exc}'
+        """read V1 back; a reading that is not at rest is repeated (V1_TRIES in all, 10 s apart) before it is believed."""
+        for n in range(V1_TRIES):
+            off, sw2, exc = self.io.read_v1()
+            ok = off == 0 and sw2 is not None and not int(sw2) & 1024 and exc is not None and abs(exc) < 1
+            txt = f'V1_OFFSET {off}, SW2R {sw2}, EXCMON {exc}'
+            if ok or not self.a.live or n == V1_TRIES - 1:
+                break
+            self.say(f'  V1 readback not at rest ({txt}); reading again in 10 s ({n + 1}/{V1_TRIES})')
+            self.io.sleep(10)
         if not ok and not self.a.live:      # a dry run touches nothing, so another run may be driving V1 meanwhile
             return True, txt + ' (dry run: not enforced)'
         return ok, txt
@@ -259,16 +326,18 @@ class Loop:
     # ---- main loop -------------------------------------------------------------------------------------------------
     def run(self):
         a = self.a
-        self.say(f'charge_track_loop start ({"LIVE" if a.live else "dry"}): {a.nseg} segments, kelvin --freq {a.freq} '
+        self.say(f'charge_track_loop start ({"LIVE" if a.live else "dry"}, outputs {"ON" if a.outputs else "OFF"}): {a.nseg} segments, kelvin --freq {a.freq} '
                  f'--amp {a.amp}, levels {a.levels} x{a.steps // len(a.levels)}, --step-s {a.step_s}, band '
                  f'{a.band[0]:g}-{a.band[1]:g}, autostop {a.autostop:g}; first segment number {a.first}')
         self.sum0 = self.read_retry(self.io.read_sum)
         if self.sum0 is None:
             return self.end(self.why + ' (LES_SUM, at launch)')
         ok, txt = self.v1_at_rest()
-        self.say(f'launch: LES_SUM {self.sum0:.2f}; {txt}')
+        self.say(f'launch: LES_SUM {self.sum0:.2f}; {txt}; disk free {self.io.disk_free_gb():.1f} GB')
         if not ok:
             return self.end('V1 not at rest at launch')
+        if self.sum0 < a.min_sum:
+            return self.end(f'LES_SUM at launch {self.sum0:.2f} is below --min-sum {a.min_sum:g}: beam not on the rotor?')
         for seg in range(a.first, a.first + a.nseg):
             if self.stop_requested():
                 return self.end(f'STOP file before segment {seg}')
@@ -285,6 +354,9 @@ class Loop:
                 if self.stop_requested():
                     return self.end(f'STOP file before segment {seg}')
                 self.io.sleep(a.poll_s)
+            free = self.io.disk_free_gb()
+            if free < MIN_FREE_GB:
+                return self.end(f'disk: {free:.1f} GB free, below {MIN_FREE_GB:g} GB, before segment {seg}')
             self.say(f'segment {seg} starting (LES_SUM {s:.2f})')
             rc, text, g0, g1 = self.io.run_segment(seg)
             tripped = 'AUTOSTOP' in text
@@ -298,7 +370,12 @@ class Loop:
                                 f'caput {V1}_OFFSET 0')
             if 'NOT SAFE' in text:
                 return self.end(f'segment {seg}: NOT SAFE in its log')
-            crashed = 'Traceback' in text
+            if tripped and rc == 0:
+                return self.end(f'segment {seg}: AUTOSTOP in its log but exit code 0, so the auto-stop did not stop '
+                                f'the drive (ctr_probe without the SIGINT fix?)')
+            overran = '!!! TIMEOUT' in text or '!!! LOOP: segment overran' in text
+            crashed = ('Traceback' in text and not tripped) or overran     # an old ctr_probe ends a real trip in a
+                                                                           # KeyboardInterrupt Traceback: not a crash
             self.tb_run = self.tb_run + 1 if crashed else 0
             if self.tb_run >= TB_MAX:
                 return self.end(f'{TB_MAX} segments in a row ended in a Traceback (last: segment {seg})')
@@ -312,7 +389,7 @@ class Loop:
                 if 'no LES reading' in text:
                     self.say(f'segment {seg}: auto-stop was a lost LES reading; the pause waits for NDS to come back')
                 if crashed:
-                    self.say(f'segment {seg}: Traceback in its log ({self.tb_run} in a row; the run ends at {TB_MAX}); '
+                    self.say(f'segment {seg}: {"overran its time limit" if overran else "Traceback in its log"} ({self.tb_run} in a row; the run ends at {TB_MAX}); '
                              f'V1 verified at rest, so this is handled like a trip')
                 why = self.pause(seg, 'Traceback' if crashed else 'auto-stop')
                 if why:
@@ -328,6 +405,7 @@ class Loop:
     def end(self, why):
         ok, txt = self.v1_at_rest()
         self.say(f'LOOP ENDED: {why}. Pauses {self.pauses}. Final readback: {txt}' + ('' if ok else '  !!! NOT AT REST'))
+        self.io.notify(why, txt + ('' if ok else '  !!! NOT AT REST'))
         return why
 
 
@@ -345,6 +423,10 @@ def parse(argv=None):
     p.add_argument('--first', type=int, default=1, help='number of the first segment (to continue numbering)')
     p.add_argument('--gap-s', type=float, default=None, help='wait between segments (default 30 s live, 1 s dry)')
     p.add_argument('--poll-s', type=float, default=None, help='wait between pause checks (default 60 s live, 1 s dry)')
+    p.add_argument('--min-sum', type=float, default=18.4,
+                   help='refuse to start if LES_SUM is below this (default 18.4 = half of the 2026-12-23 level, 36.8)')
+    p.add_argument('--no-outputs', dest='outputs', action='store_false',
+                   help='leave V1\'s output switch off (acceptance test: nothing reaches the electrode)')
     p.add_argument('--no-fetch', dest='fetch', action='store_false', help='do not save fe h5 after each segment')
     p.add_argument('--live', action='store_true', help='run the segments live; needs Molly\'s go')
     p.add_argument('--sim-trip', type=int, default=None, help='dry runs only: treat this segment number as tripped')

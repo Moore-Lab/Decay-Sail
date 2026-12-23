@@ -22,9 +22,10 @@ from NDS, read-only. Defaults: 2 x 2 x 41 x 15 s, about 41 min. Rotor at rest if
   python3 ctr_probe.py sweep --live --enable-outputs         # stepped sine, to find f_z and Q (Molly's typed go only)
   python3 ctr_probe.py steps --live --enable-outputs         # DC steps only, no AC (as v1_steps.py)
 """
-import _thread
 import argparse
 import math
+import os
+import sys
 import signal
 import threading
 import time
@@ -47,8 +48,53 @@ GAP = TRAMP + 8     # s of silent AC between sweep blocks: V_dc ramp plus the ~3
 SCHED_COLS = 'block,vdc,direction,freq,fe_gps_start,duration'
 
 
+TRIPPED = threading.Event()     # set by the LES watcher before it interrupts the run
+TIMEDOUT = threading.Event()    # set by the wall-clock limit before it interrupts the run
+EXIT_TRIP, EXIT_TIMEOUT, EXIT_SIGNAL = 3, 4, 130
+
+
+def say(*args):
+    """print that can never raise: a full disk or a closed stdout must not keep a teardown write from happening."""
+    try:
+        print(*args, flush=True)
+    except Exception:
+        pass
+
+
+def interrupt_run():
+    """stop the run from another thread with a real SIGINT: it reaches the main thread even inside time.sleep. main() has
+    installed stop_signal for SIGINT, so this works even when the process inherited SIGINT ignored (nohup, '&', a script).
+    During the teardown SIGINT is ignored, so a late call cannot cut the teardown short."""
+    os.kill(os.getpid(), signal.SIGINT)
+
+
+def install_signals():
+    """SIGINT, SIGTERM and SIGHUP all raise KeyboardInterrupt in the main thread. SIGINT is set explicitly: a process
+    started in the background inherits it IGNORED, and Python then installs no handler, so the auto-stop did nothing."""
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, stop_signal)
+
+
+def with_timeout(fn, seconds):
+    """run fn() in a thread; raise TimeoutError if it has not returned in time (nds2 calls have no timeout of their own)."""
+    out = {}
+
+    def run():
+        try:
+            out['v'] = fn()
+        except BaseException as err:
+            out['e'] = err
+    t = threading.Thread(target=run, daemon=True)
+    t.start(); t.join(seconds)
+    if t.is_alive():
+        raise TimeoutError(f'no answer in {seconds:g} s')
+    if 'e' in out:
+        raise out['e']
+    return out['v']
+
+
 def put(pv, value, live):
-    print(f'  {"" if live else "[dry] "}{pv} <- {value:g}')
+    say(f'  {"" if live else "[dry] "}{pv} <- {value:g}')
     if live:
         caput(pv, value, wait=True, timeout=3.0)
 
@@ -138,16 +184,19 @@ def log(f, event, live):
     except Exception:
         g = float('nan')
     line = f'{time.time():.3f},{g:.3f},{event}'
-    print(line)
+    say(line)
     if f:
-        f.write(line + '\n'); f.flush()
+        try:
+            f.write(line + '\n'); f.flush()
+        except Exception:       # a full disk must not stop the teardown
+            pass
 
 
 def make_ac(a, live, seconds):
     """built-in AWG sine (or sweep) on V1_EXC, on a whole FE-clock second 15 s ahead (SIStr needs ~7 s; the GPS PV lags ~3 s).
     It stops by itself after `seconds`, so a killed script cannot leave AC playing."""
     start = math.ceil(fe_gps() + 15) if live else 0
-    print(f'  AC on V1_EXC: {a.mode}, amp {a.amp}, start FE GPS {start}, {seconds:.0f} s')
+    say(f'  AC on V1_EXC: {a.mode}, amp {a.amp}, start FE GPS {start}, {seconds:.0f} s')
     if not live:
         return None, start
     import awg
@@ -215,23 +264,29 @@ def band_rms(x, fs, lo, hi):
 def watch(stopper, trip, limit, band):
     """every ~5 s: LES_PIT rms in band (Hz, lo hi) over the last 8 s from NDS. trip: stop the run if it is over limit twice
     in a row, or if LES cannot be read for NOREAD_S."""
-    import nds2
-    conn = nds2.connection('192.168.1.11', 8088)
+    conn = None
     last_ok, over = time.time(), 0
     while not stopper.is_set():
-        try:
+        try:        # the connection is made (and remade) inside the try: NDS down at the start must not kill the watcher
+            if conn is None:
+                import nds2
+                conn = with_timeout(lambda: nds2.connection('192.168.1.11', 8088), 20)
             g = int(fe_gps()) - 4
-            b = conn.fetch(g - 8, g, ['Y1:RDS-LES_PIT_IN1_DQ'])[0]
+            b = with_timeout(lambda: conn.fetch(g - 8, g, ['Y1:RDS-LES_PIT_IN1_DQ']), 20)[0]
             r = band_rms(np.asarray(b.data, float), b.sample_rate, *band)
+            if r != r:
+                raise ValueError('NaN in LES_PIT')
             last_ok = time.time()
             over = over + 1 if r > limit else 0
-            print(f'  watch: LES_PIT {band[0]:g}-{band[1]:g} Hz rms {r:.2f} counts (stop at {limit:g})')
+            say(f'  watch: LES_PIT {band[0]:g}-{band[1]:g} Hz rms {r:.2f} counts (stop at {limit:g})')
         except Exception as err:
-            print(f'  watch: LES read failed ({err})')
+            say(f'  watch: LES read failed ({err})')
+            conn = None
         if trip and (over >= 2 or time.time() - last_ok > NOREAD_S):
-            print('!!! AUTOSTOP: ' + ('LES_PIT too large' if over >= 2 else f'no LES reading for {NOREAD_S} s') +
+            say('!!! AUTOSTOP: ' + ('LES_PIT too large' if over >= 2 else f'no LES reading for {NOREAD_S} s') +
                   '. Stopping the run (same teardown as Ctrl-C).')
-            _thread.interrupt_main()
+            TRIPPED.set()
+            interrupt_run()
             return
         stopper.wait(5)
 
@@ -244,14 +299,14 @@ def safe(step):
     try:
         step()
     except BaseException as err:
-        print(f'! teardown step failed: {err}')
+        say(f'! teardown step failed: {err}')
 
 
 def readback():
     off, sw2, exc = caget(V1 + '_OFFSET'), caget(V1 + '_SW2R'), caget(V1 + '_EXCMON')
-    print(f'readback: V1_OFFSET {off}, SW2R {sw2}, EXCMON {exc}')
+    say(f'readback: V1_OFFSET {off}, SW2R {sw2}, EXCMON {exc}')
     if off != 0 or sw2 is None or int(sw2) & 1024 or exc is None or abs(exc) >= 1:
-        print('!!! V1 NOT SAFE. By hand: caput Y1:RDS-OUTS_V1_SW2S 768, then caput Y1:RDS-OUTS_V1_OFFSET 0')
+        say('!!! V1 NOT SAFE. By hand: caput Y1:RDS-OUTS_V1_SW2S 768, then caput Y1:RDS-OUTS_V1_OFFSET 0')
 
 
 def stop_ac(e):
@@ -269,7 +324,7 @@ def stop_ac(e):
         else:
             quiet = None
         time.sleep(0.1)
-    print('! V1_EXCMON still not 0. V_dc left up (it must outlive the AC); output is switched off next. Run awg_reclaim.py, then V1_OFFSET 0 by hand.')
+    say('! V1_EXCMON still not 0. V_dc left up (it must outlive the AC); output is switched off next. Run awg_reclaim.py, then V1_OFFSET 0 by hand.')
     return False
 
 
@@ -309,19 +364,19 @@ def main():
         p.error('kelvin needs --freq')
 
     plan = make_plan(a)
-    print(f'{a.mode}: {len(plan)} steps, {sum(s for _, _, s in plan) / 60:.1f} min, peak {max(v + (a.amp if ac else 0) for v, ac, _ in plan):.0f} counts')
+    say(f'{a.mode}: {len(plan)} steps, {sum(s for _, _, s in plan) / 60:.1f} min, peak {max(v + (a.amp if ac else 0) for v, ac, _ in plan):.0f} counts')
     for vdc, ac, s in plan:
-        print(f'  V_dc {vdc:6.0f}  AC {"on " if ac else "off"}  {s:.0f} s')
-    print(f'outputs {"ON: reaches the electrode" if a.enable_outputs else "OFF: nothing reaches the chamber"}')
-    print('LES auto-stop: ' + ('OFF (--no-autostop)' if a.no_autostop else
+        say(f'  V_dc {vdc:6.0f}  AC {"on " if ac else "off"}  {s:.0f} s')
+    say(f'outputs {"ON: reaches the electrode" if a.enable_outputs else "OFF: nothing reaches the chamber"}')
+    say('LES auto-stop: ' + ('OFF (--no-autostop)' if a.no_autostop else
           f'LES_PIT rms in {a.band[0]:g}-{a.band[1]:g} Hz over {a.autostop:g} counts, twice in a row') + ' (live runs only)')
     if a.mode == 'sweep':
         sched = sweep_schedule(a)
-        print(f'sweep schedule: {len(sched)} segments, AC span {(sched[-1]["t_rel"] + a.dwell) / 60:.1f} min; '
+        say(f'sweep schedule: {len(sched)} segments, AC span {(sched[-1]["t_rel"] + a.dwell) / 60:.1f} min; '
               f'first {sched[0]}, last {sched[-1]}')
     bad = check_plan(a, plan) + (preflight(a) if a.live else [])
     if bad:
-        print('refusing:\n  ' + '\n  '.join(bad)); return
+        say('refusing:\n  ' + '\n  '.join(bad)); return
     if a.live and input('Rotor where Molly wants it, nothing else driving? Type yes: ') != 'yes':
         return
     stopper = threading.Event()
@@ -334,13 +389,27 @@ def main():
     sf = open(f.name.replace('.csv', '_schedule.csv'), 'w') if f and a.mode != 'steps' else None
     if sf:
         sf.write(f'# {vars(a)}\n{SCHED_COLS}\n')
+    limit_timer = None
     if a.live:
         import awg      # fail here, before anything is switched on
-        signal.signal(signal.SIGTERM, stop_signal)
-        signal.signal(signal.SIGHUP, stop_signal)
+        install_signals()
+        # wall-clock limit: if the FE clock PV freezes, wait_until() would spin for ever with V1 up
+        if a.mode == 'sweep':
+            sch = sweep_schedule(a)
+            expect = sch[-1]['t_rel'] + sch[-1]['duration'] + len(a.vdc) * (TRAMP + 1) + 20
+        else:
+            expect = sum(s + TRAMP + 1 for _, _, s in plan) + 20
+        def too_long():
+            say(f'!!! TIMEOUT: the run has lasted {expect + 120:.0f} s (expected {expect:.0f} s). Stopping (same teardown as Ctrl-C).')
+            TIMEDOUT.set()
+            interrupt_run()
+        limit_timer = threading.Timer(expect + 120, too_long)
+        limit_timer.daemon = True
+        limit_timer.start()
     tramp0 = caget(V1 + '_TRAMP') if a.live else 1.0
     e, ac_ok, ac_started = None, True, False
     st = {'e': None}
+    code = 0
     try:
         put(V1 + '_TRAMP', TRAMP, a.live)
         time.sleep(1 if a.live else 0)
@@ -370,32 +439,40 @@ def main():
             if ac and a.live:
                 write_schedule(sf, [dict(block=i, vdc=vdc, direction='step', freq=a.freq, fe_gps_start=t0,
                                          duration=round(fe_gps() - t0, 3))])
+    except KeyboardInterrupt:
+        code = EXIT_TRIP if TRIPPED.is_set() else EXIT_TIMEOUT if TIMEDOUT.is_set() else EXIT_SIGNAL
+        say('stopped early: ' + ('LES auto-stop' if TRIPPED.is_set() else 'wall-clock limit' if TIMEDOUT.is_set()
+                                 else 'signal or Ctrl-C') + f' (exit code {code}); teardown follows')
     finally:
-        stopper.set()
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(sig, signal.SIG_IGN)      # nothing may cut the teardown short
+        stopper.set()
+        if limit_timer is not None:
+            limit_timer.cancel()
         if e is not None:
             try:
                 ac_ok = stop_ac(e)
             except BaseException as err:
-                print(f'! stop_ac failed: {err}')
+                say(f'! stop_ac failed: {err}')
                 ac_ok = False
-            log(f, 'ac_off' if ac_ok else 'ac_stop_failed', a.live)
+            safe(lambda: log(f, 'ac_off' if ac_ok else 'ac_stop_failed', a.live))
         if ac_ok:
             safe(lambda: put(V1 + '_OFFSET', 0, a.live))
             time.sleep(TRAMP + 1 if a.live else 0)
-            log(f, 'vdc 0', a.live)
+            safe(lambda: log(f, 'vdc 0', a.live))
         if a.enable_outputs:
             safe(lambda: put(V1 + '_SW2S', (int(caget(V1 + '_SW2R')) if a.live else 1792) & ~1024, a.live))
-            log(f, 'output_off', a.live)
+            safe(lambda: log(f, 'output_off', a.live))
         if tramp0 is not None:
             safe(lambda: put(V1 + '_TRAMP', tramp0, a.live))
         if a.live:
             time.sleep(1)       # SW2R lags the SW2S write (12-16: read 1792 right after writing 768)
-            readback()
+            safe(readback)
         for h in (f, sf):
             if h:
-                h.close()
+                safe(h.close)
+    if code:
+        sys.exit(code)
 
 
 if __name__ == '__main__':
