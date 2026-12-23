@@ -7,7 +7,6 @@ FakeTransport: records writes, returns canned query answers; used by the tests a
 All transports expose write(cmd), query(cmd) -> str, close().
 """
 import os
-import select
 import time
 
 
@@ -21,16 +20,19 @@ class UsbTmc:
         os.write(self.fd, (cmd + '\n').encode())
 
     def query(self, cmd):
+        # Blocking read, as in scope_rtb.py: the kernel usbtmc driver requests the reply from the instrument only
+        # inside read(), so select() never reports the node readable (worker2, 2026-12-22: *IDN? "timed out").
+        # The driver's own timeout (default 5 s) raises OSError(ETIMEDOUT) if the instrument never answers.
         self.write(cmd)
         out = bytearray()
-        end = time.time() + self.timeout
         while not out.endswith(b'\n'):
-            left = end - time.time()
-            if left <= 0:
-                raise TimeoutError(f'{self.dev}: no reply to {cmd!r} in {self.timeout} s')
-            r, _, _ = select.select([self.fd], [], [], left)
-            if r:
-                out += os.read(self.fd, 4096)
+            try:
+                chunk = os.read(self.fd, 4096)
+            except OSError as e:
+                raise TimeoutError(f'{self.dev}: no reply to {cmd!r} ({e})') from e
+            if not chunk:
+                break
+            out += chunk
         return out.decode(errors='replace').strip()
 
     def close(self):
