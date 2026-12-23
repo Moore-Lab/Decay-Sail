@@ -64,3 +64,7 @@ replacement detent test (`stator_detent.py`) is on branch `detent-test`, not yet
 The original `y1rds` fan-out was a hardwired (sin, cos, −sin, −cos), which could not
 give per-electrode phases. It was replaced on 2026-09-08 by `DRVMTRX`; see
 `y1rds_model_change_muxmatrix.md`.
+
+## Charge sources (branch `charge-source`, untested on hardware)
+
+`charge_source/` : dry-run-by-default CLI for the filament (R&S NGE102, `/dev/usbtmc2`) and UV LED (AFG-2225, `/dev/ttyACM1`): status, ramped on/off, timed ON/OFF blocks with CSV log. See `charge_source/REPORT.md`.
