@@ -25,6 +25,9 @@ RUNS = {
     'filament_bias': dict(dir=f'{PV}/filament_bias', f=33.31,
                           title='Filament + bias -10 V (heater 0.65 V / 1.9 A), 18:58 EST',
                           on=[(1482040029, 1482040202), (1482040390, 1482040562), (1482040727, 1482040936)]),
+    'filament_persist': dict(dir=f'{PV}/filament_persist', f=33.31, lag=0, persist=True,
+                             title='Scripted: filament + bias -10 V once (0.65 V / 1.9 A), 20:09 EST',
+                             on=[(1482044903, 1482045063)]),   # bias on/off = AC start + 800 / 960 s (script log)
 }
 BLUE, ORANGE, AQUA, GREY, INK, INK2 = uv.BLUE, uv.ORANGE, uv.AQUA, uv.GREY, uv.INK, uv.INK2
 
@@ -34,7 +37,8 @@ def run_one(name, cfg):
     uv.F_DRIVE = cfg['f']
     sub = os.path.basename(cfg['dir'])
     t0, res = uv.analyse(dict(dir=sub))
-    on = [(a - LAG, b - LAG) for a, b in cfg['on']]
+    lag = cfg.get('lag', LAG)
+    on = [(a - lag, b - lag) for a, b in cfg['on']]
     fig, ax = plt.subplots(2, 1, figsize=(11, 6.6), sharex=True)
     tref = res['YAW']['t'][0]
     tm = lambda t: (np.asarray(t) - tref) / 60
@@ -43,6 +47,12 @@ def run_one(name, cfg):
         rr = res[ch]['rho']
         t, r = rr[:, 0], rr[:, 1]
         x = np.array([any(a + 20 <= ti <= b for a, b in on) for ti in t], float)   # skip the ~20 s hand ramp
+        if cfg.get('persist'):
+            # persistent step: charge stays after the source goes off. Model rho = a + b t + s * [t > ON start];
+            # pairs inside the ON window are left out (transient), sham-free check below
+            keep = ~np.array([any(a <= ti <= b + 20 for a, b in on) for ti in t])
+            t, r = t[keep], r[keep]
+            x = (t > on[0][0]).astype(float)
         A = np.c_[np.ones_like(t), (t - t.mean()) / 100, x]
         p, *_ = np.linalg.lstsq(A, r, rcond=None)
         resid = r - A @ p
@@ -56,8 +66,23 @@ def run_one(name, cfg):
         e2 = np.sqrt(np.diag(np.linalg.inv(A[k].T @ A[k]) * res2.var(ddof=3)))
         print(f'  {ch}: mean rho {r.mean():.2f}; ON step {p[2]:+.2f} +- {e[2]:.2f} ({p[2]/e[2]:+.1f} sigma); '
               f'without {np.sum(~k)} outliers {p2[2]:+.2f} +- {e2[2]:.2f} ({p2[2]/e2[2]:+.1f} sigma); n {len(r)}')
-        ax[0].plot(tm(t), r, 'o' if ch == 'YAW' else 's', ms=5, color=col, label=f'{ch}: ON step '
-                   f'{p2[2]:+.2f} ± {e2[2]:.2f} (outliers removed)')
+        lab = f'{ch}: ON step {p2[2]:+.2f} ± {e2[2]:.2f} (outliers removed)'
+        if cfg.get('persist'):
+            # the linear-drift + step fit is unstable here (drift and a late step are degenerate, and the last two
+            # pairs carry a disturbed 1000 step); quote robust medians of the 5 min before and after instead
+            def med(lo, hi):
+                k = (t >= lo) & (t < hi)
+                x = r[k]; m0 = np.median(x); mad = 1.4826 * np.median(np.abs(x - m0))
+                x = x[np.abs(x - m0) < 3 * mad]
+                g = np.random.default_rng(0)
+                bs = [np.median(g.choice(x, len(x))) for _ in range(1000)]
+                return np.median(x), np.std(bs)
+            a0, b0 = on[0]
+            mb, eb = med(a0 - 300, a0 - 15)
+            mc, ec = med(b0 + 20, b0 + 320)
+            lab = f'{ch}: median after − before {mc - mb:+.2f} ± {np.hypot(eb, ec):.2f}'
+            print(f'  {ch}: robust medians before {mb:.2f} ± {eb:.2f}, after {mc:.2f} ± {ec:.2f}')
+        ax[0].plot(tm(t), r, 'o' if ch == 'YAW' else 's', ms=5, color=col, label=lab)
         ax[0].plot(tm(t[~k]), r[~k], 'x', ms=8, color=ORANGE)
     for a, b in on:
         for axx in ax:

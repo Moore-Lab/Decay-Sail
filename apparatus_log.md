@@ -110,7 +110,21 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
     Ø3.5 mm rotor (V* moves ~0.7 V per volt of rotor potential, D), and that a persistent step from the first ON block is
     the right test: with that fit a 1.5-3 V change is not excluded. Emission at 0.65 V / 1.9 A is unmeasured. Figures: `analysis/filament_charge_20261222/`. Data: Dropbox `.../zres_newrotor/postvent/`.
 - NGE102 at end of day (Molly): CH2 heater 0.65 V / 1.9 A; CH1 bias 10 V, current limit 3 A (set by the PI), lowered to
-  0.5 A by Molly ~20:xx EST. OVP/OPP/fuse state not known (not queried).
+  0.5 A by Molly ~20:xx EST. CH1 peak-current statistic on the panel read 3.001 A (Pmax 1.92 W); not explained, Molly believes the bias is fine.
+- Remote filament control (branch `charge-source`, worker2 `~/wt_charge_source`, Molly's go):
+  - `status --live` 19:54 EST: NGE102 fw 1.20, CH1 10 V / 0.5 A, CH2 0.65 V / 1.9 A, OVP/OPP at max, fuse off; AFG-2225 CH2 holds the
+    UV square (0-9 V, 4 Hz).
+  - Cold heater test 20:02:00-20:02:20 EST: `cli --live blocks --source filament --current 0.2 --ceiling 0.65 --ramp-s 5 --on-s 10
+    --off-s 8 --cycles 1 --baseline-s 2`. CH2 followed the ramp to 0.200 A / 0.04 V and back to 0; master off and local at the end (M).
+    Log `wt_charge_out/2026-12-22_charge_source/cold_heater_log_200200.csv`.
+- Scripted persistent-step charge run (worker2, Molly's go "go combined run"): drive `ctr_probe.py kelvin --freq 33.31 --amp 400`
+  1000/4000 x37, FE 1482044085-1482045442; filament by `charge_source cli blocks` (heater CH2 0.65 V / 1.9 A, bias CH1 10 V / 20 mA),
+  heater on 20:22:27-20:25:47 EST, bias 20:22:47-20:25:27. Heater went CC→CV, 0.63 V / ~1.83 A, hot R ~0.35 Ω; bias current
+  0.000 A (1 mA resolution) (M). Worker2's analysis (D), checked on the Mac (robust medians 5 min before ON vs 5 min after OFF: YAW +0.03 ± 0.40,
+  PIT +0.55 ± 0.30; `analysis/filament_charge_20261222/block_fig.py filament_persist`): no lasting drop in rho; clean pairs C − B
+  PIT +0.21, YAW −0.20 (pair sd 0.25-0.5); a −1.1 lasting drop excluded at ~3σ by medians. Many kicks (incl. one at heater
+  switch-on, 12.8 counts). Launch bug (caget default format, ~4000 s) worked around by hand; fixed in charge-source ff79265.
+  Data: Dropbox `.../zres_newrotor/postvent/filament_persist/` and `charge_source/` (uploaded 21:35 EST).
 - Passive LES survey (worker2 helper, read-only): undriven W1 FE 1482016006-745 and W2 1482017274-1482018423 (filters on, SUM ~26),
   against the 12-21 evening window (beam taken as off the rotor, A) and the two filter-off windows. With filters on, the only line
   > 4× the floor below 400 Hz that is absent in the no-rotor window is the **33.4-34.0 Hz clump** (peak bin 33.69-33.75), in both
