@@ -96,4 +96,7 @@ def measure_cmds(ch):
 
 
 STATUS_QUERIES = ['*IDN?', 'INST:NSEL?', 'OUTP:GEN?']
-CHANNEL_QUERIES = ['VOLT?', 'CURR?', 'OUTP:SEL?', 'MEAS:VOLT?', 'MEAS:CURR?']
+CHANNEL_QUERIES = ['VOLT?', 'CURR?', 'OUTP:SEL?', 'MEAS:VOLT?', 'MEAS:CURR?',
+                   # protections, query forms only (NGE100 v04 / NGE100B v09 manuals, per worker2 2026-12-22)
+                   'VOLT:PROT?', 'VOLT:PROT:LEV?', 'VOLT:PROT:TRIP?', 'POW:PROT?', 'POW:PROT:LEV?',
+                   'POW:PROT:TRIP?', 'FUSE?', 'FUSE:DEL?', 'FUSE:TRIP?']
