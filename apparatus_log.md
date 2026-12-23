@@ -105,8 +105,12 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   - No bias, FE 1482037365-1482038650: ON step in rho = A(4000)/A(1000) −0.03 ± 0.10 (YAW), +0.10 ± 0.14 (PIT) (D, Mac fit).
   - Bias −10 V on CH1 (sign checked with a meter), FE 1482039851-1482041135: +0.15 ± 0.14 (YAW), +0.17 ± 0.19 (PIT) (D, Mac fit,
     3 kick-affected pairs removed). A rotor charged toward −10 V would give about −1.2 (D, simple model, not reviewed).
-  - No filament effect seen in either. Whether the electrons do not reach the rotor or the indicator is insensitive to rotor
-    charge is not established. Figures: `analysis/filament_charge_20261222/`. Data: Dropbox `.../zres_newrotor/postvent/`.
+  - No filament effect seen in either, as a reversible ON step. An independent review (reviewer agent, not yet checked by
+    Molly; `analysis/filament_charge_20261222/REVIEW_charge_sensitivity.md`) finds the indicator IS sensitive for the real
+    Ø3.5 mm rotor (V* moves ~0.7 V per volt of rotor potential, D), and that a persistent step from the first ON block is
+    the right test: with that fit a 1.5-3 V change is not excluded. Emission at 0.65 V / 1.9 A is unmeasured. Figures: `analysis/filament_charge_20261222/`. Data: Dropbox `.../zres_newrotor/postvent/`.
+- NGE102 at end of day (Molly): CH2 heater 0.65 V / 1.9 A; CH1 bias 10 V, current limit 3 A (set by the PI), lowered to
+  0.5 A by Molly ~20:xx EST. OVP/OPP/fuse state not known (not queried).
 - Passive LES survey (worker2 helper, read-only): undriven W1 FE 1482016006-745 and W2 1482017274-1482018423 (filters on, SUM ~26),
   against the 12-21 evening window (beam taken as off the rotor, A) and the two filter-off windows. With filters on, the only line
   > 4× the floor below 400 Hz that is absent in the no-rotor window is the **33.4-34.0 Hz clump** (peak bin 33.69-33.75), in both

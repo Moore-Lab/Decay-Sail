@@ -41,3 +41,4 @@ analysis/weekend_gov_20261219/cache/
 analysis/zres_newrotor_*/*.png
 analysis/uv_charge_*/*.png
 analysis/filament_charge_*/*.png
+analysis/filament_charge_*/review_scripts/fem_rows.npy
