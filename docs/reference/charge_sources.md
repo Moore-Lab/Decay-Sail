@@ -23,6 +23,8 @@ LED part data and the physics: `analysis/charge_state_20261203/HANDOFF.md`, "Sou
 ## Filament (Pella 1403)
 
 - On feedthrough pins N and L, on the same board as the LED.
+- Supply: **R&S NGE102** (2-channel; Molly, 2026-12-22), USB-TMC on worker2 at /dev/usbtmc2. The UV LED's AFG-2225 is on worker2
+  /dev/ttyACM1; a GW Instek PPX-1005 is also connected (/dev/ttyACM0), not used for the filament.
 - 2026-12-22: run at 2.1 V with a 2.5 A limit; supply showed "current too large"; Molly: **needs replacing**. The
   12-03 plan's limit was 0.41 A (from a photo of the old setup); start a new filament at 0.5 V / 0.2 A after measuring
   its cold resistance.

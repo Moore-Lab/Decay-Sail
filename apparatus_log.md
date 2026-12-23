@@ -82,6 +82,31 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   both circuits float with no shorts (the 12-03 ground link for the filament's − side is at the BNC adapter on the supply side).
   An earlier set of "0 Ω" readings from the filament centre is inconsistent with these and is taken as a probe-contact error (A).
 - Chamber closed and pump-down started by Molly, ~16:xx EST (time not recorded).
+- Post-vent LES (worker2, read-only, M): line back at 33.75 Hz; SUM 41.1-41.4 (pre-vent ~27), PIT free line ~2x pre-vent,
+  YAW unchanged; room lights off changed SUM by at most -0.2. Files on worker2 `wt_charge_out/2026-12-22_postvent/`.
+- Instruments on worker2 USB (M): AFG-2225 /dev/ttyACM1, PPX-1005 /dev/ttyACM0 (both root:dialout, not readable by
+  controls), R&S NGE102 /dev/usbtmc2 (the filament supply, Molly), RTB2004 /dev/usbtmc1. No queries sent yet.
+- **Chamber opened again** (Molly, ~17:00 EST, time not exact): a wire was sitting on the filament.
+- Closed again and pumping down (Molly, ~17:0x EST). Meter checks at the filament BNC after closing (M, Molly):
+  centre → jacket 0.3 Ω, every other pair OL. Filament intact and isolated.
+- udev rule `/etc/udev/rules.d/99-gwinstek.rules` (GW Instek vendor 2184 tty → group plugdev) added on **worker2** by Molly,
+  ~17:29 EST; /dev/ttyACM0 (PPX-1005) and ttyACM1 (AFG-2225) now root:plugdev 660 (M). The same line was first run on
+  **cymac1** by mistake (no ttyACM devices there; rule inert, A); removal on cymac1 pending.
+- Filament bench test on the NGE102 (Molly, ~17:4x EST), 2.1 V ceiling, CC ramp from 0.5 A: first try read 2.09 V / 0.001 A
+  (open circuit); cause a faulty BNC connection on the supply side (Molly). Worker2 logging LES read-only,
+  `wt_charge_out/2026-12-22_filbench/`.
+- Post-vent sweep (worker2, Molly's go): `ctr_probe.py sweep --vdc 4000 --amp 400 --f1 32.9 --f2 33.8 --df 0.05 --dwell 10
+  --one-way --autostop 15`, FE 1482036831-1482037047. f0 33.313 ± 0.012 Hz (PIT), Q 254 ± 47 (D): −0.023 ± 0.013 Hz from
+  pre-vent, same Q. YAW peak as pre-vent at equal drive; PIT 1.5× larger (beam on sensor changed). No auto-stop. Files on
+  worker2 `wt_charge_out/2026-12-22_postvent2/`.
+- Filament charge runs, block-interleaved (worker2, Molly's go): `ctr_probe.py kelvin --freq 33.31 --amp 400 --levels 1000
+  4000 x35 --step-s 15 --autostop 15`, filament switched by hand in three ~3-min ON blocks. Heater NGE102 CH2 at 0.65 V ceiling /
+  1.9 A (CC then CV; glows, Molly).
+  - No bias, FE 1482037365-1482038650: ON step in rho = A(4000)/A(1000) −0.03 ± 0.10 (YAW), +0.10 ± 0.14 (PIT) (D, Mac fit).
+  - Bias −10 V on CH1 (sign checked with a meter), FE 1482039851-1482041135: +0.15 ± 0.14 (YAW), +0.17 ± 0.19 (PIT) (D, Mac fit,
+    3 kick-affected pairs removed). A rotor charged toward −10 V would give about −1.2 (D, simple model, not reviewed).
+  - No filament effect seen in either. Whether the electrons do not reach the rotor or the indicator is insensitive to rotor
+    charge is not established. Figures: `analysis/filament_charge_20261222/`. Data: Dropbox `.../zres_newrotor/postvent/`.
 - Passive LES survey (worker2 helper, read-only): undriven W1 FE 1482016006-745 and W2 1482017274-1482018423 (filters on, SUM ~26),
   against the 12-21 evening window (beam taken as off the rotor, A) and the two filter-off windows. With filters on, the only line
   > 4× the floor below 400 Hz that is absent in the no-rotor window is the **33.4-34.0 Hz clump** (peak bin 33.69-33.75), in both
