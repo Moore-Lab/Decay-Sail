@@ -111,3 +111,14 @@ def test_with_timeout_raises_on_a_hung_call():
     assert c.with_timeout(lambda: 7, 1) == 7
     with pytest.raises(ValueError):
         c.with_timeout(lambda: (_ for _ in ()).throw(ValueError('x')), 1)
+
+
+def test_second_stop_signal_is_silent():
+    sys.path.insert(0, HERE)
+    import pytest
+    import ctr_probe as c
+    c.STOPPING.clear()
+    with pytest.raises(KeyboardInterrupt):
+        c.stop_signal(signal.SIGTERM, None)
+    assert c.stop_signal(signal.SIGINT, None) is None       # no second KeyboardInterrupt into the teardown
+    c.STOPPING.clear()

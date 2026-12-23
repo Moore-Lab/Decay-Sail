@@ -28,6 +28,7 @@ class Fake:
     def fetch_segment(self, i, g0, g1): return 'fe (fake)'
     def disk_free_gb(self): return self.free
     def notify(self, why, readback): self.notified = (why, readback)
+    def clear_stopped(self): self.cleared = True
 
     def run_segment(self, i):
         self.ran.append(i); self.t += 1362
@@ -289,3 +290,9 @@ def test_segment_command():
     c = ctl.segment_cmd(ctl.parse(base + ['--live', '--no-outputs', '--autostop', '0.1', '--steps', '4']))
     assert '--enable-outputs' not in c and c[-1] == '--live' and c[c.index('--autostop') + 1] == '0.1'
     assert c[c.index('--levels') + 1:c.index('--step-s')] == ['1000', '4000'] * 2
+
+
+def test_a_stale_stopped_file_is_cleared_at_launch():
+    f = Fake([(0, OK)])
+    run(f, nseg=1)
+    assert f.cleared is True

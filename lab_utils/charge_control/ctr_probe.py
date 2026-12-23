@@ -291,7 +291,15 @@ def watch(stopper, trip, limit, band):
         stopper.wait(5)
 
 
+STOPPING = threading.Event()
+
+
 def stop_signal(sig, frame):
+    """the first stop signal raises KeyboardInterrupt in the main thread; later ones return silently, so a second signal
+    cannot interrupt the teardown in the few instructions before it sets the signals to ignore."""
+    if STOPPING.is_set():
+        return
+    STOPPING.set()
     raise KeyboardInterrupt
 
 
@@ -380,6 +388,8 @@ def main():
     if a.live and input('Rotor where Molly wants it, nothing else driving? Type yes: ') != 'yes':
         return
     stopper = threading.Event()
+    if a.live:
+        install_signals()       # before the watcher starts, so its very first stop already has a handler
     if a.live and not a.no_autostop:
         threading.Thread(target=watch, args=(stopper, True, a.autostop, a.band), daemon=True).start()
 
@@ -392,7 +402,6 @@ def main():
     limit_timer = None
     if a.live:
         import awg      # fail here, before anything is switched on
-        install_signals()
         # wall-clock limit: if the FE clock PV freezes, wait_until() would spin for ever with V1 up
         if a.mode == 'sweep':
             sch = sweep_schedule(a)

@@ -116,6 +116,13 @@ class RealIO:
     def disk_free_gb(self):
         return shutil.disk_usage(self.a.out).free / 1e9
 
+    def clear_stopped(self):
+        """remove a STOPPED.txt left by an earlier run in the same folder."""
+        try:
+            os.remove(os.path.join(self.a.out, 'STOPPED.txt'))
+        except OSError:
+            pass
+
     def notify(self, why, readback):
         """leave a STOPPED.txt in the output folder and try a desktop notice; neither may raise."""
         try:
@@ -187,6 +194,7 @@ class RealIO:
             except Exception:
                 pass
             termed = overran = False
+            t_stuck = None
             t_kill = time.time() + a.steps * (a.step_s + 3) + 20 + OVERRUN_S
             while p.poll() is None:
                 if not termed and self.exists('STOP_NOW'):
@@ -195,6 +203,12 @@ class RealIO:
                 if not termed and a.live and time.time() > t_kill:
                     print('  segment overran: sending SIGTERM (ctr_probe tears down)', flush=True)
                     p.send_signal(signal.SIGTERM); termed = overran = True
+                    t_stuck = time.time() + OVERRUN_S
+                if overran and t_stuck and time.time() > t_stuck:     # no SIGKILL: that would skip the teardown
+                    t_stuck = None
+                    print('  segment still running 5 min after SIGTERM; STOPPED.txt written, still waiting', flush=True)
+                    self.notify(f'segment {i} did not end within 5 min of SIGTERM and is still running: V1 may be up. '
+                                f'Check by hand (caput {V1}_SW2S 768, then caput {V1}_OFFSET 0)', 'not read')
                 time.sleep(1)
         text = open(logp).read()
         if overran:
@@ -217,10 +231,10 @@ class RealIO:
             import numpy as np, h5py, nds2, datetime
             fe = os.path.join(self.a.out, 'fe'); os.makedirs(fe, exist_ok=True)
             G0, G1 = int(g0) - 20, min(int(g1) + 5, int(self.fe_gps()) - 8)
-            conn = nds2.connection(*NDS)
+            conn = with_timeout(lambda: nds2.connection(*NDS), NDS_TIMEOUT_S)
             for ch in ('Y1:RDS-LES_PIT_IN1_DQ', 'Y1:RDS-LES_YAW_IN1_DQ', 'Y1:RDS-LES_SUM_IN1_DQ', 'Y1:RDS-OUTS_V1_OUT_DQ',
                        'Y1:RDS-OUTS_V1_SWSTAT'):
-                b = conn.fetch(G0, G1, [ch])[0]
+                b = with_timeout(lambda: conn.fetch(G0, G1, [ch]), 2 * NDS_TIMEOUT_S)[0]
                 x = np.asarray(b.data, 'float32')
                 with h5py.File(os.path.join(fe, f'seg{i:04d}_{ch.replace(":", "_")}_{G0}_{G1}.h5'), 'w') as f:
                     f.attrs['channel'] = ch; f.attrs['gps_start'] = G0; f.attrs['gps_end'] = G1
@@ -329,6 +343,7 @@ class Loop:
         self.say(f'charge_track_loop start ({"LIVE" if a.live else "dry"}, outputs {"ON" if a.outputs else "OFF"}): {a.nseg} segments, kelvin --freq {a.freq} '
                  f'--amp {a.amp}, levels {a.levels} x{a.steps // len(a.levels)}, --step-s {a.step_s}, band '
                  f'{a.band[0]:g}-{a.band[1]:g}, autostop {a.autostop:g}; first segment number {a.first}')
+        self.io.clear_stopped()
         self.sum0 = self.read_retry(self.io.read_sum)
         if self.sum0 is None:
             return self.end(self.why + ' (LES_SUM, at launch)')
