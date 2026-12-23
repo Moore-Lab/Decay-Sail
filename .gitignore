@@ -42,3 +42,5 @@ analysis/zres_newrotor_*/*.png
 analysis/uv_charge_*/*.png
 analysis/filament_charge_*/*.png
 analysis/filament_charge_*/review_scripts/fem_rows.npy
+analysis/charge_vstar/vstar_*.png
+analysis/charge_vstar/vstar_*.csv

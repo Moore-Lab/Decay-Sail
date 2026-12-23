@@ -14,6 +14,45 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-23 (local, EST) — overnight undriven survey; hotter filament (1.46 W) at −10 V and −30 V: no lasting charge change; vent for a new rotor with a Pb-212 foil
+
+- **Overnight, no drive** (worker2 helper, read-only NDS, FE 1482045450-1482088942, 20:30-08:35): the free line's frequency
+  falls as its amplitude grows (Spearman −0.93; YAW ~33.85 Hz at 6 counts rms to ~33.33 Hz at 22) (M). Large-motion
+  episode 23:50-04:20 at 33.31-33.50 Hz, abrupt edges, cause not established; an `--autostop 15` drive would have tripped
+  (max 15.28). Other lines: 29.22 Hz (YAW, all night), 12.45 Hz, 1.34 Hz (evening), ~99.97 Hz (PIT, episode only), 59.94 Hz
+  (SUM). 25.0 and 37.06 Hz absent. A planned overnight drive loop (`run_overnight.sh`, dry-run only) was not run.
+  Dropbox `spinup/2026-12-23/overnight_undriven/`. 10:35 check: quiet state (watcher median ~2), `morning_les_check/`.
+- **Heater limits** in `charge_source` raised to Molly's settings: 0.73 V / 2.0 A (88ff01e), then 0.78 V / 2.05 A (130764c),
+  branch `charge-source`. By hand: CV 0.76 V at 1.938 A (1.47 W vs 1.15 W on 12-22), "much brighter, more of the filament lit".
+- **Scripted run, filament + bias −10 V, 3 min** (Molly's go; drive AC FE 1482098063-1482099143): no lasting rho step.
+  Rho fell before the heater and recovered by the end; the 4000-level phase moved ~−11° during the ON period and recovered
+  within ~5 min (M), heat-like (A). Bias current 0.000 A (1 mA resolution). Dropbox `spinup/2026-12-23/combined_filament_run/`.
+- **Scripted run, filament + bias −30 V, 5 min** (Molly's go; AC FE 1482100072-1482101332): after − before PIT −0.13 ± 0.30,
+  YAW −0.18 ± 0.25 (worker2, D), so no drop of ~2 as a rotor at −30 V would give. Phase excursion −15°, not fully recovered
+  at 8 min (M). Bias current 0.000 A in all 280 readings. Dropbox `spinup/2026-12-23/bias30_filament_run/`. Summaries in each
+  folder (worker2's analysis); not yet re-checked on the Mac (files cloud-only on the Mac).
+- **Phase-locked V* tracker** `analysis/charge_vstar/vstar_track.py` (signed in-phase lock-in, V* per pair in volts at
+  0.0125 V/count, A). On 12-22 `filament_persist`: V* +0.5 V (YAW), +2.0 V (PIT), ±1-2 V per pair, no change across the ON period.
+- Vent ~12:15 for a **new rotor (same size) with a thin Pb-212 foil on top**. V1-V4 at rest 12:15:22 (worker2, M); NGE/AFG
+  outputs off per the script's exit commands, not read back. After pump-down: LES check, coarse sweep 29-37 Hz / 0.1 Hz
+  (dry-run done), then a fine sweep, each on Molly's go.
+- **12:52 EST: new rotor with the Pb-212 foil in, pumping down** (Molly). Foil-in time 12:52 = t0 for charge tracking, FE GPS 1482104327 (worker2, read live; ±2 s plus rounding to the minute)
+  Activity ~5 kBq on the foil, rough estimate, at 12:20 EST, when collection of decay products onto the foil
+  stopped (Molly). Foil material and position not yet recorded. LES check 12:58-13:03 (worker2, M): SUM 37.9, free line
+  33.69 Hz, watcher median 3.7 / max 4.1, libration combs at 0.41 and 0.50 Hz spacing (YAW).
+- **Quick sweep, new rotor** (Molly's go; `ctr_probe.py sweep --vdc 4000 --amp 400 --f1 29 --f2 37 --df 0.1 --dwell 5`, AC FE
+  1482105065-1482105470, 13:04-13:11): f0 33.64 ± 0.05 Hz from the wings (PIT 33.662 ± 0.052, YAW 33.616 ± 0.039, D); peak
+  not resolved (free line at 33.5-33.85 Hz as large as the driven response); no other resonance 29-37 Hz (M). Fine sweep skipped.
+- **Phase-1 tracking run started 13:16:10** (Molly's go, with a standing go for uploads; worker2
+  `wt_charge_out/2026-12-23_track/run_track_phase1.sh` = `run_overnight.sh` with `kelvin --freq 33.05 --amp 800`, levels
+  1000/4000, 15 s steps, 74-step segments, `--band 28.5 37.5 --autostop 30`; 32 segments to ~01:45; stops on a trip).
+  Off resonance by choice (Molly). Segment 1 AC FE 1482105798, clean (watcher max 4.22); V_dc 4000 PIT ~2.0 / YAW ~3.5 counts,
+  1000 ~0.4 / ~0.7, ratio ~4.9 / ~4.7 (M).
+- **Lighting during the run** (Molly; worker2 lamp test with the drive on): desk lamp and near room light off ~13:23 (one SUM
+  step −0.41, scatter 0.05); room lights on ~13:31 (SUM +0.22, 120 Hz in SUM ×1.7); desk lamp on ~13:40 (confounded with the
+  segment 1→2 boundary). No effect on the 28.5-37.5 Hz band or on lock-in noise near the drive (M). Lights left on from 13:40
+  so the rotor is visible; to stay unchanged.
+
 ### 2026-12-22 (local, EST) — LES beam re-centred on the new rotor; z-line candidate 33.69 Hz (hardware, Molly; read-only checks by the worker2 helper)
 
 - Molly re-centred the imaging beam on the new (no-sail) rotor ~11:00-12:15 and removed one imaging-side ND filter (leaving ND0.5),

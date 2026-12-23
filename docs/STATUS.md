@@ -6,6 +6,9 @@ The goal these serve is in `measurement_objective.md`.
 
 ## Open
 
+- **Chirp mode for `ctr_probe` (Molly, 2026-12-23, to do, not urgent).** A continuous-chirp resonance search: today's quick
+  search used the stepped sweep (29-37 Hz, 0.1 Hz, 5 s dwell, 6.8 min). Rate limit ~0.05 Hz/s at Q ~250 (D). Hardware code:
+  branch, test on worker2.
 - **New rotor for charge tests (Molly, 2026-12-21).** Snowflake design, graphite, no sail and no sail slots. Chamber being
   vented 12-21; **swap not yet done** as of that entry (log 2026-12-21). Once it is in, the rotor-specific values below (old
   rotor, with sail) need re-measuring:
