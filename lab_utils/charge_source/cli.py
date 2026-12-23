@@ -71,9 +71,16 @@ def params_of(a):
                   bias_v=a.bias_v, bias_ma=a.bias_ma, ramp_s=a.ramp_s, uv_level=a.level)
 
 
+CAGET_LAG_S = 3.0   # caget of Y1:DAQ-DC0_GPS lags the data by ~3 s (worker2, 2026-12-22)
+
+
 def read_fe_gps():
-    out = subprocess.run(['caget', '-t', 'Y1:DAQ-DC0_GPS'], capture_output=True, text=True, timeout=10)
-    return float(out.stdout.strip())
+    # -f3: fixed-point; the default format prints 1.48204e+09 and loses ~4000 s (worker2, 2026-12-22)
+    out = subprocess.run(['caget', '-t', '-f3', 'Y1:DAQ-DC0_GPS'], capture_output=True, text=True, timeout=10)
+    v = float(out.stdout.strip())
+    if v < 1e9 or v != v:
+        raise RuntimeError(f'implausible FE GPS from caget: {out.stdout.strip()!r}')
+    return v + CAGET_LAG_S
 
 
 def open_transports(a, sources):
