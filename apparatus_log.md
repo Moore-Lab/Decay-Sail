@@ -14,6 +14,24 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
 
 ## Changes
 
+### 2026-12-24 (local, EST) — Pb-212 week run continues; false stop at 13:41, restarted 14:06; loop loosened for this run
+
+- **Week run** (worker2, `charge_track_loop.py`, 33.05 Hz, amp 800, `--autostop 30`): segments 15-63 clean (exit 0, V1 at
+  rest, no pauses; watcher max 2.2-3.7). **Stopped itself 13:41:29 after segment 63 on a false alarm:** the readback read
+  `EXCMON -0.0` and the loop compared it as text. V1 at rest throughout. Fix (numeric parse) committed `charge-track`
+  0e876d9; restarted on Molly's go, **segment 64 driving 14:06:36**. Gap 13:41:29-14:06:36.
+- **Loop loosened for this run and a standing restart go** (DECISIONS 2026-12-24): only caget-confirmed V1 driven, a STOP
+  file or the disk floor end the run; the rest pauses and retries. Swap-in time and commit: to come from worker2.
+- **Free line per segment** (Mac, `analysis/charge_vstar/freeline_track.py` on the uploaded fe, segments 1-60) (M): rose
+  from ~33.66-33.70 Hz (12-23 13:30) to ~34.00-34.05 Hz (12-24 12:30); YAW and PIT identical. Its rms fell from ~7 to ~3
+  counts (YAW) over the same night; the 12-23 overnight survey found the free line moving with amplitude, so part of the
+  rise may be amplitude, not f0 (not separated). Step at ~02:30-03:30: LES_SUM −5 %, YAW driven response −25 %, YAW free
+  rms −35 %, with no frequency step; PIT response fell smoothly (0.87 → 0.42). Cause not established.
+- **V\*** (worker2 hourly tracker, M): ~+9-10 V and slowly rising (+0.13 V/h over segments 15-60); plot
+  `analysis/charge_vstar/vstar_overview.py`. Interpretation open (analysis README to come).
+- Alerts: worker2 messages the Mac session on any stop/pause/restart; the Mac session pushes to Molly's phone (Remote
+  Control, Moore Lab Yale org).
+
 ### 2026-12-23 (local, EST) — overnight undriven survey; hotter filament (1.46 W) at −10 V and −30 V: no lasting charge change; vent for a new rotor with a Pb-212 foil
 
 - **Overnight, no drive** (worker2 helper, read-only NDS, FE 1482045450-1482088942, 20:30-08:35): the free line's frequency
@@ -52,6 +70,25 @@ Entries before October 2026 are archived in `logs/2026-q3.md`.
   step −0.41, scatter 0.05); room lights on ~13:31 (SUM +0.22, 120 Hz in SUM ×1.7); desk lamp on ~13:40 (confounded with the
   segment 1→2 boundary). No effect on the 28.5-37.5 Hz band or on lock-in noise near the drive (M). Lights left on from 13:40
   so the rotor is visible; to stay unchanged.
+- **Auto-stop found inoperative in background-launched runs** (independent review of `charge-track` b4cdaad, confirmed
+  on worker2 14:28 read-only, M): ctr_probe's watcher stops the run with `_thread.interrupt_main()`, but a process
+  launched from a non-job-control shell (`nohup ... &`, `setsid`) inherits SIGINT ignored, so the call does nothing. Phase-1
+  segment 4 (pid 2402184): SigIgn 0x...1001006 (SIGINT set). The same applies to every background-launched live run of
+  12-22/23 (worker2, D); none reached its limit (max 12.6 of 15), so no trip was missed in practice. SIGTERM/SIGHUP
+  teardown still works. Fixes in progress on `ctr-probe` / `charge-track`; switch-over held.
+- **worker2 out of memory 18:13-18:24** (M): gnome-shell 9.35 GB RSS plus an Eye of GNOME window on
+  /dev/shm/basler_latest.jpg growing 18-110 MB/min; available 0.3 GB, swap full; journal: gnome-shell
+  `Failed with result 'oom-kill'` 18:21:01 (restarted by systemd, not by any session). Viewer closed 18:24; new gnome-shell
+  ~385 MB, steady. Drive, camera and snapshots survived; segment 13 ran 11 s long, segment 14 armed ~4 min late. Total RAM
+  15.7 GB; no earlier reading today.
+- **Switch to the new loop** (Molly's "go switch" ~18:36): phase 1 ended after segment 14 (18:44, at rest). Outputs-off acceptance
+  test 18:44-18:46 (`--autostop 0.1 --no-outputs`): both segments tripped in 13 s with exit 3, paused and resumed, readback
+  at rest; the SW2R output bit (1024) was clear in all 121 one-second polls; 7 polls read 8960 (768 + 8192) for 1-2 s after
+  each OFFSET write (8192 = ramp in progress from TRAMP, A; not in the README bit table). **Week run** started 18:47:01:
+  `charge_track_loop.py --freq 33.05 --amp 800 --band 28.5 37.5 --autostop 30 --nseg 450 --first 15 --live`
+  (charge-track 832c75c, nohup setsid), launch LES_SUM 37.37, disk 59 GB free; ctr_probe now catches SIGINT.
+- Camera (Molly's go to worker2, ~14:27): grab_basler restarted headless at `--exposure 50` in tmux `basler` (14:27:43);
+  once-a-minute snapshots since 14:17:29 (`wt_charge_out/2026-12-23_track/snapshots/`).
 
 ### 2026-12-22 (local, EST) — LES beam re-centred on the new rotor; z-line candidate 33.69 Hz (hardware, Molly; read-only checks by the worker2 helper)
 

@@ -44,3 +44,7 @@ analysis/filament_charge_*/*.png
 analysis/filament_charge_*/review_scripts/fem_rows.npy
 analysis/charge_vstar/vstar_*.png
 analysis/charge_vstar/vstar_*.csv
+analysis/newrotor_sweep_*/*.png
+analysis/charge_vstar/freeline_track.png
+analysis/charge_vstar/freeline_track.csv
+analysis/charge_vstar/vstar_overview.png
