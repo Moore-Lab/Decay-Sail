@@ -68,6 +68,19 @@ def segment_cmd(a):
             + (['--enable-outputs'] if a.outputs else []) + (['--live'] if a.live else []))
 
 
+def probe_readback_at_rest(text):
+    """True if ctr_probe's last 'readback:' line reads OFFSET 0, output bit clear, |EXCMON| < 1. Compared as numbers: EXCMON can
+    print as -0.0 (it did on 2026-12-24, segment 63), which a text comparison wrongly took for 'not at rest'."""
+    m = re.findall(r'^readback: V1_OFFSET (\S+), SW2R (\S+), EXCMON (\S+)\s*$', text, re.M)
+    if not m:
+        return False
+    try:
+        off, sw2, exc = (float(x) for x in m[-1])
+    except ValueError:
+        return False
+    return off == 0 and not int(sw2) & 1024 and abs(exc) < 1      # same rule as Loop.v1_at_rest
+
+
 def with_timeout(fn, seconds):
     """run fn() in a thread; raise TimeoutError if it has not returned in time."""
     out = {}
@@ -394,7 +407,7 @@ class Loop:
             self.tb_run = self.tb_run + 1 if crashed else 0
             if self.tb_run >= TB_MAX:
                 return self.end(f'{TB_MAX} segments in a row ended in a Traceback (last: segment {seg})')
-            if a.live and not crashed and 'readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON 0.0' not in text:
+            if a.live and not crashed and not probe_readback_at_rest(text):
                 return self.end(f"segment {seg}: ctr_probe's own readback line is missing or not at rest")
             if a.fetch and a.live:
                 self.say(f'  {self.io.fetch_segment(seg, g0, g1)}')

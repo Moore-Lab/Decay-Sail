@@ -296,3 +296,14 @@ def test_a_stale_stopped_file_is_cleared_at_launch():
     f = Fake([(0, OK)])
     run(f, nseg=1)
     assert f.cleared is True
+
+
+def test_readback_negative_zero_counts_as_rest():
+    import charge_track_loop as c
+    assert c.probe_readback_at_rest('x\nreadback: V1_OFFSET 0.0, SW2R 768.0, EXCMON -0.0\n')
+    assert c.probe_readback_at_rest(REST)
+    assert not c.probe_readback_at_rest('readback: V1_OFFSET 0.0, SW2R 1792.0, EXCMON 0.0\n')
+    assert not c.probe_readback_at_rest('readback: V1_OFFSET 1000.0, SW2R 768.0, EXCMON 0.0\n')
+    assert not c.probe_readback_at_rest('readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON 3.0\n')
+    assert not c.probe_readback_at_rest('readback: V1_OFFSET None, SW2R 768.0, EXCMON 0.0\n')
+    assert not c.probe_readback_at_rest('no line')
