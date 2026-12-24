@@ -5,22 +5,22 @@ This loop never writes EPICS itself. Every hardware write is made by ctr_probe.p
 each segment (and on an auto-stop, Ctrl-C, SIGTERM). The loop only starts segments, reads LES over NDS, and reads V1 back
 with caget.
 
-Policy (Molly, 2026-12-23, via the Mac session):
-  - A segment that trips its auto-stop PAUSES the run. With V1 at rest the loop reads the undriven watcher once a minute
-    and resumes after RESUME_N consecutive minutes with median < RESUME_BELOW. No limit on the number of pauses; a pause
-    longer than 2 h writes a line to the log and keeps waiting.
-  - An unreadable NDS is not a lost beam: the loop waits with V1 at rest, retrying once a minute, and stops only after
-    NDS_TRIES consecutive failures (30 min).
-  - A Traceback inside a segment (e.g. an NDS error in ctr_probe's watcher) is treated like a trip if V1 then reads at
-    rest: pause, then resume. TB_MAX consecutive segments ending in a Traceback end the run.
-  - A segment whose log says AUTOSTOP but which exited 0 means the stop did not act (the 2026-12-23 fault: SIGINT
-    inherited ignored): that ends the run. So does less than MIN_FREE_GB of disk, or an LES_SUM at launch below --min-sum.
-  - A segment that overruns its expected length by 5 min is sent SIGTERM and counted like a Traceback.
-  - Every end of the loop writes STOPPED.txt (reason, time, V1 readback) in the output folder and tries a desktop notice.
-  - PERMANENT stop only when: the beam is lost (LES_SUM below SUM_FRAC of its launch value for SUM_MIN consecutive
-    minutes); NDS stays unreadable for 30 min; TB_MAX segments in a row end in a Traceback; a segment log says
-    'NOT SAFE', or ends with a non-zero exit that is neither an auto-stop nor a Traceback, or lacks ctr_probe's own
-    at-rest readback line; V1 does not read at rest after a segment; or a STOP file appears.
+Policy (Molly, typed 2026-12-24: keep the run measuring; no stop that is not a real hazard):
+  - ONLY THREE THINGS END THE RUN: (1) the loop's own caget shows V1 not at rest after a segment or at launch, confirmed
+    by V1_TRIES readings 10 s apart; (2) a STOP or STOP_NOW file; (3) less than MIN_FREE_GB of disk. (Also the natural
+    end after --nseg segments.) Every end writes STOPPED.txt (reason, time, V1 readback) and tries a desktop notice.
+  - Motion auto-stop: a segment that trips PAUSES the run. With V1 at rest the loop reads the undriven watcher once a
+    minute and resumes after RESUME_N consecutive minutes with median < RESUME_BELOW. No limit on the number of pauses.
+  - Lost beam (LES_SUM below SUM_FRAC of its launch value for SUM_MIN consecutive minutes, or below --min-sum at launch):
+    the run pauses with V1 at rest, writes ALERT.txt and a desktop notice, and re-checks every BEAM_POLL_S until the
+    light is back. It never ends the run.
+  - Failed segment (Traceback, overrun past expected + 5 min (SIGTERM), 'NOT SAFE' in its log, unknown exit code): if
+    caget shows V1 at rest the loop waits FAIL_WAIT_S and starts the next segment. No limit; an alert is written at 3,
+    10 and every 50 failures in a row.
+  - A check that cannot be read or parsed never ends the run (the 'EXCMON -0.0' false stop at segment 63, 2026-12-24):
+    a missing or odd readback line in the segment log is logged and ignored when caget shows V1 at rest; a caget that
+    returns nothing is re-read once per poll until it answers; an unreadable NDS is waited out with V1 at rest for as
+    long as it takes (a NOTE every NDS_TRIES failures). AUTOSTOP with exit code 0 is handled as a trip.
   - STOP file in the output folder: the running segment finishes, then the loop ends. STOP_NOW: the running segment gets
     SIGTERM (ctr_probe tears down), then the loop ends.
 
@@ -48,12 +48,13 @@ PY = sys.executable
 NDS = ('192.168.1.11', 8088)
 RESUME_BELOW = 6.0      # counts: undriven watcher median must be below this ...
 RESUME_N = 5            # ... for this many consecutive one-minute checks
-NDS_TRIES = 30          # consecutive failed NDS reads, one per poll (60 s live), before the run ends: 30 min
+NDS_TRIES = 30          # consecutive failed NDS reads, one per poll (60 s live), per NOTE in the log; the wait has no limit
 MIN_FREE_GB = 5.0       # stop before a segment if the output disk has less than this free
 V1_TRIES = 3            # V1 readbacks, 10 s apart, before 'not at rest' is believed (one failed caget must not end a week)
 OVERRUN_S = 300         # a segment this far past its expected length is sent SIGTERM
 NDS_TIMEOUT_S = 60      # nds2 calls have no timeout of their own
-TB_MAX = 3              # consecutive segments ending in a Traceback before the run ends
+FAIL_WAIT_S = 600       # wait after a failed segment (Traceback, overrun, NOT SAFE text, unknown exit) before the next
+BEAM_POLL_S = 300       # re-check interval while the beam is lost
 SUM_FRAC = 0.5          # LES_SUM below this fraction of the launch value ...
 SUM_MIN = 5             # ... for this many consecutive minutes = LES lost
 PAUSE_NOTE_S = 7200     # note in the log every time a pause has lasted another 2 h
@@ -134,6 +135,21 @@ class RealIO:
         try:
             os.remove(os.path.join(self.a.out, 'STOPPED.txt'))
         except OSError:
+            pass
+
+    def alert(self, what):
+        """append a line to ALERT.txt in the output folder and try a desktop notice; neither may raise. Not an end."""
+        try:
+            with open(os.path.join(self.a.out, 'ALERT.txt'), 'a') as f:
+                f.write(f'{time.strftime("%Y-%m-%d %H:%M:%S")} {what}\n')
+        except Exception:
+            pass
+        if not self.a.live:
+            return
+        try:
+            subprocess.run(['notify-send', '-u', 'critical', 'charge_track_loop', what[:200]], timeout=5,
+                           env=dict(os.environ, DISPLAY=os.environ.get('DISPLAY', ':0')))
+        except Exception:
             pass
 
     def notify(self, why, readback):
@@ -284,45 +300,100 @@ class Loop:
         return self.io.exists('STOP') or self.io.exists('STOP_NOW')
 
     def read_retry(self, fn):
-        """one reading; an unreadable NDS is retried once per poll, logged, up to NDS_TRIES times (V1 is at rest whenever
-        this is called). Returns the reading, or None if NDS stayed unreadable or a STOP file appeared (see self.why)."""
-        for n in range(1, NDS_TRIES + 1):
+        """one reading; an unreadable NDS is retried once per poll for as long as it takes (V1 is at rest whenever this is
+        called), with a NOTE in the log every NDS_TRIES failures. Returns the reading, or None only if a STOP file appeared
+        (see self.why)."""
+        n = 0
+        while True:
             v = fn()
             if v is not None:
-                if n > 1:
-                    self.say(f'  NDS readable again after {n - 1} failed reads')
+                if n:
+                    self.say(f'  NDS readable again after {n} failed reads')
                 return v
-            self.say(f'  NDS read failed ({n}/{NDS_TRIES}); V1 stays at rest, retrying in {self.a.poll_s:g} s')
+            n += 1
+            if n <= 3 or n % 10 == 0:
+                self.say(f'  NDS read failed ({n} in a row); V1 stays at rest, retrying every {self.a.poll_s:g} s')
             if self.stop_requested():
                 self.why = 'STOP file while NDS was unreadable'
                 return None
-            if n < NDS_TRIES:
-                self.io.sleep(self.a.poll_s)
-        self.why = f'NDS unreadable for {NDS_TRIES} consecutive reads ({NDS_TRIES * self.a.poll_s / 60:.0f} min)'
-        return None
+            if n % NDS_TRIES == 0:
+                ok, txt = self.v1_at_rest(wait=False)
+                self.say(f'  NOTE: NDS unreadable for {n * self.a.poll_s / 60:.0f} min; still waiting. V1 by caget: {txt}')
+            self.io.sleep(self.a.poll_s)
 
     def sum_lost(self, s):
         """count consecutive minutes with SUM below SUM_FRAC of launch; True once that reaches SUM_MIN."""
         self.low_sum = self.low_sum + 1 if s < SUM_FRAC * self.sum0 else 0
         return self.low_sum >= SUM_MIN
 
-    def v1_at_rest(self):
-        """read V1 back; a reading that is not at rest is repeated (V1_TRIES in all, 10 s apart) before it is believed."""
-        for n in range(V1_TRIES):
+    def v1_at_rest(self, wait=True):
+        """read V1 back with caget. A reading that is not at rest is repeated (V1_TRIES in all, 10 s apart) before it is
+        believed. A reading that could not be made (caget gave nothing) is not evidence that V1 is driven: with wait, it is
+        repeated once per poll until caget answers or a STOP file appears; without wait (launch notes, the end of the loop)
+        it counts as not at rest after V1_TRIES."""
+        bad = 0; blind = 0
+        while True:
             off, sw2, exc = self.io.read_v1()
-            ok = off == 0 and sw2 is not None and not int(sw2) & 1024 and exc is not None and abs(exc) < 1
+            unread = off is None or sw2 is None or exc is None
+            ok = not unread and off == 0 and not int(sw2) & 1024 and abs(exc) < 1
             txt = f'V1_OFFSET {off}, SW2R {sw2}, EXCMON {exc}'
-            if ok or not self.a.live or n == V1_TRIES - 1:
+            if ok or not self.a.live:
                 break
-            self.say(f'  V1 readback not at rest ({txt}); reading again in 10 s ({n + 1}/{V1_TRIES})')
+            if unread and wait:
+                blind += 1
+                if blind <= 3 or blind % 10 == 0:
+                    self.say(f'  V1 could not be read by caget ({txt}; {blind} in a row); reading again in {self.a.poll_s:g} s')
+                if self.stop_requested():
+                    txt += ' (unreadable; STOP file)'
+                    break
+                self.io.sleep(self.a.poll_s)
+                continue
+            bad += 1
+            if bad >= V1_TRIES:
+                break
+            self.say(f'  V1 readback not at rest ({txt}); reading again in 10 s ({bad}/{V1_TRIES})')
             self.io.sleep(10)
         if not ok and not self.a.live:      # a dry run touches nothing, so another run may be driving V1 meanwhile
             return True, txt + ' (dry run: not enforced)'
         return ok, txt
 
+    def wait(self, seconds):
+        """sleep in short steps; True if a STOP file appeared meanwhile."""
+        t_end = self.io.now() + seconds
+        while self.io.now() < t_end:
+            if self.stop_requested():
+                return True
+            self.io.sleep(min(5, max(seconds, 0.01)))
+        return self.stop_requested()
+
+    def wait_for_beam(self, s, where, floor=None):
+        """LES_SUM is too low: the beam is off the rotor or the light is gone. V1 is at rest. Write an alert, then re-read
+        every beam_poll_s until LES_SUM is back above the floor. Never ends the run by itself: returns None once the beam
+        is back, or a reason only if a STOP file appears."""
+        floor = SUM_FRAC * self.sum0 if floor is None else floor
+        t0 = self.io.now(); noted = 0
+        msg = f'BEAM LOST {where}: LES_SUM {s:.2f} is below {floor:.2f}. Run paused with V1 at rest'
+        self.say(f'{msg}; re-checking every {self.a.beam_poll_s / 60:g} min')
+        self.io.alert(msg)
+        while True:
+            if self.wait(self.a.beam_poll_s):
+                return 'STOP file while waiting for the beam'
+            s = self.read_retry(self.io.read_sum)
+            if s is None:
+                return self.why + ' (LES_SUM, waiting for the beam)'
+            if s >= floor:
+                self.low_sum = 0
+                self.say(f'BEAM BACK after {(self.io.now() - t0) / 60:.0f} min: LES_SUM {s:.2f}')
+                self.io.alert(f'beam back after {(self.io.now() - t0) / 60:.0f} min: LES_SUM {s:.2f}; run carries on')
+                return None
+            if self.io.now() - t0 >= (noted + 1) * PAUSE_NOTE_S:
+                noted += 1
+                self.say(f'  NOTE: beam lost for {noted * PAUSE_NOTE_S / 3600:.0f} h (LES_SUM {s:.2f}); still waiting')
+
     # ---- pause after a trip ----------------------------------------------------------------------------------------
     def pause(self, seg, cause='auto-stop'):
-        """wait with V1 at rest until the undriven watcher is quiet. Returns None to resume, or a reason to stop."""
+        """wait with V1 at rest until the undriven watcher is quiet. Returns None to resume, or a reason to stop (only a
+        STOP file gives one)."""
         self.pauses += 1
         t0 = self.io.now(); good = 0; peak = 0.0; noted = 0
         self.say(f'PAUSE {self.pauses} after segment {seg} ({cause}): waiting for {RESUME_N} consecutive minutes with undriven '
@@ -337,7 +408,11 @@ class Loop:
             if s is None:
                 return self.why + ' (LES_SUM, during pause)'
             if self.sum_lost(s):
-                return f'LES lost: LES_SUM {s:.2f} below {SUM_FRAC:g} x launch value {self.sum0:.2f} for {SUM_MIN} min'
+                why = self.wait_for_beam(s, f'during pause {self.pauses}')
+                if why:
+                    return why
+                good = 0
+                continue
             med = statistics.median(r); peak = max(peak, max(r))
             good = good + 1 if med < RESUME_BELOW else 0
             self.say(f'  pause check: median {med:.2f}, max {max(r):.2f}, SUM {s:.2f}; quiet minutes {good}/{RESUME_N}')
@@ -362,20 +437,32 @@ class Loop:
             return self.end(self.why + ' (LES_SUM, at launch)')
         ok, txt = self.v1_at_rest()
         self.say(f'launch: LES_SUM {self.sum0:.2f}; {txt}; disk free {self.io.disk_free_gb():.1f} GB')
+        if not ok and 'STOP file' in txt:
+            return self.end('STOP file while V1 could not be read by caget at launch')
         if not ok:
-            return self.end('V1 not at rest at launch')
-        if self.sum0 < a.min_sum:
-            return self.end(f'LES_SUM at launch {self.sum0:.2f} is below --min-sum {a.min_sum:g}: beam not on the rotor?')
+            return self.end(f'V1 NOT AT REST at launch ({txt})')
+        if self.sum0 < a.min_sum:       # beam not on the rotor at launch: wait for it; the reference is then the recovered level
+            s = self.sum0; self.sum0 = a.min_sum / SUM_FRAC
+            why = self.wait_for_beam(s, 'at launch', floor=a.min_sum)
+            if why:
+                return self.end(why)
+            self.sum0 = self.read_retry(self.io.read_sum)
+            if self.sum0 is None:
+                return self.end(self.why + ' (LES_SUM, at launch)')
+            self.sum0 = max(self.sum0, a.min_sum)
+            self.say(f'launch (after waiting for the beam): LES_SUM {self.sum0:.2f}')
         for seg in range(a.first, a.first + a.nseg):
             if self.stop_requested():
                 return self.end(f'STOP file before segment {seg}')
-            while True:     # a low LES_SUM is re-read once a minute: it must recover, or it ends the run after SUM_MIN
+            while True:     # a low LES_SUM is re-read once a minute; after SUM_MIN low minutes the run waits for the beam
                 s = self.read_retry(self.io.read_sum)
                 if s is None:
                     return self.end(self.why + f' (LES_SUM, before segment {seg})')
                 if self.sum_lost(s):
-                    return self.end(f'LES lost: LES_SUM {s:.2f} below {SUM_FRAC:g} x launch value {self.sum0:.2f} '
-                                    f'for {SUM_MIN} min')
+                    why = self.wait_for_beam(s, f'before segment {seg}')
+                    if why:
+                        return self.end(why)
+                    continue
                 if self.low_sum == 0:
                     break
                 self.say(f'  LES_SUM low before segment {seg}: {s:.2f} ({self.low_sum}/{SUM_MIN} min); waiting')
@@ -393,45 +480,51 @@ class Loop:
             self.say(f'segment {seg} ended: exit {rc}, FE {g0:.0f}-{g1:.0f}, {len(w)} watcher readings'
                      + (f', median {statistics.median(w):.2f}, max {max(w):.2f}' if w else '')
                      + ('; AUTOSTOP' if tripped else '') + f'; {txt}')
+            if not ok and 'STOP file' in txt:
+                return self.end(f'STOP file while V1 could not be read by caget after segment {seg}')
             if not ok:
                 return self.end(f'V1 NOT AT REST after segment {seg} ({txt}). By hand: caput {V1}_SW2S 768, then '
                                 f'caput {V1}_OFFSET 0')
-            if 'NOT SAFE' in text:
-                return self.end(f'segment {seg}: NOT SAFE in its log')
+            # From here V1 is at rest by the loop's own caget. Nothing in the segment's log text ends the run.
+            not_safe = 'NOT SAFE' in text
+            odd_exit = rc not in (0, 3) and not tripped and 'Traceback' not in text
             if tripped and rc == 0:
-                return self.end(f'segment {seg}: AUTOSTOP in its log but exit code 0, so the auto-stop did not stop '
-                                f'the drive (ctr_probe without the SIGINT fix?)')
+                self.say(f'segment {seg}: !!! AUTOSTOP in its log but exit code 0: either the trip came as the segment was '
+                         f'ending, or the auto-stop did not act (the 2026-12-23 SIGINT fault). V1 reads at rest: '
+                         f'handled as a trip')
             overran = '!!! TIMEOUT' in text or '!!! LOOP: segment overran' in text
-            crashed = ('Traceback' in text and not tripped) or overran     # an old ctr_probe ends a real trip in a
-                                                                           # KeyboardInterrupt Traceback: not a crash
-            self.tb_run = self.tb_run + 1 if crashed else 0
-            if self.tb_run >= TB_MAX:
-                return self.end(f'{TB_MAX} segments in a row ended in a Traceback (last: segment {seg})')
-            if a.live and not crashed and not probe_readback_at_rest(text):
-                return self.end(f"segment {seg}: ctr_probe's own readback line is missing or not at rest")
+            failed = ('Traceback' in text and not tripped) or overran or not_safe or odd_exit
+            #        (an old ctr_probe ends a real trip in a KeyboardInterrupt Traceback: that is not a failure)
+            self.tb_run = self.tb_run + 1 if failed else 0
+            if a.live and not failed and not probe_readback_at_rest(text):
+                self.say(f"segment {seg}: ctr_probe's own readback line is missing or could not be read as at rest; "
+                         f"the loop's caget readback is at rest ({txt}), so the run carries on")
             if a.fetch and a.live:
                 self.say(f'  {self.io.fetch_segment(seg, g0, g1)}')
             if self.io.exists('STOP_NOW'):
                 return self.end(f'STOP_NOW during segment {seg}')
-            if tripped or crashed:
+            if failed:
+                what = ('overran its time limit' if overran else 'NOT SAFE in its log' if not_safe
+                        else f'exit code {rc} without an auto-stop' if odd_exit else 'Traceback in its log')
+                self.say(f'FAILED segment {seg}: {what} ({self.tb_run} in a row). V1 verified at rest by caget; '
+                         f'waiting {a.fail_wait_s / 60:g} min, then the next segment')
+                if self.tb_run in (3, 10) or self.tb_run % 50 == 0:
+                    self.io.alert(f'{self.tb_run} segments in a row have failed (last: segment {seg}, {what}); V1 at rest; '
+                                  f'still retrying every {a.fail_wait_s / 60:g} min')
+                if self.wait(a.fail_wait_s):
+                    return self.end(f'STOP file after failed segment {seg}')
+            if tripped:
                 if 'no LES reading' in text:
                     self.say(f'segment {seg}: auto-stop was a lost LES reading; the pause waits for NDS to come back')
-                if crashed:
-                    self.say(f'segment {seg}: {"overran its time limit" if overran else "Traceback in its log"} ({self.tb_run} in a row; the run ends at {TB_MAX}); '
-                             f'V1 verified at rest, so this is handled like a trip')
-                why = self.pause(seg, 'Traceback' if crashed else 'auto-stop')
+                why = self.pause(seg, 'auto-stop')
                 if why:
                     return self.end(why)
-            elif rc != 0:
-                return self.end(f'segment {seg}: exit code {rc} without an auto-stop')
-            else:
-                t_end = self.io.now() + a.gap_s
-                while self.io.now() < t_end and not self.stop_requested():
-                    self.io.sleep(min(5, a.gap_s))
+            elif not failed:
+                self.wait(a.gap_s)
         return self.end('all segments done')
 
     def end(self, why):
-        ok, txt = self.v1_at_rest()
+        ok, txt = self.v1_at_rest(wait=False)
         self.say(f'LOOP ENDED: {why}. Pauses {self.pauses}. Final readback: {txt}' + ('' if ok else '  !!! NOT AT REST'))
         self.io.notify(why, txt + ('' if ok else '  !!! NOT AT REST'))
         return why
@@ -467,6 +560,8 @@ def parse(argv=None):
         p.error('amp must not exceed the lowest V_dc level (HV amp input must stay positive: dc >= amp)')
     a.gap_s = a.gap_s if a.gap_s is not None else (30 if a.live else 1)
     a.poll_s = a.poll_s if a.poll_s is not None else (60 if a.live else 1)
+    a.fail_wait_s = FAIL_WAIT_S if a.live else 1
+    a.beam_poll_s = BEAM_POLL_S if a.live else 1
     a.out = os.path.abspath(a.out)
     return a
 

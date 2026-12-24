@@ -28,6 +28,7 @@ class Fake:
     def fetch_segment(self, i, g0, g1): return 'fe (fake)'
     def disk_free_gb(self): return self.free
     def notify(self, why, readback): self.notified = (why, readback)
+    def alert(self, what): self.alerts = getattr(self, 'alerts', []) + [what]
     def clear_stopped(self): self.cleared = True
 
     def run_segment(self, i):
@@ -76,32 +77,7 @@ def test_long_pause_writes_a_note_and_keeps_waiting():
     assert why == 'all segments done' and any('NOTE: pause 1 has lasted 2 h' in l for l in log)
 
 
-def test_nonzero_exit_without_autostop_stops():
-    f = Fake([(0, OK), (1, OK)])
-    why, log = run(f)
-    assert 'exit code 1 without an auto-stop' in why and f.ran == [1, 2]
-
-
 TB = 'Traceback (most recent call last):\n  nds error\n'
-
-
-def test_one_traceback_with_v1_at_rest_pauses_then_resumes():
-    f = Fake([(0, OK), (1, TB), (0, OK)], watch=[[3, 3, 3]])        # no readback line, non-zero exit: still a pause
-    why, log = run(f)
-    assert why == 'all segments done' and f.ran == [1, 2, 3]
-    assert any('PAUSE 1 after segment 2 (Traceback)' in l for l in log) and any('RESUME' in l for l in log)
-
-
-def test_three_tracebacks_in_a_row_stop():
-    f = Fake([(1, TB)], watch=[[3, 3, 3]])
-    why, log = run(f, nseg=10)
-    assert '3 segments in a row ended in a Traceback' in why and f.ran == [1, 2, 3]
-
-
-def test_traceback_count_resets_after_a_clean_segment():
-    f = Fake([(1, TB), (1, TB), (0, OK), (1, TB), (1, TB), (0, OK)], watch=[[3, 3, 3]])
-    why, log = run(f, nseg=6)
-    assert why == 'all segments done' and len(f.ran) == 6
 
 
 def test_traceback_with_v1_not_at_rest_stops_at_once():
@@ -110,10 +86,10 @@ def test_traceback_with_v1_not_at_rest_stops_at_once():
     assert 'NOT AT REST' in why and f.ran == [1] and not any('PAUSE' in l for l in log)
 
 
-def test_not_safe_stops_even_with_a_traceback():
-    f = Fake([(1, TB + '!!! V1 NOT SAFE. By hand: ...\n')], watch=[[3, 3, 3]])
+def test_not_safe_text_with_v1_driven_by_caget_stops():
+    f = Fake([(1, '!!! V1 NOT SAFE. By hand: ...\n')], v1=[(0.0, 768.0, 0.0), (4000.0, 1792.0, 800.0)], watch=[[3, 3, 3]])
     why, log = run(f)
-    assert 'NOT SAFE' in why and f.ran == [1]
+    assert 'NOT AT REST' in why and f.ran == [1]
 
 
 def test_v1_not_at_rest_stops_even_after_a_trip():
@@ -122,10 +98,27 @@ def test_v1_not_at_rest_stops_even_after_a_trip():
     assert 'NOT AT REST' in why and f.ran == [1] and not any('PAUSE' in l for l in log)
 
 
-def test_missing_ctr_probe_readback_line_stops_a_live_run():
-    f = Fake([(0, '  watch: LES_PIT 28.5-37.5 Hz rms 3.10 counts (stop at 30)\n')])
+def test_missing_or_odd_ctr_probe_readback_line_never_stops_the_run():
+    w = '  watch: LES_PIT 28.5-37.5 Hz rms 3.10 counts (stop at 30)\n'
+    for text in (w, w + 'readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON -0.0\n', w + 'readback: V1_OFFSET None, SW2R ?, EXCMON nan\n',
+                 w + 'readback: V1_OFFSET 1000.0, SW2R 1792.0, EXCMON 0.0\n'):
+        f = Fake([(0, text)])
+        why, log = run(f)
+        assert why == 'all segments done' and f.ran == [1, 2, 3] and not any('PAUSE' in l for l in log)
+    assert any('carries on' in l for l in log)
+
+
+def test_caget_unreadable_is_reread_until_it_answers():
+    f = Fake([(0, OK)], v1=[(0.0, 768.0, 0.0)] + [(None, None, None)] * 40 + [(0.0, 768.0, 0.0)])
     why, log = run(f)
-    assert 'readback line' in why
+    assert why == 'all segments done' and f.ran == [1, 2, 3]
+    assert any('could not be read by caget' in l for l in log)
+
+
+def test_caget_unreadable_forever_ends_only_on_a_stop_file():
+    f = Fake([(0, OK)], v1=[(0.0, 768.0, 0.0), (None, 768.0, 0.0)], stop_at={'STOP': 90000})
+    why, log = run(f)
+    assert 'STOP file while V1 could not be read' in why and f.ran == [1] and f.t >= 90000
 
 
 def test_stop_file_between_segments():
@@ -140,11 +133,11 @@ def test_stop_file_during_pause():
     assert why == 'STOP file during pause' and f.ran == [1]
 
 
-def test_nds_unreadable_during_pause_stops_only_after_30_tries():
-    f = Fake([(3, TRIP)], watch=[[9, 9, 9], None])
+def test_nds_unreadable_during_pause_never_stops_the_run():
+    f = Fake([(3, TRIP), (0, OK)], watch=[[9, 9, 9]] + [None] * 95 + [[3, 3, 3]])
     why, log = run(f)
-    assert 'NDS unreadable for 30 consecutive reads (30 min)' in why
-    assert sum('NDS read failed' in l for l in log) == 30
+    assert why == 'all segments done' and f.ran == [1, 2, 3]
+    assert sum('NOTE: NDS unreadable' in l for l in log) == 3 and any('readable again after 95' in l for l in log)
 
 
 def test_nds_outage_of_29_minutes_is_survived():
@@ -159,12 +152,6 @@ def test_nds_outage_between_segments_waits_then_carries_on():
     assert why == 'all segments done' and f.ran == [1, 2]
 
 
-def test_nds_outage_is_not_called_a_lost_beam():
-    f = Fake([(0, OK)], sums=[40.0, None])
-    why, log = run(f, nseg=2)
-    assert 'NDS unreadable' in why and 'LES lost' not in why and f.ran == []
-
-
 def test_stop_file_during_an_nds_outage():
     f = Fake([(0, OK)], sums=[40.0, 40.0, None], stop_at={'STOP': 1362 + 200})
     why, log = run(f, nseg=3)
@@ -175,33 +162,6 @@ def test_one_failed_read_is_retried():
     f = Fake([(3, TRIP), (0, OK)], watch=[None, None, [3, 3, 3]])
     why, log = run(f, nseg=2)
     assert why == 'all segments done'
-
-
-def test_sum_below_half_for_five_minutes_stops_during_pause():
-    f = Fake([(3, TRIP)], watch=[[9, 9, 9]], sums=[40.0, 40.0, 10.0])
-    why, log = run(f)
-    assert 'LES_SUM 10.00 below 0.5 x launch value 40.00' in why
-
-
-def test_sum_low_before_a_segment_waits_then_stops_or_recovers():
-    f = Fake([(0, OK)], sums=[40.0, 10.0, 10.0, 39.0])           # recovers after two low minutes
-    why, log = run(f, nseg=1)
-    assert why == 'all segments done' and sum('LES_SUM low' in l for l in log) == 2
-    f = Fake([(0, OK)], sums=[40.0, 10.0])                        # never recovers
-    why, log = run(f, nseg=1)
-    assert 'LES lost' in why and f.ran == []
-
-
-def test_no_sum_at_launch_stops_before_any_segment():
-    f = Fake([(0, OK)], sums=[None])
-    why, log = run(f)
-    assert 'at launch' in why and f.ran == []
-
-
-def test_v1_not_at_rest_at_launch_stops():
-    f = Fake([(0, OK)], v1=[(1000.0, 1792.0, 0.0)])
-    why, log = run(f)
-    assert why == 'V1 not at rest at launch' and f.ran == []
 
 
 def test_sim_trip_is_refused_with_live():
@@ -233,19 +193,11 @@ def test_old_style_trip_with_keyboardinterrupt_traceback_is_a_pause_not_a_crash(
     assert why == 'all segments done' and len(f.ran) == 5 and not any('Traceback in its log' in l for l in log)
 
 
-def test_autostop_with_exit_0_means_the_stop_failed_and_ends_the_run():
-    f = Fake([(0, OK), (0, TRIP)], watch=[[3, 3, 3]])
+def test_autostop_with_exit_0_and_v1_at_rest_is_handled_as_a_trip():
+    f = Fake([(0, OK), (0, TRIP), (0, OK)], watch=[[3, 3, 3]])
     why, log = run(f)
-    assert 'did not stop' in why and f.ran == [1, 2] and not any('PAUSE' in l for l in log)
-
-
-def test_overrun_or_timeout_is_counted_like_a_traceback():
-    f = Fake([(4, '!!! TIMEOUT: the run has lasted 1500 s\n' + REST), (0, OK)], watch=[[3, 3, 3]])
-    why, log = run(f, nseg=2)
-    assert why == 'all segments done' and any('overran its time limit' in l for l in log)
-    f = Fake([(-15, REST + '!!! LOOP: segment overran its expected length; SIGTERM sent\n')], watch=[[3, 3, 3]])
-    why, log = run(f, nseg=9)
-    assert '3 segments in a row' in why and f.ran == [1, 2, 3]
+    assert why == 'all segments done' and f.ran == [1, 2, 3]
+    assert any('AUTOSTOP in its log but exit code 0' in l for l in log) and any('PAUSE 1' in l for l in log)
 
 
 def test_low_disk_stops_before_the_segment():
@@ -264,21 +216,6 @@ def test_three_bad_v1_reads_stop():
     f = Fake([(0, OK)], v1=[(0.0, 768.0, 0.0), (0.0, 1792.0, 0.0)])
     why, log = run(f)
     assert 'NOT AT REST' in why and sum('reading again' in l for l in log) >= 2
-
-
-def test_low_sum_at_launch_refuses_to_start():
-    f = Fake([(0, OK)], sums=[12.0])
-    why, log = run(f)
-    assert '--min-sum' in why and f.ran == []
-
-
-def test_every_end_writes_a_notice():
-    f = Fake([(1, OK)])
-    why, log = run(f)
-    assert f.notified is not None and 'exit code 1' in f.notified[0] and 'V1_OFFSET 0.0' in f.notified[1]
-    f = Fake([(0, OK)])
-    run(f)
-    assert f.notified[0] == 'all segments done'
 
 
 def test_segment_command():
@@ -307,3 +244,97 @@ def test_readback_negative_zero_counts_as_rest():
     assert not c.probe_readback_at_rest('readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON 3.0\n')
     assert not c.probe_readback_at_rest('readback: V1_OFFSET None, SW2R 768.0, EXCMON 0.0\n')
     assert not c.probe_readback_at_rest('no line')
+
+
+# ---- 2026-12-24 policy: only caget-confirmed V1 not at rest, a STOP file or the disk floor end the run ---------------
+def test_failed_segments_wait_ten_minutes_and_never_end_the_run():
+    for bad in ((1, TB), (1, OK), (1, TB + '!!! V1 NOT SAFE. By hand: ...\n'), (4, '!!! TIMEOUT: the run has lasted 1500 s\n' + REST),
+                (-15, REST + '!!! LOOP: segment overran its expected length; SIGTERM sent\n')):
+        f = Fake([bad], watch=[[3, 3, 3]])
+        why, log = run(f, nseg=12)
+        assert why == 'all segments done' and len(f.ran) == 12, bad
+        assert sum('FAILED segment' in l for l in log) == 12 and not any('PAUSE' in l for l in log)
+        assert f.t >= 12 * (1362 + 600)                       # ten minutes after each failure
+        assert len(f.alerts) == 2 and '3 segments in a row' in f.alerts[0] and '10 segments in a row' in f.alerts[1]
+
+
+def test_failure_count_resets_after_a_clean_segment():
+    f = Fake([(1, TB), (1, TB), (0, OK), (1, TB), (1, TB), (0, OK)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=6)
+    assert why == 'all segments done' and len(f.ran) == 6 and not getattr(f, 'alerts', [])
+
+
+def test_stop_file_during_the_wait_after_a_failed_segment():
+    f = Fake([(1, TB)], stop_at={'STOP': 1362 + 100})
+    why, log = run(f, nseg=5)
+    assert 'STOP file after failed segment 1' in why and f.ran == [1]
+
+
+def test_lost_beam_before_a_segment_pauses_alerts_and_carries_on_when_it_is_back():
+    f = Fake([(0, OK)], sums=[40.0] + [10.0] * 30 + [39.0])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and f.ran == [1, 2]
+    assert any('BEAM LOST before segment 1' in l for l in log) and any('BEAM BACK' in l for l in log)
+    assert 'BEAM LOST' in f.alerts[0] and 'beam back' in f.alerts[1]
+    assert sum('LES_SUM low' in l for l in log) == 4          # four low minutes are waited out before it counts as lost
+
+
+def test_two_low_minutes_are_not_a_lost_beam():
+    f = Fake([(0, OK)], sums=[40.0, 10.0, 10.0, 39.0])
+    why, log = run(f, nseg=1)
+    assert why == 'all segments done' and sum('LES_SUM low' in l for l in log) == 2 and not getattr(f, 'alerts', [])
+
+
+def test_lost_beam_during_a_motion_pause_waits_then_resumes():
+    f = Fake([(3, TRIP), (0, OK)], watch=[[3, 3, 3]], sums=[40.0, 40.0] + [10.0] * 12 + [40.0])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and f.ran == [1, 2]
+    assert any('BEAM LOST during pause 1' in l for l in log) and any('RESUME after pause 1' in l for l in log)
+
+
+def test_lost_beam_forever_ends_only_on_a_stop_file():
+    f = Fake([(0, OK)], sums=[40.0, 10.0], stop_at={'STOP': 200000})
+    why, log = run(f, nseg=2)
+    assert 'STOP file' in why and f.ran == [] and f.t >= 200000
+    assert sum('NOTE: beam lost' in l for l in log) >= 20     # a note every 2 h
+
+
+def test_low_sum_at_launch_waits_for_the_beam():
+    f = Fake([(0, OK)], sums=[12.0, 12.0, 12.0, 30.0])
+    why, log = run(f, nseg=1)
+    assert why == 'all segments done' and f.ran == [1] and any('BEAM LOST at launch' in l for l in log)
+
+
+def test_nds_unreadable_at_launch_waits_then_starts():
+    f = Fake([(0, OK)], sums=[None] * 70 + [40.0])
+    why, log = run(f, nseg=1)
+    assert why == 'all segments done' and f.ran == [1] and sum('NOTE: NDS unreadable' in l for l in log) == 2
+
+
+def test_nds_unreadable_forever_ends_only_on_a_stop_file():
+    f = Fake([(0, OK)], sums=[40.0, None], stop_at={'STOP': 100000})
+    why, log = run(f, nseg=2)
+    assert 'STOP file' in why and 'BEAM' not in ' '.join(log) and f.ran == [] and f.t >= 100000
+
+
+def test_v1_not_at_rest_at_launch_stops():
+    f = Fake([(0, OK)], v1=[(4000.0, 1792.0, 800.0)])
+    why, log = run(f)
+    assert 'NOT AT REST at launch' in why and f.ran == []
+
+
+def test_every_end_writes_a_notice():
+    f = Fake([(0, OK)], v1=[(0.0, 768.0, 0.0), (0.0, 1792.0, 0.0)])
+    why, log = run(f)
+    assert f.notified is not None and 'NOT AT REST' in f.notified[0] and 'SW2R 1792.0' in f.notified[1]
+    f = Fake([(0, OK)])
+    run(f)
+    assert f.notified[0] == 'all segments done'
+
+
+def test_only_three_kinds_of_end_exist():
+    import inspect, re
+    src = inspect.getsource(ctl.Loop)
+    ends = re.findall(r"self\.end\(f?['\"]([^'\"{]*)", src)
+    assert ends and all(e.startswith(('STOP', 'V1 NOT AT REST', 'disk', 'all segments done')) for e in ends), ends
+    assert 'TB_MAX' not in src and 'LES lost' not in src
