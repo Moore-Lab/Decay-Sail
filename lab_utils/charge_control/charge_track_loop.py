@@ -14,11 +14,14 @@ Policy (Molly, typed 2026-12-24: keep the run measuring; no stop that is not a r
   - Lost beam (LES_SUM below SUM_FRAC of its launch value for SUM_MIN consecutive minutes, or below --min-sum at launch):
     the run pauses with V1 at rest, writes ALERT.txt and a desktop notice, and re-checks every BEAM_POLL_S until the
     light is back. It never ends the run.
-  - Failed segment (Traceback, overrun past expected + 5 min (SIGTERM), 'NOT SAFE' in its log, unknown exit code): if
-    caget shows V1 at rest the loop waits FAIL_WAIT_S and starts the next segment. No limit; an alert is written at 3,
-    10 and every 50 failures in a row.
+  - Failed segment (Traceback, overrun past expected + 5 min (SIGTERM), 'NOT SAFE' in its log, unknown exit code, or
+    exit 0 with no readback line = ctr_probe refused to run): if caget shows V1 at rest the loop waits FAIL_WAIT_S,
+    does the motion check (pause until quiet) and starts the next segment. No limit; an alert is written at 1, 3, 10
+    and every 50 failures in a row.
+  - Third guard for the auto-stop: a segment still running AUTOSTOP_GRACE_S after AUTOSTOP appears in its log is sent
+    SIGTERM by the loop, and that (or AUTOSTOP with exit 0) writes an alert.
   - A check that cannot be read or parsed never ends the run (the 'EXCMON -0.0' false stop at segment 63, 2026-12-24):
-    a missing or odd readback line in the segment log is logged and ignored when caget shows V1 at rest; a caget that
+    an odd readback line in the segment log is logged and ignored when caget shows V1 at rest; a caget that
     returns nothing is re-read once per poll until it answers; an unreadable NDS is waited out with V1 at rest for as
     long as it takes (a NOTE every NDS_TRIES failures). AUTOSTOP with exit code 0 is handled as a trip.
   - STOP file in the output folder: the running segment finishes, then the loop ends. STOP_NOW: the running segment gets
@@ -55,6 +58,7 @@ OVERRUN_S = 300         # a segment this far past its expected length is sent SI
 NDS_TIMEOUT_S = 60      # nds2 calls have no timeout of their own
 FAIL_WAIT_S = 600       # wait after a failed segment (Traceback, overrun, NOT SAFE text, unknown exit) before the next
 BEAM_POLL_S = 300       # re-check interval while the beam is lost
+AUTOSTOP_GRACE_S = 60   # a segment still running this long after AUTOSTOP appears in its log is sent SIGTERM
 SUM_FRAC = 0.5          # LES_SUM below this fraction of the launch value ...
 SUM_MIN = 5             # ... for this many consecutive minutes = LES lost
 PAUSE_NOTE_S = 7200     # note in the log every time a pause has lasted another 2 h
@@ -222,8 +226,8 @@ class RealIO:
                 p.stdin.write('yes\n'); p.stdin.close()
             except Exception:
                 pass
-            termed = overran = False
-            t_stuck = None
+            termed = overran = late_stop = False
+            t_stuck = None; t_trip = None; t_look = 0.0
             t_kill = time.time() + a.steps * (a.step_s + 3) + 20 + OVERRUN_S
             while p.poll() is None:
                 if not termed and self.exists('STOP_NOW'):
@@ -233,6 +237,18 @@ class RealIO:
                     print('  segment overran: sending SIGTERM (ctr_probe tears down)', flush=True)
                     p.send_signal(signal.SIGTERM); termed = overran = True
                     t_stuck = time.time() + OVERRUN_S
+                if a.live and not termed and time.time() >= t_look:     # third guard for the auto-stop (2026-12-23 fault)
+                    t_look = time.time() + 5
+                    if t_trip is None:
+                        try:
+                            if 'AUTOSTOP' in open(logp).read():
+                                t_trip = time.time()
+                        except Exception:
+                            pass
+                    elif time.time() - t_trip > AUTOSTOP_GRACE_S:
+                        print(f'  !!! AUTOSTOP in the segment log {AUTOSTOP_GRACE_S} s ago and the segment is still driving: '
+                              f'sending SIGTERM (ctr_probe tears down)', flush=True)
+                        p.send_signal(signal.SIGTERM); termed = late_stop = True
                 if overran and t_stuck and time.time() > t_stuck:     # no SIGKILL: that would skip the teardown
                     t_stuck = None
                     print('  segment still running 5 min after SIGTERM; STOPPED.txt written, still waiting', flush=True)
@@ -242,6 +258,8 @@ class RealIO:
         text = open(logp).read()
         if overran:
             text += '!!! LOOP: segment overran its expected length; SIGTERM sent\n'
+        if late_stop:
+            text += f'!!! LOOP: AUTOSTOP did not stop the segment within {AUTOSTOP_GRACE_S} s; SIGTERM sent\n'
         rc = p.returncode
         if not a.live and i == a.sim_trip:      # dry runs only: pretend this segment tripped, to exercise the pause
             text += '!!! AUTOSTOP: simulated (--sim-trip)\n'
@@ -319,6 +337,11 @@ class Loop:
             if n % NDS_TRIES == 0:
                 ok, txt = self.v1_at_rest(wait=False)
                 self.say(f'  NOTE: NDS unreadable for {n * self.a.poll_s / 60:.0f} min; still waiting. V1 by caget: {txt}')
+                if n == NDS_TRIES:
+                    self.io.alert(f'NDS unreadable for {n * self.a.poll_s / 60:.0f} min; run waiting. V1 by caget: {txt}')
+                if not ok:
+                    self.io.alert(f'!!! V1 NOT AT REST while waiting for NDS ({txt}). By hand: caput {V1}_SW2S 768, then '
+                                  f'caput {V1}_OFFSET 0')
             self.io.sleep(self.a.poll_s)
 
     def sum_lost(self, s):
@@ -328,19 +351,24 @@ class Loop:
 
     def v1_at_rest(self, wait=True):
         """read V1 back with caget. A reading that is not at rest is repeated (V1_TRIES in all, 10 s apart) before it is
-        believed. A reading that could not be made (caget gave nothing) is not evidence that V1 is driven: with wait, it is
+        believed; any value that was read and is not at rest counts, even if another could not be read. A reading with
+        nothing against rest but a value missing (caget gave nothing) is not evidence that V1 is driven: with wait, it is
         repeated once per poll until caget answers or a STOP file appears; without wait (launch notes, the end of the loop)
         it counts as not at rest after V1_TRIES."""
         bad = 0; blind = 0
         while True:
             off, sw2, exc = self.io.read_v1()
             unread = off is None or sw2 is None or exc is None
-            ok = not unread and off == 0 and not int(sw2) & 1024 and abs(exc) < 1
+            driven = ((off is not None and off != 0) or (sw2 is not None and int(sw2) & 1024)
+                      or (exc is not None and abs(exc) >= 1))      # any value that was read and is not at rest
+            ok = not unread and not driven
             txt = f'V1_OFFSET {off}, SW2R {sw2}, EXCMON {exc}'
             if ok or not self.a.live:
                 break
-            if unread and wait:
+            if unread and not driven and wait:
                 blind += 1
+                if blind == 3:
+                    self.io.alert(f'V1 cannot be read by caget ({txt}); run waiting, re-reading every {self.a.poll_s:g} s')
                 if blind <= 3 or blind % 10 == 0:
                     self.say(f'  V1 could not be read by caget ({txt}; {blind} in a row); reading again in {self.a.poll_s:g} s')
                 if self.stop_requested():
@@ -488,16 +516,21 @@ class Loop:
             # From here V1 is at rest by the loop's own caget. Nothing in the segment's log text ends the run.
             not_safe = 'NOT SAFE' in text
             odd_exit = rc not in (0, 3) and not tripped and 'Traceback' not in text
-            if tripped and rc == 0:
-                self.say(f'segment {seg}: !!! AUTOSTOP in its log but exit code 0: either the trip came as the segment was '
-                         f'ending, or the auto-stop did not act (the 2026-12-23 SIGINT fault). V1 reads at rest: '
-                         f'handled as a trip')
+            # exit 0 with no readback line at all: ctr_probe never ran the segment (its preflight 'refusing:' returns 0)
+            never_ran = a.live and rc == 0 and not tripped and not re.search(r'^readback: ', text, re.M)
+            late_stop = '!!! LOOP: AUTOSTOP did not stop the segment' in text
+            if tripped and (rc == 0 or late_stop):
+                msg = (f'segment {seg}: AUTOSTOP in its log but ' + ('the loop had to SIGTERM it' if late_stop else 'exit code 0')
+                       + ': either the trip came as the segment was ending, or the auto-stop did not act (the 2026-12-23 '
+                         'SIGINT fault). V1 reads at rest; handled as a trip')
+                self.say('!!! ' + msg)
+                self.io.alert(msg)
             overran = '!!! TIMEOUT' in text or '!!! LOOP: segment overran' in text
-            failed = ('Traceback' in text and not tripped) or overran or not_safe or odd_exit
+            failed = ('Traceback' in text and not tripped) or overran or not_safe or odd_exit or never_ran
             #        (an old ctr_probe ends a real trip in a KeyboardInterrupt Traceback: that is not a failure)
             self.tb_run = self.tb_run + 1 if failed else 0
             if a.live and not failed and not probe_readback_at_rest(text):
-                self.say(f"segment {seg}: ctr_probe's own readback line is missing or could not be read as at rest; "
+                self.say(f"segment {seg}: ctr_probe's own readback line could not be read as at rest; "
                          f"the loop's caget readback is at rest ({txt}), so the run carries on")
             if a.fetch and a.live:
                 self.say(f'  {self.io.fetch_segment(seg, g0, g1)}')
@@ -505,21 +538,23 @@ class Loop:
                 return self.end(f'STOP_NOW during segment {seg}')
             if failed:
                 what = ('overran its time limit' if overran else 'NOT SAFE in its log' if not_safe
-                        else f'exit code {rc} without an auto-stop' if odd_exit else 'Traceback in its log')
+                        else f'exit code {rc} without an auto-stop' if odd_exit
+                        else "it never ran (exit 0, no readback line; ctr_probe 'refusing:'?)" if never_ran
+                        else 'Traceback in its log')
                 self.say(f'FAILED segment {seg}: {what} ({self.tb_run} in a row). V1 verified at rest by caget; '
-                         f'waiting {a.fail_wait_s / 60:g} min, then the next segment')
-                if self.tb_run in (3, 10) or self.tb_run % 50 == 0:
-                    self.io.alert(f'{self.tb_run} segments in a row have failed (last: segment {seg}, {what}); V1 at rest; '
-                                  f'still retrying every {a.fail_wait_s / 60:g} min')
+                         f'waiting {a.fail_wait_s / 60:g} min, then the motion check, then the next segment')
+                if self.tb_run in (1, 3, 10) or self.tb_run % 50 == 0:
+                    self.io.alert(f'{self.tb_run} segment(s) in a row failed (last: segment {seg}, {what}); V1 at rest; '
+                                  f'retrying every {a.fail_wait_s / 60:g} min')
                 if self.wait(a.fail_wait_s):
                     return self.end(f'STOP file after failed segment {seg}')
-            if tripped:
+            if tripped or failed:
                 if 'no LES reading' in text:
                     self.say(f'segment {seg}: auto-stop was a lost LES reading; the pause waits for NDS to come back')
-                why = self.pause(seg, 'auto-stop')
+                why = self.pause(seg, 'auto-stop' if tripped else 'failed segment')
                 if why:
                     return self.end(why)
-            elif not failed:
+            else:
                 self.wait(a.gap_s)
         return self.end('all segments done')
 

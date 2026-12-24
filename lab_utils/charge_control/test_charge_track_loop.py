@@ -32,9 +32,9 @@ class Fake:
     def clear_stopped(self): self.cleared = True
 
     def run_segment(self, i):
-        self.ran.append(i); self.t += 1362
+        self.ran.append(i); self.t += getattr(self, 'seg_s', 1362)
         rc, text = self.segs.pop(0) if len(self.segs) > 1 else self.segs[0]
-        return rc, text, 1e9 + self.t - 1362, 1e9 + self.t
+        return rc, text, 1e9 + self.t - getattr(self, 'seg_s', 1362), 1e9 + self.t
 
 
 def run(fake, nseg=3, live=True):
@@ -98,9 +98,9 @@ def test_v1_not_at_rest_stops_even_after_a_trip():
     assert 'NOT AT REST' in why and f.ran == [1] and not any('PAUSE' in l for l in log)
 
 
-def test_missing_or_odd_ctr_probe_readback_line_never_stops_the_run():
+def test_odd_ctr_probe_readback_line_never_stops_the_run():
     w = '  watch: LES_PIT 28.5-37.5 Hz rms 3.10 counts (stop at 30)\n'
-    for text in (w, w + 'readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON -0.0\n', w + 'readback: V1_OFFSET None, SW2R ?, EXCMON nan\n',
+    for text in (w + 'readback: V1_OFFSET 0.0, SW2R 768.0, EXCMON -0.0\n', w + 'readback: V1_OFFSET None, SW2R ?, EXCMON nan\n',
                  w + 'readback: V1_OFFSET 1000.0, SW2R 1792.0, EXCMON 0.0\n'):
         f = Fake([(0, text)])
         why, log = run(f)
@@ -253,19 +253,20 @@ def test_failed_segments_wait_ten_minutes_and_never_end_the_run():
         f = Fake([bad], watch=[[3, 3, 3]])
         why, log = run(f, nseg=12)
         assert why == 'all segments done' and len(f.ran) == 12, bad
-        assert sum('FAILED segment' in l for l in log) == 12 and not any('PAUSE' in l for l in log)
-        assert f.t >= 12 * (1362 + 600)                       # ten minutes after each failure
-        assert len(f.alerts) == 2 and '3 segments in a row' in f.alerts[0] and '10 segments in a row' in f.alerts[1]
+        assert sum('FAILED segment' in l for l in log) == 12
+        assert sum('(failed segment)' in l for l in log) == 12          # the motion check follows every failed segment
+        assert f.t >= 12 * (1362 + 600 + 4 * 60)              # ten minutes, then five quiet checks, after each failure
+        assert len(f.alerts) == 3 and all(f'{n} segment(s) in a row' in x for n, x in zip((1, 3, 10), f.alerts))
 
 
 def test_failure_count_resets_after_a_clean_segment():
     f = Fake([(1, TB), (1, TB), (0, OK), (1, TB), (1, TB), (0, OK)], watch=[[3, 3, 3]])
     why, log = run(f, nseg=6)
-    assert why == 'all segments done' and len(f.ran) == 6 and not getattr(f, 'alerts', [])
+    assert why == 'all segments done' and len(f.ran) == 6 and len(f.alerts) == 2     # one alert per first failure
 
 
 def test_stop_file_during_the_wait_after_a_failed_segment():
-    f = Fake([(1, TB)], stop_at={'STOP': 1362 + 100})
+    f = Fake([(1, TB)], watch=[[3, 3, 3]], stop_at={'STOP': 1362 + 100})
     why, log = run(f, nseg=5)
     assert 'STOP file after failed segment 1' in why and f.ran == [1]
 
@@ -338,3 +339,74 @@ def test_only_three_kinds_of_end_exist():
     ends = re.findall(r"self\.end\(f?['\"]([^'\"{]*)", src)
     assert ends and all(e.startswith(('STOP', 'V1 NOT AT REST', 'disk', 'all segments done')) for e in ends), ends
     assert 'TB_MAX' not in src and 'LES lost' not in src
+
+
+# ---- review fixes to 110d38d --------------------------------------------------------------------------------------
+def test_segment_that_never_ran_is_a_failed_segment_not_a_33_second_spin():
+    refused = 'ctr_probe kelvin ...\nrefusing:\n  V1_GAIN is 0.0, expected 1\n'            # ctr_probe preflight: exit 0, no readback
+    f = Fake([(0, refused)], watch=[[3, 3, 3]])
+    f.seg_s = 3
+    why, log = run(f, nseg=6)
+    assert why == 'all segments done' and sum('it never ran' in l for l in log) == 6
+    assert f.t >= 6 * 600 and f.alerts and 'never ran' in f.alerts[0]
+
+
+def test_partial_caget_showing_a_driven_value_is_not_at_rest():
+    for v in ((4000.0, None, None), (None, 1792.0, None), (None, None, 800.0), (0.0, 1792.0, None)):
+        f = Fake([(0, OK)], v1=[(0.0, 768.0, 0.0), v])
+        why, log = run(f)
+        assert 'NOT AT REST' in why and f.ran == [1], v
+
+
+def test_partial_caget_with_nothing_against_rest_waits_and_alerts():
+    f = Fake([(0, OK)], v1=[(0.0, 768.0, 0.0)] + [(0.0, None, 0.0)] * 5 + [(0.0, 768.0, 0.0)])
+    why, log = run(f, nseg=1)
+    assert why == 'all segments done' and len(f.alerts) == 1 and 'cannot be read by caget' in f.alerts[0]
+
+
+def test_autostop_with_exit_0_writes_an_alert():
+    f = Fake([(0, TRIP), (0, OK)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and len(f.alerts) == 1 and 'AUTOSTOP in its log but exit code 0' in f.alerts[0]
+
+
+def test_loop_sigterm_after_a_stuck_autostop_is_a_trip_with_an_alert():
+    text = TRIP + '!!! LOOP: AUTOSTOP did not stop the segment within 60 s; SIGTERM sent\n'
+    f = Fake([(130, text), (0, OK)], watch=[[3, 3, 3]])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and any('PAUSE 1' in l and 'auto-stop' in l for l in log)
+    assert 'the loop had to SIGTERM it' in f.alerts[0] and not any('FAILED' in l for l in log)
+
+
+def test_nds_outage_alerts_once_at_the_first_note_and_if_v1_is_not_at_rest():
+    f = Fake([(3, TRIP), (0, OK)], watch=[[9, 9, 9]] + [None] * 95 + [[3, 3, 3]])
+    why, log = run(f, nseg=2)
+    assert why == 'all segments done' and len(f.alerts) == 1 and 'NDS unreadable for 30 min' in f.alerts[0]
+    f = Fake([(3, TRIP), (0, OK)], watch=[[9, 9, 9]] + [None] * 35 + [[3, 3, 3]], v1=[(0.0, 768.0, 0.0)] * 2 + [(0.0, 1792.0, 0.0)] * 3 + [(0.0, 768.0, 0.0)])
+    why, log = run(f, nseg=2)
+    assert any('V1 NOT AT REST while waiting for NDS' in x for x in f.alerts)
+
+
+def test_real_run_segment_sigterms_a_segment_that_drives_on_after_autostop(tmp_path, monkeypatch):
+    import sys, types
+    child = ("import signal, sys, time\n"
+             "signal.signal(signal.SIGTERM, lambda *a: (print('teardown', flush=True), sys.exit(130)))\n"
+             "print('!!! AUTOSTOP: LES_PIT too large', flush=True)\n"
+             "time.sleep(120)\n")
+    monkeypatch.setattr(ctl, 'segment_cmd', lambda a: [sys.executable, '-u', '-c', child])
+    monkeypatch.setattr(ctl, 'AUTOSTOP_GRACE_S', 2)
+    a = types.SimpleNamespace(out=str(tmp_path), live=True, steps=4, step_s=15, sim_trip=None, band=[28.5, 37.5])
+    io = ctl.RealIO(a)
+    monkeypatch.setattr(io, '_gps_or_nan', lambda: 0.0)
+    t0 = ctl.time.time()
+    rc, text, g0, g1 = io.run_segment(1)
+    assert rc == 130 and 'teardown' in text and '!!! LOOP: AUTOSTOP did not stop the segment' in text
+    assert ctl.time.time() - t0 < 30
+
+
+def test_real_alert_appends_to_alert_txt_and_never_writes_stopped_txt(tmp_path):
+    import types
+    io = ctl.RealIO(types.SimpleNamespace(out=str(tmp_path), live=False, band=[28.5, 37.5]))
+    io.alert('one'); io.alert('two')
+    lines = (tmp_path / 'ALERT.txt').read_text().splitlines()
+    assert len(lines) == 2 and lines[0].endswith(' one') and not (tmp_path / 'STOPPED.txt').exists()
